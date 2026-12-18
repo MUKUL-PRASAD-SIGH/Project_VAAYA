@@ -1,10 +1,14 @@
+import asyncio
+
 from fastapi import APIRouter, HTTPException
 
 from app.schemas.destination import Destination
 from app.schemas.place import Place, Source
+from app.schemas.weather import DestinationWeather
 from app.schemas.zone import Zone
 from app.services.destination_catalog import get_destination, list_destinations
 from app.services.place_catalog import list_places, list_sources
+from app.services.weather_connector import get_destination_weather
 from app.services.zone_catalog import list_zones
 
 router = APIRouter(tags=["destinations"])
@@ -42,3 +46,11 @@ async def destination_sources(destination_id: str) -> list[Source]:
     if get_destination(destination_id) is None:
         raise HTTPException(status_code=404, detail="Destination not found")
     return list_sources(destination_id)
+
+
+@router.get("/destinations/{destination_id}/weather", response_model=DestinationWeather)
+async def destination_weather(destination_id: str) -> DestinationWeather:
+    destination = get_destination(destination_id)
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    return await asyncio.to_thread(get_destination_weather, destination)

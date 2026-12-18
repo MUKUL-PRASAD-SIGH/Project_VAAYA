@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import type { Destination } from "../../lib/destinations";
-import { getDestinationPlaces, getDestinationSources, type DestinationPlace, type DestinationSource } from "../../lib/places";
+import { WeatherPanel } from "../weather/WeatherPanel";
+import {
+  getDestinationPlaces,
+  getDestinationSources,
+  type DestinationPlace,
+  type DestinationSource,
+} from "../../lib/places";
 import { getDestinationZones, type DestinationZone } from "../../lib/zones";
 
 interface DestinationHubProps {
@@ -85,6 +91,8 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
         <span><i /> Official visitor references · {places.length} places</span>
         <span>Place names are sourced; exact map matches are pending</span>
       </div>
+
+      <WeatherPanel destinationId={destination.id} />
 
       <section aria-labelledby="zones-title" className="hub-section section" id="zones">
         <div className="hub-section__heading">
