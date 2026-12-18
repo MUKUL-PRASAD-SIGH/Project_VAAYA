@@ -1,0 +1,10 @@
+{
+  "id": "gulmarg",
+  "name": "Gulmarg",
+  "region": "Jammu & Kashmir",
+  "tagline": "Mountain air, local knowledge.",
+  "summary": "A mountain destination guide built around visitor areas, local experiences and clearly sourced access context.",
+  "focus": ["Mountain experiences", "Weather context", "Local guides"],
+  "demo_focus": false,
+  "order": 1
+}

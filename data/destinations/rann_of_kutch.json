@@ -1,0 +1,10 @@
+{
+  "id": "rann_of_kutch",
+  "name": "Rann of Kutch",
+  "region": "Gujarat",
+  "tagline": "Wide horizons, closer connections.",
+  "summary": "A seasonal destination guide for public visitor areas, cultural experiences and responsible local discovery.",
+  "focus": ["Desert landscapes", "Local craft", "Seasonal events"],
+  "demo_focus": false,
+  "order": 3
+}

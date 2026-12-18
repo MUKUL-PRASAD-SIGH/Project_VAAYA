@@ -1,0 +1,10 @@
+{
+  "id": "kaziranga",
+  "name": "Kaziranga",
+  "region": "Assam",
+  "tagline": "A wilder kind of welcome.",
+  "summary": "Visitor guidance centered on public access, registered experiences and conservation-aware travel.",
+  "focus": ["Nature experiences", "Visitor guidance", "Conservation awareness"],
+  "demo_focus": false,
+  "order": 4
+}

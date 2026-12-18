@@ -1,0 +1,10 @@
+{
+  "id": "goa",
+  "name": "Goa",
+  "region": "Western coast of India",
+  "tagline": "Coastlines with a local current.",
+  "summary": "Explore coastal, cultural and community experiences with public information and local observations kept distinct.",
+  "focus": ["Coast & culture", "Community action", "Local experiences"],
+  "demo_focus": true,
+  "order": 2
+}
