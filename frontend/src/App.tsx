@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { DestinationHub } from "./features/destination-hub/DestinationHub";
 import { DestinationGrid } from "./features/destinations/DestinationGrid";
 import { getDestinations, type Destination } from "./lib/destinations";
+import { useAppNavigation } from "./lib/navigation";
 
 const principles = [
   {
@@ -25,9 +27,9 @@ const principles = [
 
 export default function App() {
   const [destinations, setDestinations] = useState<Destination[]>([]);
-  const [selected, setSelected] = useState<Destination | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { pathname, navigate } = useAppNavigation();
 
   const loadDestinations = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -36,7 +38,6 @@ export default function App() {
     try {
       const items = await getDestinations(signal);
       setDestinations(items);
-      setSelected((current) => items.find((item) => item.id === current?.id) ?? null);
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "AbortError") return;
       setError(cause instanceof Error ? cause.message : "The destination service is unavailable.");
@@ -50,6 +51,45 @@ export default function App() {
     void loadDestinations(controller.signal);
     return () => controller.abort();
   }, [loadDestinations]);
+
+  const destinationRoute = pathname.match(/^\/destinations\/([^/]+)\/?$/);
+  const destinationId = destinationRoute ? decodeURIComponent(destinationRoute[1]) : null;
+  if (destinationId) {
+    if (loading) {
+      return <main className="route-message" role="status">Loading destination guide…</main>;
+    }
+    if (error) {
+      return (
+        <main className="route-message" role="alert">
+          <p>{error}</p>
+          <button onClick={() => void loadDestinations()} type="button">Try again</button>
+        </main>
+      );
+    }
+    const destination = destinations.find((item) => item.id === destinationId);
+    if (destination) return <DestinationHub destination={destination} onHome={() => navigate("/")} />;
+    return (
+      <main className="route-message">
+        <p className="eyebrow">Destination guide</p>
+        <h1>We couldn’t find that place.</h1>
+        <button className="button button--dark" onClick={() => navigate("/")} type="button">
+          Back to destinations
+        </button>
+      </main>
+    );
+  }
+
+  if (pathname !== "/" && pathname !== "/index.html") {
+    return (
+      <main className="route-message">
+        <p className="eyebrow">Page not found</p>
+        <h1>Let’s find another way.</h1>
+        <button className="button button--dark" onClick={() => navigate("/")} type="button">
+          Back to VAAYA
+        </button>
+      </main>
+    );
+  }
 
   return (
     <main>
@@ -129,20 +169,7 @@ export default function App() {
           </div>
         )}
         {!loading && !error && destinations.length > 0 && (
-          <DestinationGrid destinations={destinations} onSelect={setSelected} />
-        )}
-
-        {selected && (
-          <aside className="destination-selection" aria-live="polite">
-            <div>
-              <p className="eyebrow">Your starting point</p>
-              <h3>{selected.name}, {selected.region}</h3>
-              <p>{selected.summary}</p>
-            </div>
-            <div className="destination-selection__topics">
-              {selected.focus.map((topic) => <span key={topic}>{topic}</span>)}
-            </div>
-          </aside>
+          <DestinationGrid destinations={destinations} onOpen={(destination) => navigate(`/destinations/${destination.id}`)} />
         )}
       </section>
 

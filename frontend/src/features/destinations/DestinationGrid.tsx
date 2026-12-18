@@ -2,10 +2,10 @@ import type { Destination } from "../../lib/destinations";
 
 interface DestinationGridProps {
   destinations: Destination[];
-  onSelect: (destination: Destination) => void;
+  onOpen: (destination: Destination) => void;
 }
 
-export function DestinationGrid({ destinations, onSelect }: DestinationGridProps) {
+export function DestinationGrid({ destinations, onOpen }: DestinationGridProps) {
   return (
     <div className="destination-grid">
       {destinations.map((destination, index) => (
@@ -32,9 +32,17 @@ export function DestinationGrid({ destinations, onSelect }: DestinationGridProps
                 <span key={topic}>{topic}</span>
               ))}
             </div>
-            <button className="text-link" onClick={() => onSelect(destination)} type="button">
+            <a
+              className="text-link"
+              href={`/destinations/${destination.id}`}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onOpen(destination);
+              }}
+            >
               Explore {destination.name} <span aria-hidden="true">→</span>
-            </button>
+            </a>
           </div>
         </article>
       ))}

@@ -174,7 +174,7 @@ The old VAAYA repository is a prior project. Create the hackathon implementation
 
 ## 9. Status and honesty
 
-The first build slice is a local landing page backed by a destination catalog API. It does not mean an official source has granted special access, a merchant has signed an agreement, a local authority has approved missions or a waste collector has agreed to take material. In the demo, distinguish actual live API responses, static public datasets, curated records, first-party community reports and simulated events. Do not invent live seat inventory, cleanup impact, government funding or safety status.
+The first build slices are a local landing page, four shared destination hubs and a starter zone catalog API. Zones are planning previews without checked boundaries or live source data. This does not mean an official source has granted special access, a merchant has signed an agreement, a local authority has approved missions or a waste collector has agreed to take material. In the demo, distinguish actual live API responses, static public datasets, curated records, first-party community reports and simulated events. Do not invent live seat inventory, cleanup impact, government funding or safety status.
 
 ## 10. Local development
 
@@ -190,7 +190,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-The API health endpoint is `/health`; interactive API documentation is available at `/docs`.
+The API health endpoint is `/health`; interactive API documentation is available at `/docs`. The current catalog endpoints are `/api/v1/destinations` and `/api/v1/destinations/{destination_id}/zones`.
 
 ### Web app
 

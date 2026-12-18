@@ -1,0 +1,100 @@
+[
+  {
+    "id": "gulmarg-town",
+    "destination_id": "gulmarg",
+    "name": "Gulmarg Town & Resort",
+    "summary": "A starter guide for public visitor areas, local experiences and the resort town.",
+    "scope_note": "Public visitor areas only; boundaries and places need source review."
+  },
+  {
+    "id": "gulmarg-gondola",
+    "destination_id": "gulmarg",
+    "name": "Gondola Visitor Area",
+    "summary": "Visitor-facing access context around the public Gondola area.",
+    "scope_note": "No operational or ticket availability claims are shown."
+  },
+  {
+    "id": "tangmarg-approach",
+    "destination_id": "gulmarg",
+    "name": "Tangmarg Approach",
+    "summary": "A starting point for public approach and travel context.",
+    "scope_note": "Access conditions require current source verification."
+  },
+  {
+    "id": "goa-north-beach-belt",
+    "destination_id": "goa",
+    "name": "North Beach Belt",
+    "summary": "Coastal visitor areas and community experiences across the northern beach belt.",
+    "scope_note": "Starter cluster only; no live crowd or beach-safety status."
+  },
+  {
+    "id": "goa-anjuna-vagator",
+    "destination_id": "goa",
+    "name": "Anjuna–Vagator",
+    "summary": "A shared guide area for public coastal, culture and local experiences.",
+    "scope_note": "Place boundaries and listings need source review."
+  },
+  {
+    "id": "goa-panaji-miramar",
+    "destination_id": "goa",
+    "name": "Panaji–Miramar–Caranzalem",
+    "summary": "City and waterfront visitor context around Panaji and nearby public areas.",
+    "scope_note": "Starter cluster only; current event and transport data are not connected."
+  },
+  {
+    "id": "goa-colva-benaulim",
+    "destination_id": "goa",
+    "name": "Colva–Benaulim",
+    "summary": "A southern coastal guide area for public visitor places and local experiences.",
+    "scope_note": "No live beach or safety status is shown."
+  },
+  {
+    "id": "goa-palolem-agonda",
+    "destination_id": "goa",
+    "name": "Palolem–Agonda",
+    "summary": "A starter guide to public coastal areas and community-led discovery.",
+    "scope_note": "Place boundaries and listings need source review."
+  },
+  {
+    "id": "rann-dhordo",
+    "destination_id": "rann_of_kutch",
+    "name": "Dhordo & Rann Utsav Area",
+    "summary": "A visitor-area guide for seasonal cultural experiences and public access context.",
+    "scope_note": "Dates, access and event details need current source verification."
+  },
+  {
+    "id": "rann-white-rann",
+    "destination_id": "rann_of_kutch",
+    "name": "White Rann Visitor Access",
+    "summary": "A public visitor guide focused on responsible access and seasonal context.",
+    "scope_note": "No restricted route or sensitive location information is included."
+  },
+  {
+    "id": "rann-cultural-villages",
+    "destination_id": "rann_of_kutch",
+    "name": "Craft & Cultural Villages",
+    "summary": "A starter cluster for locally led craft and cultural experiences.",
+    "scope_note": "Listings require review with public sources and participating communities."
+  },
+  {
+    "id": "kaziranga-kohora",
+    "destination_id": "kaziranga",
+    "name": "Kohora / Central Visitor Area",
+    "summary": "Visitor guidance for public areas around the Central range.",
+    "scope_note": "No sensitive wildlife locations or live safari inventory are shown."
+  },
+  {
+    "id": "kaziranga-bagori",
+    "destination_id": "kaziranga",
+    "name": "Bagori / Western Visitor Area",
+    "summary": "A public visitor guide for registered experiences and conservation-aware travel.",
+    "scope_note": "Current access and operator details need source verification."
+  },
+  {
+    "id": "kaziranga-agaratoli",
+    "destination_id": "kaziranga",
+    "name": "Agaratoli / Eastern Visitor Area",
+    "summary": "A public visitor guide with a focus on responsible wildlife experiences.",
+    "scope_note": "No sensitive wildlife locations or restricted routes are included."
+  }
+]

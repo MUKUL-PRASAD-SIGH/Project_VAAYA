@@ -1,0 +1,149 @@
+import { useEffect, useState } from "react";
+import type { Destination } from "../../lib/destinations";
+import { getDestinationZones, type DestinationZone } from "../../lib/zones";
+
+interface DestinationHubProps {
+  destination: Destination;
+  onHome: () => void;
+}
+
+export function DestinationHub({ destination, onHome }: DestinationHubProps) {
+  const [zones, setZones] = useState<DestinationZone[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    getDestinationZones(destination.id, controller.signal)
+      .then(setZones)
+      .catch((cause: unknown) => {
+        if (cause instanceof DOMException && cause.name === "AbortError") return;
+        setError(cause instanceof Error ? cause.message : "Zone information is unavailable.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [destination.id]);
+
+  return (
+    <main className="hub-page">
+      <header className="site-header">
+        <button aria-label="Back to VAAYA home" className="brand brand-button" onClick={onHome} type="button">
+          <span aria-hidden="true" className="brand__mark">v</span>
+          <span>vaaya</span>
+        </button>
+        <nav aria-label="Destination navigation" className="site-nav">
+          <a href="#zones">Explore zones</a>
+          <a href="#community">Community</a>
+          <button className="site-nav__cta" onClick={onHome} type="button">
+            All destinations <span aria-hidden="true">↗</span>
+          </button>
+        </nav>
+      </header>
+
+      <section className={`hub-hero hub-hero--${destination.id}`}>
+        <div className="hub-hero__copy">
+          <button className="hub-back" onClick={onHome} type="button">← All destinations</button>
+          <p className="eyebrow">Destination field guide · curated preview</p>
+          <p className="hub-hero__region">{destination.region}</p>
+          <h1>{destination.name}<br /><em>{destination.tagline}</em></h1>
+          <p className="hub-hero__summary">{destination.summary}</p>
+          <div className="hub-focus">
+            {destination.focus.map((item) => <span key={item}>{item}</span>)}
+          </div>
+          <a className="button button--dark" href="#zones">Explore by area <span aria-hidden="true">↓</span></a>
+        </div>
+        <div aria-label={`Illustrated overview of ${destination.name}`} className={`hub-art hub-art--${destination.id}`} role="img">
+          <div className="hub-art__frame">
+            <span className="hub-art__index">FIELD GUIDE / 0{destination.order}</span>
+            <span className="hub-art__orbit hub-art__orbit--one" />
+            <span className="hub-art__orbit hub-art__orbit--two" />
+            <span className="hub-art__landmark"><span>{destination.name}</span></span>
+            <span className="hub-art__caption">A place, seen through local context</span>
+          </div>
+        </div>
+      </section>
+
+      <div className="hub-statusbar">
+        <span><i /> Starter destination guide</span>
+        <span>Source checks and live conditions are not connected yet</span>
+      </div>
+
+      <section aria-labelledby="zones-title" className="hub-section section" id="zones">
+        <div className="hub-section__heading">
+          <div>
+            <p className="eyebrow">Get to know the area</p>
+            <h2 id="zones-title">Explore by <em>zone.</em></h2>
+          </div>
+          <p>These starter areas follow the project’s public-visitor scope. Boundaries and place details still need source review.</p>
+        </div>
+
+        {loading && <p className="service-message" role="status">Loading starter areas…</p>}
+        {error && <p className="service-message service-message--error" role="alert">{error}</p>}
+        {!loading && !error && zones.length === 0 && (
+          <p className="service-message">No starter areas are available for this destination yet.</p>
+        )}
+        {!loading && !error && zones.length > 0 && (
+          <div className="zone-grid">
+            {zones.map((zone, index) => (
+              <article className="zone-card" key={zone.id}>
+                <span className="zone-card__number">{String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <p className="zone-card__eyebrow">{destination.name} · starter area</p>
+                  <h3>{zone.name}</h3>
+                  <p>{zone.summary}</p>
+                  <small>{zone.scope_note}</small>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section aria-label="Destination activity preview" className="hub-activity section">
+        <article className="hub-panel" id="community">
+          <span className="hub-panel__icon">01</span>
+          <p className="eyebrow">Community notes</p>
+          <h3>Local voices belong here.</h3>
+          <p>Community reports will show their zone, received time and trust state. There are no reports in this preview.</p>
+          <span className="hub-panel__status">Feed setup is next</span>
+        </article>
+        <article className="hub-panel hub-panel--accent" id="missions">
+          <span className="hub-panel__icon">02</span>
+          <p className="eyebrow">Community missions</p>
+          <h3>Make a little good happen.</h3>
+          <p>Missions appear after local permission and steward review. This destination has no approved missions yet.</p>
+          <span className="hub-panel__status">No approved missions yet</span>
+        </article>
+        <article className="hub-panel" id="impact">
+          <span className="hub-panel__icon">03</span>
+          <p className="eyebrow">Verified impact</p>
+          <h3>Outcomes with evidence.</h3>
+          <p>Impact totals will include only reviewed activity and documented handovers.</p>
+          <span className="hub-panel__status">No totals claimed</span>
+        </article>
+      </section>
+
+      <footer className="site-footer">
+        <a
+          className="brand brand--footer"
+          href="/"
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onHome();
+          }}
+        >
+          <span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span>
+        </a>
+        <p>See destinations as they are. Join the people making them better.</p>
+        <span>BUILT AROUND PLACE & PEOPLE</span>
+      </footer>
+    </main>
+  );
+}
