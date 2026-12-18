@@ -6,5 +6,13 @@
   "summary": "Visitor guidance centered on public access, registered experiences and conservation-aware travel.",
   "focus": ["Nature experiences", "Visitor guidance", "Conservation awareness"],
   "demo_focus": false,
-  "order": 4
+  "order": 4,
+  "weather_location": {
+    "label": "Kaziranga representative point",
+    "latitude": 26.58925,
+    "longitude": 93.40847,
+    "timezone": "Asia/Kolkata",
+    "scope_note": "Representative park-area model point; conditions vary across ranges and the wider floodplain.",
+    "coordinate_source_id": "open_meteo_geocoding"
+  }
 }

@@ -96,5 +96,12 @@
     "name": "Agaratoli / Eastern Visitor Area",
     "summary": "A public visitor guide with a focus on responsible wildlife experiences.",
     "scope_note": "No sensitive wildlife locations or restricted routes are included."
+  },
+  {
+    "id": "kaziranga-burapahar",
+    "destination_id": "kaziranga",
+    "name": "Burapahar Visitor Area",
+    "summary": "A public visitor-area guide for the western range of Kaziranga.",
+    "scope_note": "No sensitive wildlife locations or restricted routes are included."
   }
 ]

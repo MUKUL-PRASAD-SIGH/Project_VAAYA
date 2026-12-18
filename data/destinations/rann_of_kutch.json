@@ -6,5 +6,13 @@
   "summary": "A seasonal destination guide for public visitor areas, cultural experiences and responsible local discovery.",
   "focus": ["Desert landscapes", "Local craft", "Seasonal events"],
   "demo_focus": false,
-  "order": 3
+  "order": 3,
+  "weather_location": {
+    "label": "Dhordo representative point",
+    "latitude": 23.75849,
+    "longitude": 69.51056,
+    "timezone": "Asia/Kolkata",
+    "scope_note": "Model context for the Dhordo visitor area; the Rann spans a much larger area.",
+    "coordinate_source_id": "openstreetmap"
+  }
 }

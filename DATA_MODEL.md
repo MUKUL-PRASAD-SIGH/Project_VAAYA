@@ -38,20 +38,19 @@ The other destination IDs are `gulmarg`, `rann_of_kutch` and `kaziranga`. Only G
 
 ```json
 {
-  "place_id": "candolim-beach-access-01",
+  "id": "goa-anjuna-beach",
   "destination_id": "goa",
-  "zone_id": "goa-north-beach-belt",
-  "name": "Candolim Beach Access",
-  "category": "beach_access",
-  "coordinates": {"lat": 15.52, "lon": 73.76},
-  "source_id": "osm-or-curated-source",
-  "source_url": "https://www.openstreetmap.org/",
-  "public_visibility": "coarse_place_pin",
-  "last_checked_at": "ISO-8601"
+  "zone_id": "goa-anjuna-vagator",
+  "name": "Anjuna Beach",
+  "category": "Beach",
+  "source_ids": ["goa_tourist_directory"],
+  "osm_feature_id": null,
+  "geography_status": "official_name_reference_pending_osm_match",
+  "checked_at": "2026-12-19"
 }
 ```
 
-Coordinates above are illustrative only; seed actual points from a checked source before deployment.
+Place names link to official tourism sources. Exact OSM features and coordinates must be matched before rendering place pins. The UI links to an OSM name search but labels it as an unresolved match. Destination-level weather points are stored separately and never used as place pins.
 
 ## 3. Source fact
 
@@ -120,6 +119,9 @@ Points are credited only after approval. The idempotency key prevents duplicate 
 - `GET /api/destinations`
 - `GET /api/destinations/{destination_id}/overview`
 - `GET /api/destinations/{destination_id}/zones`
+- `GET /api/v1/destinations/{destination_id}/places`
+- `GET /api/v1/destinations/{destination_id}/sources`
+- `GET /api/v1/destinations/{destination_id}/weather`
 - `GET /api/destinations/{destination_id}/zones/{zone_id}`
 - `GET /api/feed?destination_id=&zone_id=`
 - `POST /api/reports`

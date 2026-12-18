@@ -6,5 +6,13 @@
   "summary": "A mountain destination guide built around visitor areas, local experiences and clearly sourced access context.",
   "focus": ["Mountain experiences", "Weather context", "Local guides"],
   "demo_focus": false,
-  "order": 1
+  "order": 1,
+  "weather_location": {
+    "label": "Gulmarg town representative point",
+    "latitude": 34.05363,
+    "longitude": 74.38188,
+    "timezone": "Asia/Kolkata",
+    "scope_note": "Model context for the Gulmarg town area; mountain elevation and conditions vary across the region.",
+    "coordinate_source_id": "open_meteo_geocoding"
+  }
 }

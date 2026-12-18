@@ -2,6 +2,8 @@
 
 Research snapshot: **19 December 2026**. VAAYA supports Gulmarg, Goa, Rann of Kutch and Kaziranga. This register distinguishes public APIs, public datasets, official webpages and first-party community evidence. It does not imply special access or permission to scrape.
 
+The app reads the machine-readable source catalog from [data/sources.json](data/sources.json) and destination place references from [data/places.json](data/places.json). The first place seed contains eight Gulmarg references, fifteen Goa references across five zones, eight Rann references and eight Kaziranga references. They link to official tourism references. Their `osm_feature_id` values are intentionally empty and the UI marks exact OSM matching as pending; a place-name match is not a verified map pin. The Rann weather representative point is separately attributed to OSM. Coordinates for weather are destination-area context points, not boundaries or local station measurements.
+
 ## A. Shared public data sources for all four destinations
 
 | Source | URL | Data/use | Access type | Limitations and implementation notes |

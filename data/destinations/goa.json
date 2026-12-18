@@ -6,5 +6,13 @@
   "summary": "Explore coastal, cultural and community experiences with public information and local observations kept distinct.",
   "focus": ["Coast & culture", "Community action", "Local experiences"],
   "demo_focus": true,
-  "order": 2
+  "order": 2,
+  "weather_location": {
+    "label": "Panjim representative point",
+    "latitude": 15.49574,
+    "longitude": 73.82624,
+    "timezone": "Asia/Kolkata",
+    "scope_note": "Model context centered on Panjim; weather varies along Goa’s coast and inland areas.",
+    "coordinate_source_id": "open_meteo_geocoding"
+  }
 }

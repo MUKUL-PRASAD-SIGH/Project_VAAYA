@@ -1,0 +1,152 @@
+[
+  {
+    "id": "open_meteo_forecast",
+    "name": "Open-Meteo Forecast API",
+    "url": "https://open-meteo.com/en/docs",
+    "source_type": "public_api",
+    "destination_ids": ["gulmarg", "goa", "rann_of_kutch", "kaziranga"],
+    "checked_at": "2026-12-19",
+    "license": "CC BY 4.0; free API use is non-commercial and subject to fair-use limits",
+    "attribution": "Weather data by Open-Meteo.com",
+    "limitations": "Model forecast context only; it does not confirm safety, beach conditions, opening hours, access or operator availability."
+  },
+  {
+    "id": "open_meteo_geocoding",
+    "name": "Open-Meteo Geocoding API",
+    "url": "https://open-meteo.com/en/docs/geocoding-api",
+    "source_type": "public_api",
+    "destination_ids": ["gulmarg", "goa", "rann_of_kutch", "kaziranga"],
+    "checked_at": "2026-12-19",
+    "license": "CC BY 4.0; free API use is non-commercial and subject to fair-use limits",
+    "attribution": "Location lookup by Open-Meteo.com",
+    "limitations": "Representative place lookup only. Destination coordinates are context points, not authoritative boundaries or local weather stations."
+  },
+  {
+    "id": "openstreetmap",
+    "name": "OpenStreetMap",
+    "url": "https://www.openstreetmap.org/copyright",
+    "source_type": "open_geodata",
+    "destination_ids": ["gulmarg", "goa", "rann_of_kutch", "kaziranga"],
+    "checked_at": "2026-12-19",
+    "license": "Open Database Licence (ODbL)",
+    "attribution": "© OpenStreetMap contributors",
+    "limitations": "Place names in this seed are not yet matched to OSM feature IDs. Match each place before treating map geometry as verified."
+  },
+  {
+    "id": "jktdc_gulmarg",
+    "name": "JKTDC — Gulmarg visitor information",
+    "url": "https://www.jktdc.co.in/info.aspx?id=10",
+    "source_type": "official_tourism_page",
+    "destination_ids": ["gulmarg"],
+    "checked_at": "2026-12-19",
+    "limitations": "Reference for destination and attraction names only; current access, operating status and prices need separate confirmation."
+  },
+  {
+    "id": "jk_cable_car",
+    "name": "Jammu & Kashmir Cable Car Corporation",
+    "url": "https://www.jammukashmircablecar.com/notifications.html",
+    "source_type": "official_operator_page",
+    "destination_ids": ["gulmarg"],
+    "checked_at": "2026-12-19",
+    "limitations": "Official notices page; this is not a live cabin, queue, ticket or operating-status API."
+  },
+  {
+    "id": "goa_tourist_directory",
+    "name": "Goa Tourism — Tourist Directory (2019 edition)",
+    "url": "https://goatourism.gov.in/wp-content/uploads/2018/12/Goa-Tourist-Directory-2019.pdf",
+    "source_type": "official_tourism_publication",
+    "destination_ids": ["goa"],
+    "checked_at": "2026-12-19",
+    "limitations": "The publication is dated 2019 and is used only as a historical place-name reference, not for current operating or safety information."
+  },
+  {
+    "id": "goa_heritage_places",
+    "name": "Goa Tourism — Tourist Places Act schedule",
+    "url": "https://goatourism.gov.in/wp-content/uploads/2019/09/goa_tourist_places_act.pdf",
+    "source_type": "official_tourism_publication",
+    "destination_ids": ["goa"],
+    "checked_at": "2026-12-19",
+    "limitations": "Place-name reference only; does not establish current visitor access or opening hours."
+  },
+  {
+    "id": "goa_miramar_boardwalk",
+    "name": "Goa Tourism — Miramar Boardwalk",
+    "url": "https://goatourism.gov.in/goa-moves-towards-becoming/",
+    "source_type": "official_tourism_page",
+    "destination_ids": ["goa"],
+    "checked_at": "2026-12-19",
+    "limitations": "Project announcement, not a live facilities or accessibility-status feed."
+  },
+  {
+    "id": "goa_fontainhas",
+    "name": "Goa Tourism — Panaji heritage guide",
+    "url": "https://goatourism.gov.in/wp-content/uploads/2019/09/Appendix-III.pdf",
+    "source_type": "official_tourism_publication",
+    "destination_ids": ["goa"],
+    "checked_at": "2026-12-19",
+    "limitations": "Historical heritage guide used as a place-name reference only."
+  },
+  {
+    "id": "gujarat_tourism_great_rann",
+    "name": "Gujarat Tourism — Great Rann of Kutch",
+    "url": "https://gujarattourism.com/kutch-zone/kutch/great-rann-of-kutch.html",
+    "source_type": "official_tourism_page",
+    "destination_ids": ["rann_of_kutch"],
+    "checked_at": "2026-12-19",
+    "limitations": "Place reference only; seasonal access, permits and event dates require current confirmation."
+  },
+  {
+    "id": "gujarat_tourism_kalo_dungar",
+    "name": "Gujarat Tourism — Kalo Dungar",
+    "url": "https://gujarattourism.com/kutch-zone/kutch/kalo-dungar.html",
+    "source_type": "official_tourism_page",
+    "destination_ids": ["rann_of_kutch"],
+    "checked_at": "2026-12-19",
+    "limitations": "Place reference only; the page notes jurisdictional and photography restrictions that visitors must follow."
+  },
+  {
+    "id": "gujarat_tourism_rann_utsav",
+    "name": "Gujarat Tourism — Rann Utsav",
+    "url": "https://gujarattourism.com/fair-and-festival/rann-utsav.html",
+    "source_type": "official_tourism_page",
+    "destination_ids": ["rann_of_kutch"],
+    "checked_at": "2026-12-19",
+    "limitations": "Festival dates vary by season; the listing is not a permanent schedule or live ticket inventory."
+  },
+  {
+    "id": "gujarat_tourism_suggested_tour",
+    "name": "Gujarat Tourism — White Rann suggested tour",
+    "url": "https://gujarattourism.com/tours/suggested-tours/ahmedabad-lrk-white-rann.html",
+    "source_type": "official_tourism_page",
+    "destination_ids": ["rann_of_kutch"],
+    "checked_at": "2026-12-19",
+    "limitations": "Suggested itinerary only; it does not guarantee current access, service or departure."
+  },
+  {
+    "id": "gujarat_tourism_dholavira",
+    "name": "Gujarat Tourism — Dholavira",
+    "url": "https://gujarattourism.com/kutch-zone/kutch/dholavira.html",
+    "source_type": "official_tourism_page",
+    "destination_ids": ["rann_of_kutch"],
+    "checked_at": "2026-12-19",
+    "limitations": "Place reference only; current visitor access and site hours require confirmation."
+  },
+  {
+    "id": "assam_tourism_kaziranga",
+    "name": "Assam Tourism — Kaziranga National Park",
+    "url": "https://assamtourism.gov.in/Kaziranga.php",
+    "source_type": "official_tourism_page",
+    "destination_ids": ["kaziranga"],
+    "checked_at": "2026-12-19",
+    "limitations": "Reference for public visitor areas and experience names only; current permits, access, inventory and operator details require confirmation."
+  },
+  {
+    "id": "assam_tourism_kakochang",
+    "name": "Assam Tourism — Kakochang Waterfalls",
+    "url": "https://assamtourism.gov.in/Kakochang-Waterfalls.php",
+    "source_type": "official_tourism_page",
+    "destination_ids": ["kaziranga"],
+    "checked_at": "2026-12-19",
+    "limitations": "Regional visitor reference; trail conditions and access are not checked by VAAYA."
+  }
+]

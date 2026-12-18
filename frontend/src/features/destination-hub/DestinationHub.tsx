@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Destination } from "../../lib/destinations";
+import { getDestinationPlaces, getDestinationSources, type DestinationPlace, type DestinationSource } from "../../lib/places";
 import { getDestinationZones, type DestinationZone } from "../../lib/zones";
 
 interface DestinationHubProps {
@@ -9,6 +10,8 @@ interface DestinationHubProps {
 
 export function DestinationHub({ destination, onHome }: DestinationHubProps) {
   const [zones, setZones] = useState<DestinationZone[]>([]);
+  const [places, setPlaces] = useState<DestinationPlace[]>([]);
+  const [sources, setSources] = useState<DestinationSource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,8 +20,16 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
     setLoading(true);
     setError(null);
 
-    getDestinationZones(destination.id, controller.signal)
-      .then(setZones)
+    Promise.all([
+      getDestinationZones(destination.id, controller.signal),
+      getDestinationPlaces(destination.id, controller.signal),
+      getDestinationSources(destination.id, controller.signal),
+    ])
+      .then(([nextZones, nextPlaces, nextSources]) => {
+        setZones(nextZones);
+        setPlaces(nextPlaces);
+        setSources(nextSources);
+      })
       .catch((cause: unknown) => {
         if (cause instanceof DOMException && cause.name === "AbortError") return;
         setError(cause instanceof Error ? cause.message : "Zone information is unavailable.");
@@ -39,6 +50,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
         </button>
         <nav aria-label="Destination navigation" className="site-nav">
           <a href="#zones">Explore zones</a>
+          <a href="#places">Visitor places</a>
           <a href="#community">Community</a>
           <button className="site-nav__cta" onClick={onHome} type="button">
             All destinations <span aria-hidden="true">↗</span>
@@ -70,8 +82,8 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
       </section>
 
       <div className="hub-statusbar">
-        <span><i /> Starter destination guide</span>
-        <span>Source checks and live conditions are not connected yet</span>
+        <span><i /> Official visitor references · {places.length} places</span>
+        <span>Place names are sourced; exact map matches are pending</span>
       </div>
 
       <section aria-labelledby="zones-title" className="hub-section section" id="zones">
@@ -103,6 +115,52 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
             ))}
           </div>
         )}
+      </section>
+
+      <section aria-labelledby="places-title" className="hub-section section hub-places" id="places">
+        <div className="hub-section__heading">
+          <div>
+            <p className="eyebrow">Places to explore</p>
+            <h2 id="places-title">Local <em>field notes.</em></h2>
+          </div>
+          <p>Names come from the linked tourism sources. Opening, access, safety, and live service information are not implied.</p>
+        </div>
+
+        {!loading && !error && places.length === 0 && (
+          <p className="service-message">No sourced visitor references are available for this destination yet.</p>
+        )}
+        {!loading && !error && places.length > 0 && (
+          <div className="place-grid">
+            {places.map((place, index) => {
+              const zone = zones.find((candidate) => candidate.id === place.zone_id);
+              const placeSources = place.source_ids
+                .map((sourceId) => sources.find((source) => source.id === sourceId))
+                .filter((source): source is DestinationSource => source !== undefined);
+              const osmSearchUrl = `https://www.openstreetmap.org/search?query=${encodeURIComponent(place.name)}`;
+
+              return (
+                <article className="place-card" key={place.id}>
+                  <span className="place-card__number">{String(index + 1).padStart(2, "0")}</span>
+                  <div className="place-card__main">
+                    <p className="place-card__eyebrow">{place.category} · {zone?.name ?? destination.name}</p>
+                    <h3>{place.name}</h3>
+                    <p>{place.summary}</p>
+                    <div className="place-card__sources">
+                      {placeSources.map((source) => (
+                        <a href={source.url} key={source.id} rel="noreferrer" target="_blank">{source.name} ↗</a>
+                      ))}
+                    </div>
+                    <div className="place-card__mapline">
+                      <span>Map feature match pending</span>
+                      <a href={osmSearchUrl} rel="noreferrer" target="_blank">Search OpenStreetMap ↗</a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+        <p className="place-attribution">Map search: © OpenStreetMap contributors, ODbL. Visitor names link to official tourism references; they are not operational status reports.</p>
       </section>
 
       <section aria-label="Destination activity preview" className="hub-activity section">
