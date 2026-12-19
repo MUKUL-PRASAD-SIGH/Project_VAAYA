@@ -7,6 +7,34 @@ Parameters:
     Type: CommaDelimitedList
     Default: http://localhost:5173
     Description: Comma-separated exact browser origins allowed by the API.
+  WriteAccessMode:
+    Type: String
+    Default: disabled
+    AllowedValues: [disabled, isolated-staging]
+    Description: All deployed writes are disabled unless a dedicated staging deployment is explicitly approved.
+  ExpectedHttpApiId:
+    Type: String
+    Default: ""
+    Description: Exact API ID copied from the initial read-only deployment URL before approving staging writes. Avoids a SAM resource dependency cycle.
+  StagingWriteSourceIps:
+    Type: String
+    Default: ""
+    MaxLength: 1024
+    Description: Comma-separated exact operator egress IP addresses (maximum 20). CIDRs and forwarding headers are not accepted.
+  StagingWriteApprovedAt:
+    Type: String
+    Default: ""
+    Description: Timezone-aware ISO 8601 approval time; staging write access automatically closes 24 hours later.
+  ManageNewLogGroup:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Opt in to a new stack-owned log group. Does not adopt or delete an existing Lambda log group.
+  NewLogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90]
+    Description: Retention for the new log group only; owner must approve expiry before enabling it.
   ApiAccessPolicyArn:
     Type: String
     Description: ApiAccessPolicyArn output from the vaaya-community-reports stack.
@@ -66,6 +94,7 @@ Parameters:
     Default: ""
 
 Conditions:
+  NewLogGroupEnabled: !Equals [!Ref ManageNewLogGroup, "true"]
   RekognitionModerationEnabled:
     !And
       - !Equals [!Ref EnableRekognitionModeration, "true"]
@@ -78,6 +107,15 @@ Conditions:
   OperatorSecretsConfigured: !Not [!Equals [!Ref OperatorSecretsArn, ""]]
 
 Resources:
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: NewLogGroupEnabled
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: !Sub "/vaaya/${AWS::StackName}/api"
+      RetentionInDays: !Ref NewLogRetentionDays
+
   VaayaHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -118,6 +156,10 @@ Resources:
       MemorySize: 1024
       Timeout: 28
       ReservedConcurrentExecutions: 10
+      LoggingConfig: !If
+        - NewLogGroupEnabled
+        - LogGroup: !Ref ApiLogGroup
+        - !Ref "AWS::NoValue"
       Role: !GetAtt ApiExecutionRole.Arn
       Events:
         Root:
@@ -137,6 +179,10 @@ Resources:
       Environment:
         Variables:
           VAAYA_ALLOWED_ORIGINS: !Join [",", !Ref AllowedOrigins]
+          VAAYA_API_ID: !Ref ExpectedHttpApiId
+          VAAYA_WRITE_ACCESS_MODE: !Ref WriteAccessMode
+          VAAYA_STAGING_WRITE_SOURCE_IPS: !Ref StagingWriteSourceIps
+          VAAYA_STAGING_WRITE_APPROVED_AT: !Ref StagingWriteApprovedAt
           VAAYA_MEDIA_BUCKET: !Ref MediaBucketName
           VAAYA_REPORTS_TABLE: !Ref ReportsTableName
           VAAYA_UPLOADS_TABLE: !Ref UploadSessionsTableName
@@ -169,3 +215,5 @@ Outputs:
     Value: !Sub "https://${VaayaHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
   ApiFunctionArn:
     Value: !GetAtt VaayaApiFunction.Arn
+  ApiLogGroupName:
+    Value: !If [NewLogGroupEnabled, !Ref ApiLogGroup, !Sub "/aws/lambda/${VaayaApiFunction}"]

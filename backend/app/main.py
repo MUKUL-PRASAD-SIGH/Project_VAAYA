@@ -2,6 +2,7 @@ import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.write_access import StagingWriteAccessMiddleware
 
 from app.api.destinations import router as destinations_router
 from app.api.demo_vouchers import router as demo_vouchers_router
@@ -19,6 +20,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.add_middleware(StagingWriteAccessMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
