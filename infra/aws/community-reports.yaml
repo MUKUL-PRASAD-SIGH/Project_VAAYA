@@ -129,6 +129,46 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  SourceNotesTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: note_id
+          AttributeType: S
+        - AttributeName: destination_id
+          AttributeType: S
+        - AttributeName: destination_status_time
+          AttributeType: S
+        - AttributeName: moderation_status
+          AttributeType: S
+        - AttributeName: submitted_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: note_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: destination-source-notes-index
+          KeySchema:
+            - AttributeName: destination_id
+              KeyType: HASH
+            - AttributeName: destination_status_time
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: source-note-review-index
+          KeySchema:
+            - AttributeName: moderation_status
+              KeyType: HASH
+            - AttributeName: submitted_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
   MissionsTable:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -436,6 +476,16 @@ Resources:
               - rekognition:StartContentModeration
               - rekognition:GetContentModeration
             Resource: "*"
+          - Sid: StewardReviewedSourceObservations
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:Query
+            Resource:
+              - !GetAtt SourceNotesTable.Arn
+              - !Sub "${SourceNotesTable.Arn}/index/*"
 
   BedrockTripExplanationAccessPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -457,6 +507,8 @@ Outputs:
     Value: !Ref CommunityReportsTable
   UploadSessionsTableName:
     Value: !Ref UploadSessionsTable
+  SourceNotesTableName:
+    Value: !Ref SourceNotesTable
   MissionsTableName:
     Value: !Ref MissionsTable
   MissionMembersTableName:

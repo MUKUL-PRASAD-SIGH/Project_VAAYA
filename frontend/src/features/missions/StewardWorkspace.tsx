@@ -247,7 +247,7 @@ export function StewardWorkspace({ destinations, onHome }: StewardWorkspaceProps
     <main className="review-page">
       <header className="site-header">
         <button aria-label="Back to VAAYA home" className="brand brand-button" onClick={onHome} type="button"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></button>
-        <nav aria-label="Steward navigation" className="site-nav"><a href="/review/missions">Mission review</a><a href="/review/missions/evidence">Evidence review</a><button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button></nav>
+        <nav aria-label="Steward navigation" className="site-nav"><a href="/steward/sources">Source curator</a><a href="/review/missions">Mission review</a><a href="/review/missions/evidence">Evidence review</a><button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button></nav>
       </header>
 
       <section className="review-section section">

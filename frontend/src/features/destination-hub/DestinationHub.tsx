@@ -5,6 +5,7 @@ import { CommunityReports } from "../reports/CommunityReports";
 import { MissionBoard } from "../missions/MissionBoard";
 import { ImpactDashboard } from "../rewards/ImpactDashboard";
 import { TransitFeedPanel } from "./TransitFeedPanel";
+import { SourceNotesPanel } from "../sources/SourceNotesPanel";
 import {
   getDestinationPlaces,
   getDestinationSources,
@@ -67,6 +68,8 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           <a className="site-nav__wallet" href="/rewards">Wallet</a>
           <a href="/steward">Steward workspace</a>
           <a href="/review">Steward review</a>
+          <a href="/steward/sources">Update source notes</a>
+          <a href="/review/sources">Review source notes</a>
           <button className="site-nav__cta" onClick={onHome} type="button">
             All destinations <span aria-hidden="true">↗</span>
           </button>
@@ -181,6 +184,8 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
         )}
         <p className="place-attribution">Map search: © OpenStreetMap contributors, ODbL. Visitor names link to official tourism references; they are not operational status reports.</p>
       </section>
+
+      <SourceNotesPanel destinationId={destination.id} destinationName={destination.name} />
 
       <CommunityReports destinationId={destination.id} destinationName={destination.name} zones={zones} />
 

@@ -79,6 +79,12 @@ Place names link to official tourism sources. Exact OSM features and coordinates
 }
 ```
 
+## 3.1 Manually reviewed source observation
+
+`SourceNotesTable` stores a curator-submitted paraphrase linked to an official source ID and destination. The server records submission time; the public view includes only records independently approved by a reviewer and shows the original source URL and approval time. This workflow is a manual fallback, not an automated monitor or source snapshot.
+
+Required fields: `note_id`, `destination_id`, `source_id`, `summary`, `submitted_at`, `submitted_by`, `moderation_status`, `destination_status_time`, and optional `reviewed_at`, `reviewed_by` and `review_reason`.
+
 ## 4. Community report and media
 
 Required fields: `report_id`, `destination_id`, `zone_id`, optional `place_id`, `author_id`, `category`, `description`, `capture_session_id`, `server_received_at`, `device_capture_time` when available, approximate public location, restricted precise location only if consented/needed, `gps_accuracy_m`, media object references, media hash, moderation state, trust state, expiry, review events and visibility.
@@ -124,6 +130,9 @@ Points and XP are credited only after independent completion approval. The deter
 - `GET /api/destinations/{destination_id}/zones`
 - `GET /api/v1/destinations/{destination_id}/places`
 - `GET /api/v1/destinations/{destination_id}/sources`
+- `GET /api/v1/destinations/{destination_id}/source-notes`
+- `POST /api/v1/steward/source-notes` (source-curator token)
+- `GET /api/v1/review/source-notes` and `POST /api/v1/review/source-notes/{note_id}` (reviewer token)
 - `GET /api/v1/destinations/{destination_id}/weather`
 - `GET /api/v1/destinations/{destination_id}/transit-feed` for a catalogued static-feed status
 - `POST /api/v1/media/upload-url`
@@ -150,6 +159,7 @@ Points and XP are credited only after independent completion approval. The deter
 - `GET /api/v1/demo-vouchers?destination_id=` and `GET /api/v1/demo-vouchers/me`
 - `POST /api/v1/demo-vouchers/{offer_id}/claim`
 - `GET /api/v1/demo-voucher-partner/vouchers?destination_id=` and `POST /api/v1/demo-voucher-partner/redeem` (demo-only partner token required)
+- `GET /api/v1/trip-impact/explanation/status` and `POST /api/v1/trip-impact/explanation` (Bedrock disabled unless explicitly configured)
 
 ## 8. Saved itinerary and Trip Impact
 

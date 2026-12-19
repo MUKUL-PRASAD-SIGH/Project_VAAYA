@@ -10,6 +10,7 @@ from app.api.missions import router as missions_router
 from app.api.participants import router as participants_router
 from app.api.reports import router as reports_router
 from app.api.rewards import router as rewards_router
+from app.api.source_notes import router as source_notes_router
 from app.api.trip_explanations import router as trip_explanations_router
 
 app = FastAPI(
@@ -41,6 +42,7 @@ app.include_router(rewards_router, prefix="/api/v1")
 app.include_router(demo_vouchers_router, prefix="/api/v1")
 app.include_router(reports_router, prefix="/api/v1")
 app.include_router(trip_explanations_router, prefix="/api/v1")
+app.include_router(source_notes_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["operations"])

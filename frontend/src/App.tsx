@@ -9,6 +9,8 @@ import { MissionCapture } from "./features/missions/MissionCapture";
 import { StewardWorkspace } from "./features/missions/StewardWorkspace";
 import { RewardsWallet } from "./features/rewards/RewardsWallet";
 import { DemoVoucherPartnerConsole } from "./features/rewards/DemoVoucherPartnerConsole";
+import { SourceObservationConsole } from "./features/sources/SourceObservationConsole";
+import { SourceNoteReviewQueue } from "./features/sources/SourceNoteReviewQueue";
 import { TripPlanner } from "./features/trips/TripPlanner";
 import { getDestinations, type Destination } from "./lib/destinations";
 import { useAppNavigation } from "./lib/navigation";
@@ -69,6 +71,10 @@ export default function App() {
     return <MissionEvidenceReviewQueue onHome={() => navigate("/")} />;
   }
 
+  if (pathname === "/review/sources") {
+    return <SourceNoteReviewQueue onHome={() => navigate("/")} />;
+  }
+
   if (pathname === "/review/missions") {
     return <MissionReviewQueue onHome={() => navigate("/")} />;
   }
@@ -94,6 +100,12 @@ export default function App() {
     if (loading) return <main className="route-message" role="status">Loading steward workspace…</main>;
     if (error) return <main className="route-message" role="alert"><p>{error}</p><button onClick={() => void loadDestinations()} type="button">Try again</button></main>;
     return <StewardWorkspace destinations={destinations} onHome={() => navigate("/")} />;
+  }
+
+  if (pathname === "/steward/sources") {
+    if (loading) return <main className="route-message" role="status">Loading source catalogue…</main>;
+    if (error) return <main className="route-message" role="alert"><p>{error}</p><button onClick={() => void loadDestinations()} type="button">Try again</button></main>;
+    return <SourceObservationConsole destinations={destinations} />;
   }
 
   const destinationRoute = pathname.match(/^\/destinations\/([^/]+)\/?$/);

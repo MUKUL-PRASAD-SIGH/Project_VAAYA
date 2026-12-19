@@ -357,6 +357,21 @@ h1 em, h2 em { color: #bc684c; font-weight: 400; }
 .review-card__actions .button { min-width: 142px; padding: 12px 14px; }
 .review-page .site-footer { min-height: 110px; }
 .review-page .site-footer p { max-width: 630px; margin: 0; color: #78847c; font-size: 9px; line-height: 1.6; }
+.source-notes { padding-top: 35px; padding-bottom: 42px; }
+.source-note-list, .source-note-review-list { display: grid; gap: 12px; margin-top: 18px; }
+.source-note-card, .source-note-review-card { display: grid; gap: 10px; padding: 19px; border: 1px solid var(--line); background: #fbfaf6; }
+.source-note-card h3, .source-note-review-card h2 { margin: 0; color: var(--green-dark); font-family: Georgia, serif; font-size: 22px; font-weight: 400; }
+.source-note-card p, .source-note-review-card blockquote { margin: 0; color: #68766d; font-size: 10px; line-height: 1.7; }
+.source-note-card small, .source-note-review-card small { color: #78847c; font-size: 9px; line-height: 1.7; }
+.source-note-card a, .source-note-review-card > a { width: fit-content; color: #526b5f; font-size: 9px; font-weight: 700; }
+.source-note-form { display: grid; gap: 15px; max-width: 760px; margin-top: 26px; padding: 22px; border: 1px solid var(--line); background: #fbfaf6; }
+.source-note-form label, .source-note-review-card label { display: grid; gap: 7px; color: #65746b; font-size: 10px; font-weight: 650; }
+.source-note-form select, .source-note-form textarea, .source-note-review-card textarea { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid rgba(24,55,51,.2); border-radius: 0; background: #fbfaf6; color: var(--ink); font: inherit; font-size: 11px; }
+.source-note-form__link { width: fit-content; color: #526b5f; font-size: 10px; font-weight: 700; }
+.source-note-form__guidance { margin: 0; color: #78847c; font-size: 9px; line-height: 1.7; }
+.source-note-review-card blockquote { padding: 13px; border-left: 2px solid #b98151; background: #f3eee4; }
+.source-note-review-card .eyebrow { margin: 0; color: #9a795e; font-size: 8px; }
+.source-note-review-card textarea { resize: vertical; }
 .wallet-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 28px 0 55px; }
 .wallet-balance { display: grid; align-content: start; gap: 11px; min-height: 165px; padding: 22px; border: 1px solid var(--line); background: #fbfaf6; }
 .wallet-balance--primary { background: #e9e6dc; }

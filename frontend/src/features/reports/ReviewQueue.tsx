@@ -87,6 +87,7 @@ export function ReviewQueue({ onHome }: ReviewQueueProps) {
         <nav aria-label="Review navigation" className="site-nav">
           <span>Steward review</span>
           <a href="/review/missions">Mission review</a>
+          <a href="/review/sources">Source review</a>
           <button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button>
         </nav>
       </header>
