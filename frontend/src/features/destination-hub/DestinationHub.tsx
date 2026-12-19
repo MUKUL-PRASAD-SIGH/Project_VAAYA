@@ -154,7 +154,9 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
               const placeSources = place.source_ids
                 .map((sourceId) => sources.find((source) => source.id === sourceId))
                 .filter((source): source is DestinationSource => source !== undefined);
-              const osmSearchUrl = `https://www.openstreetmap.org/search?query=${encodeURIComponent(place.name)}`;
+              const osmSearchUrl = `https://www.openstreetmap.org/search?query=${encodeURIComponent(`${place.name}, ${destination.name}, India`)}`;
+              const linkedFeatures = place.osm_feature_ids?.filter((featureId) => /^(node|way|relation)\/\d+$/.test(featureId)) ?? [];
+              const osmFeatureIds = linkedFeatures.length > 0 ? linkedFeatures : place.osm_feature_id ? [place.osm_feature_id] : [];
 
               return (
                 <article className="place-card" key={place.id}>
@@ -169,8 +171,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
                       ))}
                     </div>
                     <div className="place-card__mapline">
-                      <span>Map feature match pending</span>
-                      <a href={osmSearchUrl} rel="noreferrer" target="_blank">Search OpenStreetMap ↗</a>
+                      {osmFeatureIds.length > 0 ? <><span>Candidate OSM references · geometry review pending</span>{osmFeatureIds.map((featureId) => <a href={`https://www.openstreetmap.org/${featureId}`} key={featureId} rel="noreferrer" target="_blank">{featureId.replace("/", " ")} ↗</a>)}{place.osm_reference_url && <a href={place.osm_reference_url} rel="noreferrer" target="_blank">ID cross-reference ↗</a>}</> : <><span>Map feature match pending</span><a href={osmSearchUrl} rel="noreferrer" target="_blank">Search OpenStreetMap ↗</a></>}
                     </div>
                   </div>
                 </article>

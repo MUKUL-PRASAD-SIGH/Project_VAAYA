@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 
 class Place(BaseModel):
@@ -12,6 +12,8 @@ class Place(BaseModel):
     summary: str
     source_ids: list[str]
     osm_feature_id: str | None = None
+    osm_feature_ids: list[str] = Field(default_factory=list)
+    osm_reference_url: HttpUrl | None = None
     geography_status: str
     checked_at: str
 

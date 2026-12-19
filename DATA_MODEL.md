@@ -45,12 +45,14 @@ The other destination IDs are `gulmarg`, `rann_of_kutch` and `kaziranga`. Only G
   "category": "Beach",
   "source_ids": ["goa_tourist_directory"],
   "osm_feature_id": null,
+  "osm_feature_ids": [],
+  "osm_reference_url": null,
   "geography_status": "official_name_reference_pending_osm_match",
   "checked_at": "2026-12-19"
 }
 ```
 
-Place names link to official tourism sources. Exact OSM features and coordinates must be matched before rendering place pins. The UI links to an OSM name search but labels it as an unresolved match. Destination-level weather points are stored separately and never used as place pins.
+Place names link to official tourism sources. Exact OSM features and coordinates must be matched before rendering place pins. The UI links to an OSM name search for pending records; cross-referenced candidate IDs open the OSM object but remain visibly unverified. Destination-level weather points are stored separately and never used as place pins.
 
 ## 3. Source fact
 
@@ -156,5 +158,7 @@ The browser stores one versioned trip record in `localStorage` with a title, des
 ## 9. Public transit feed status
 
 `TransitFeedStatus` records the publisher, official GTFS source, licensed attribution, publisher update date, service date range, check date and static/realtime status. An expired feed is marked as such and route predictions are withheld. The current Kadamba archive is not committed; `scripts/validate_ktcl_gtfs.py` rejects expired archives before a future import.
+
+Place records can hold multiple `osm_feature_ids` and an `osm_reference_url`. A linked identifier is only a candidate until its OSM object and geometry are directly checked; candidate links are not rendered as confirmed pins. Most seeded places remain unmatched.
 
 Avoid hard-coding `/api/goa` or destination-specific keys into shared application logic. Goa-specific connectors and zone data belong in configuration, not in the common API architecture.

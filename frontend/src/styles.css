@@ -262,7 +262,7 @@ h1 em, h2 em { color: #bc684c; font-weight: 400; }
 .place-card__sources { display: flex; flex-wrap: wrap; gap: 7px; }
 .place-card__sources a { padding: 6px 8px; border: 1px solid var(--line); color: #526b5f; font-size: 8px; line-height: 1.4; }
 .place-card__sources a:hover, .place-card__mapline a:hover { color: #a85f41; }
-.place-card__mapline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); color: #a4684c; font-size: 8px; font-weight: 650; }
+.place-card__mapline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); color: #a4684c; font-size: 8px; font-weight: 650; }
 .place-card__mapline a { color: var(--green); }
 .place-attribution { margin: 17px 0 0; color: #718077; font-size: 9px; line-height: 1.6; }
 .weather-panel { padding-top: 39px; padding-bottom: 48px; }

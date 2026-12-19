@@ -7,6 +7,8 @@ export interface DestinationPlace {
   summary: string;
   source_ids: string[];
   osm_feature_id: string | null;
+  osm_feature_ids?: string[];
+  osm_reference_url?: string | null;
   geography_status: string;
   checked_at: string;
 }

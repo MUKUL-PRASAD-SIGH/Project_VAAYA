@@ -30,7 +30,7 @@
     "checked_at": "2026-12-19",
     "license": "Open Database Licence (ODbL)",
     "attribution": "© OpenStreetMap contributors",
-    "limitations": "Place names in this seed are not yet matched to OSM feature IDs. Match each place before treating map geometry as verified."
+    "limitations": "Most place names in this seed are not yet matched to OSM features. Cross-referenced candidate IDs remain unverified until their geometry is checked directly; do not treat a candidate link as confirmed map geometry."
   },
   {
     "id": "jktdc_gulmarg",
