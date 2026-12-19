@@ -1,0 +1,5733 @@
+{
+  "operations": {
+    "GET /api/v1/demo-voucher-partner/vouchers": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "title": "Destination Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Demo-Partner-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Demo-Partner-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/DemoVoucherPartnerRecord"
+                },
+                "title": "Response Demo Partner Vouchers Api V1 Demo Voucher Partner Vouchers Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/demo-vouchers": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "destination_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Id"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/DemoVoucherOffer"
+                },
+                "title": "Response Demo Voucher Catalog Api V1 Demo Vouchers Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/demo-vouchers/me": {
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-ID",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Id"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-Profile-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Profile-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/DemoVoucherIssue"
+                },
+                "title": "Response Participant Demo Vouchers Api V1 Demo Vouchers Me Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/destinations": {
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/Destination"
+                },
+                "title": "Response Destinations Index Api V1 Destinations Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        }
+      }
+    },
+    "GET /api/v1/destinations/{destination_id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "title": "Destination Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Destination"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/destinations/{destination_id}/impact": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "title": "Destination Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationImpact"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/destinations/{destination_id}/places": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "title": "Destination Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/Place"
+                },
+                "title": "Response Destination Places Api V1 Destinations  Destination Id  Places Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/destinations/{destination_id}/source-notes": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "title": "Destination Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": 20,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/SourceNoteView"
+                },
+                "title": "Response Destination Source Notes Api V1 Destinations  Destination Id  Source Notes Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/destinations/{destination_id}/sources": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "title": "Destination Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/Source"
+                },
+                "title": "Response Destination Sources Api V1 Destinations  Destination Id  Sources Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/destinations/{destination_id}/transit-feed": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "title": "Destination Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitFeedStatus"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/destinations/{destination_id}/weather": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "title": "Destination Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationWeather"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/destinations/{destination_id}/zones": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "title": "Destination Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/Zone"
+                },
+                "title": "Response Destination Zones Api V1 Destinations  Destination Id  Zones Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/mission-templates": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "minLength": 2,
+            "title": "Destination Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/MissionTemplate"
+                },
+                "title": "Response Mission Templates Api V1 Mission Templates Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/missions": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "minLength": 2,
+            "title": "Destination Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/MissionView"
+                },
+                "title": "Response Destination Missions Api V1 Missions Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/missions/{mission_id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/missions/{mission_id}/participant-records": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Member-ID",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Member-Id"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-ID",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Id"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-Profile-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Profile-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Response Participant Mission Records Api V1 Missions  Mission Id  Participant Records Get",
+                "type": "object"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/missions/{mission_id}/roster": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/MissionMemberView"
+                },
+                "title": "Response Mission Roster Api V1 Missions  Mission Id  Roster Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/participants/profile": {
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-ID",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Id"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-Profile-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Profile-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipantProfileView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/reports": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "destination_id",
+          "required": true,
+          "schema": {
+            "minLength": 2,
+            "title": "Destination Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "zone_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": 30,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/ReportView"
+                },
+                "title": "Response Destination Report Feed Api V1 Reports Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/review/missions": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": 30,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/MissionReviewView"
+                },
+                "title": "Response Mission Review Queue Api V1 Review Missions Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/review/missions/evidence": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": 20,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/MissionReviewView"
+                },
+                "title": "Response Mission Evidence Review Queue Api V1 Review Missions Evidence Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/review/missions/{mission_id}/evidence": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Response Review Mission Records Api V1 Review Missions  Mission Id  Evidence Get",
+                "type": "object"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/review/reports": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/ReportView"
+                },
+                "title": "Response Reviewer Report Queue Api V1 Review Reports Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/review/source-notes": {
+      "parameters": [
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/SourceNoteView"
+                },
+                "title": "Response Source Note Review Queue Api V1 Review Source Notes Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/rewards/me": {
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-ID",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Id"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-Profile-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Profile-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewardWallet"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/steward/missions": {
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/MissionReviewView"
+                },
+                "title": "Response Steward Missions Api V1 Steward Missions Get",
+                "type": "array"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/steward/missions/{mission_id}/records": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Response Steward Mission Records Api V1 Steward Missions  Mission Id  Records Get",
+                "type": "object"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/trip-impact/explanation/status": {
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "title": "Response Trip Explanation Status Api V1 Trip Impact Explanation Status Get",
+                "type": "object"
+              }
+            }
+          },
+          "description": "Successful Response"
+        }
+      }
+    },
+    "GET /health": {
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "title": "Response Health Health Get",
+                "type": "object"
+              }
+            }
+          },
+          "description": "Successful Response"
+        }
+      }
+    },
+    "POST /api/v1/demo-voucher-partner/redeem": {
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-VAAYA-Demo-Partner-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Demo-Partner-Token"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DemoVoucherRedeemRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoVoucherRedeemResult"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/demo-vouchers/{offer_id}/claim": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "offer_id",
+          "required": true,
+          "schema": {
+            "title": "Offer Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-ID",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Id"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Participant-Profile-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Participant-Profile-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoVoucherIssue"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/media/upload-url": {
+      "parameters": [],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/UploadIntentRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadIntentResponse"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions": {
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MissionCreateRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionReviewView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/batch-scans": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MissionBatchScanRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionBatchScanView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/batches": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MissionBatchCreateRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionBatchView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/checkins": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MissionCheckinRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionCheckinView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/evidence": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CreateMissionEvidenceRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionEvidenceView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/evidence/submit": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionReviewView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/evidence/upload-url": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MissionEvidenceUploadRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionEvidenceUploadResponse"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/handover": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HandoverRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/join": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MissionMemberJoinRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionMemberJoinResponse"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/start": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/missions/{mission_id}/submit": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionReviewView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/participants/profile": {
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipantProfileCreateResponse"
+              }
+            }
+          },
+          "description": "Successful Response"
+        }
+      }
+    },
+    "POST /api/v1/reports": {
+      "parameters": [],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CreateReportRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/review/missions/{mission_id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MissionReviewDecision"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionReviewView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/review/missions/{mission_id}/evidence": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MissionEvidenceReviewDecision"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionReviewView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/review/reports/{report_id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "report_id",
+          "required": true,
+          "schema": {
+            "title": "Report Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ReviewDecision"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/review/reports/{report_id}/moderation-assist/refresh": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "report_id",
+          "required": true,
+          "schema": {
+            "title": "Report Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/review/source-notes/{note_id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "note_id",
+          "required": true,
+          "schema": {
+            "title": "Note Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Reviewer-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Reviewer-Token"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SourceNoteReviewDecision"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceNoteView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/steward/missions/{mission_id}/rewards/reconcile": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "mission_id",
+          "required": true,
+          "schema": {
+            "title": "Mission Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-VAAYA-Steward-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Steward-Token"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Response Reconcile Mission Rewards Api V1 Steward Missions  Mission Id  Rewards Reconcile Post",
+                "type": "object"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/steward/source-notes": {
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-VAAYA-Source-Curator-Token",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X-Vaaya-Source-Curator-Token"
+          }
+        }
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SourceNoteCreateRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceNoteView"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    },
+    "POST /api/v1/trip-impact/explanation": {
+      "parameters": [],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TripExplanationRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripExplanationResponse"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      }
+    }
+  },
+  "schemas": {
+    "CreateMissionEvidenceRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "headline": {
+          "maxLength": 120,
+          "minLength": 6,
+          "title": "Headline",
+          "type": "string"
+        },
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "maxLength": 1200,
+          "title": "Notes",
+          "type": "string"
+        },
+        "participant_id": {
+          "maxLength": 40,
+          "minLength": 30,
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "participant_profile_token": {
+          "maxLength": 128,
+          "minLength": 24,
+          "title": "Participant Profile Token",
+          "type": "string"
+        },
+        "upload_id": {
+          "title": "Upload Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "upload_id",
+        "member_id",
+        "participant_id",
+        "participant_profile_token",
+        "headline"
+      ],
+      "title": "CreateMissionEvidenceRequest",
+      "type": "object"
+    },
+    "CreateReportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "automated_moderation_consent": {
+          "default": false,
+          "title": "Automated Moderation Consent",
+          "type": "boolean"
+        },
+        "category": {
+          "enum": [
+            "crowd",
+            "cleanliness",
+            "access",
+            "facility_issue",
+            "local_event",
+            "activity_update",
+            "local_recommendation"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 2000,
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "device_capture_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Device Capture Time"
+        },
+        "headline": {
+          "maxLength": 120,
+          "minLength": 6,
+          "title": "Headline",
+          "type": "string"
+        },
+        "media_public_consent": {
+          "title": "Media Public Consent",
+          "type": "boolean"
+        },
+        "upload_id": {
+          "title": "Upload Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "upload_id",
+        "category",
+        "headline",
+        "description",
+        "media_public_consent"
+      ],
+      "title": "CreateReportRequest",
+      "type": "object"
+    },
+    "DemoVoucherIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "demo_partner_label": {
+          "title": "Demo Partner Label",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "is_demo": {
+          "default": true,
+          "title": "Is Demo",
+          "type": "boolean"
+        },
+        "issued_at": {
+          "format": "date-time",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "offer_id": {
+          "title": "Offer Id",
+          "type": "string"
+        },
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "redeemed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Redeemed At"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "code",
+        "offer_id",
+        "destination_id",
+        "name",
+        "demo_partner_label",
+        "issued_at",
+        "status"
+      ],
+      "title": "DemoVoucherIssue",
+      "type": "object"
+    },
+    "DemoVoucherOffer": {
+      "additionalProperties": false,
+      "properties": {
+        "demo_partner_label": {
+          "title": "Demo Partner Label",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "disclaimer": {
+          "title": "Disclaimer",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "offer_id": {
+          "title": "Offer Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "offer_id",
+        "destination_id",
+        "name",
+        "description",
+        "demo_partner_label",
+        "disclaimer"
+      ],
+      "title": "DemoVoucherOffer",
+      "type": "object"
+    },
+    "DemoVoucherPartnerRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "demo_partner_label": {
+          "title": "Demo Partner Label",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "is_demo": {
+          "default": true,
+          "title": "Is Demo",
+          "type": "boolean"
+        },
+        "issued_at": {
+          "format": "date-time",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "offer_id": {
+          "title": "Offer Id",
+          "type": "string"
+        },
+        "redeemed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Redeemed At"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "offer_id",
+        "destination_id",
+        "name",
+        "demo_partner_label",
+        "issued_at",
+        "status"
+      ],
+      "title": "DemoVoucherPartnerRecord",
+      "type": "object"
+    },
+    "DemoVoucherRedeemRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 80,
+          "minLength": 12,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "DemoVoucherRedeemRequest",
+      "type": "object"
+    },
+    "DemoVoucherRedeemResult": {
+      "additionalProperties": false,
+      "properties": {
+        "already_redeemed": {
+          "default": false,
+          "title": "Already Redeemed",
+          "type": "boolean"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "is_demo": {
+          "default": true,
+          "title": "Is Demo",
+          "type": "boolean"
+        },
+        "redeemed_at": {
+          "format": "date-time",
+          "title": "Redeemed At",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "status",
+        "redeemed_at"
+      ],
+      "title": "DemoVoucherRedeemResult",
+      "type": "object"
+    },
+    "Destination": {
+      "additionalProperties": false,
+      "properties": {
+        "demo_focus": {
+          "title": "Demo Focus",
+          "type": "boolean"
+        },
+        "focus": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Focus",
+          "type": "array"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "order": {
+          "title": "Order",
+          "type": "integer"
+        },
+        "region": {
+          "title": "Region",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "tagline": {
+          "title": "Tagline",
+          "type": "string"
+        },
+        "weather_location": {
+          "$ref": "#/components/schemas/WeatherLocation"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "region",
+        "tagline",
+        "summary",
+        "focus",
+        "demo_focus",
+        "order",
+        "weather_location"
+      ],
+      "title": "Destination",
+      "type": "object"
+    },
+    "DestinationImpact": {
+      "additionalProperties": false,
+      "properties": {
+        "approved_missions": {
+          "title": "Approved Missions",
+          "type": "integer"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "demo_voucher_redemptions": {
+          "title": "Demo Voucher Redemptions",
+          "type": "integer"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "handed_over_batches": {
+          "title": "Handed Over Batches",
+          "type": "integer"
+        },
+        "impact_points_awarded": {
+          "title": "Impact Points Awarded",
+          "type": "integer"
+        },
+        "reported_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reported Weight Kg"
+        },
+        "reviewed_handovers": {
+          "title": "Reviewed Handovers",
+          "type": "integer"
+        },
+        "verified_evidence_items": {
+          "title": "Verified Evidence Items",
+          "type": "integer"
+        },
+        "verified_participations": {
+          "title": "Verified Participations",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "destination_id",
+        "as_of",
+        "approved_missions",
+        "verified_participations",
+        "verified_evidence_items",
+        "reviewed_handovers",
+        "handed_over_batches",
+        "reported_weight_kg",
+        "impact_points_awarded",
+        "demo_voucher_redemptions"
+      ],
+      "title": "DestinationImpact",
+      "type": "object"
+    },
+    "DestinationWeather": {
+      "additionalProperties": false,
+      "properties": {
+        "apparent_temperature": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/WeatherMeasure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "coordinate_source_id": {
+          "title": "Coordinate Source Id",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "fetched_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fetched At"
+        },
+        "is_day": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Is Day"
+        },
+        "latitude": {
+          "title": "Latitude",
+          "type": "number"
+        },
+        "location_label": {
+          "title": "Location Label",
+          "type": "string"
+        },
+        "longitude": {
+          "title": "Longitude",
+          "type": "number"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Message"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Observed At"
+        },
+        "precipitation": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/WeatherMeasure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "relative_humidity": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/WeatherMeasure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope_note": {
+          "title": "Scope Note",
+          "type": "string"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "fresh",
+            "stale",
+            "unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "temperature": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/WeatherMeasure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timezone": {
+          "title": "Timezone",
+          "type": "string"
+        },
+        "weather_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Weather Code"
+        },
+        "wind_speed": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/WeatherMeasure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "destination_id",
+        "status",
+        "location_label",
+        "latitude",
+        "longitude",
+        "timezone",
+        "scope_note",
+        "coordinate_source_id",
+        "provider",
+        "attribution",
+        "source_url"
+      ],
+      "title": "DestinationWeather",
+      "type": "object"
+    },
+    "HTTPValidationError": {
+      "properties": {
+        "detail": {
+          "items": {
+            "$ref": "#/components/schemas/ValidationError"
+          },
+          "title": "Detail",
+          "type": "array"
+        }
+      },
+      "title": "HTTPValidationError",
+      "type": "object"
+    },
+    "HandoverRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Batch Ids",
+          "type": "array"
+        },
+        "measured_weight_kg": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 10000.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Measured Weight Kg"
+        },
+        "receipt_reference": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Receipt Reference"
+        }
+      },
+      "required": [
+        "batch_ids"
+      ],
+      "title": "HandoverRequest",
+      "type": "object"
+    },
+    "HandoverView": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Batch Ids",
+          "type": "array"
+        },
+        "handover_id": {
+          "title": "Handover Id",
+          "type": "string"
+        },
+        "measured_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Measured Weight Kg"
+        },
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "partner": {
+          "title": "Partner",
+          "type": "string"
+        },
+        "receipt_reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Receipt Reference"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "handover_id",
+        "mission_id",
+        "partner",
+        "batch_ids",
+        "recorded_at"
+      ],
+      "title": "HandoverView",
+      "type": "object"
+    },
+    "MissionBatchCreateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Label"
+        },
+        "material_category": {
+          "enum": [
+            "recyclable_plastic",
+            "mixed_non_hazardous",
+            "other_non_hazardous"
+          ],
+          "title": "Material Category",
+          "type": "string"
+        }
+      },
+      "required": [
+        "material_category"
+      ],
+      "title": "MissionBatchCreateRequest",
+      "type": "object"
+    },
+    "MissionBatchScanRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        },
+        "participant_id": {
+          "maxLength": 40,
+          "minLength": 30,
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "participant_profile_token": {
+          "maxLength": 128,
+          "minLength": 24,
+          "title": "Participant Profile Token",
+          "type": "string"
+        },
+        "qr_payload": {
+          "maxLength": 200,
+          "minLength": 20,
+          "title": "Qr Payload",
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "participant_id",
+        "participant_profile_token",
+        "qr_payload"
+      ],
+      "title": "MissionBatchScanRequest",
+      "type": "object"
+    },
+    "MissionBatchScanView": {
+      "additionalProperties": false,
+      "properties": {
+        "already_scanned": {
+          "default": false,
+          "title": "Already Scanned",
+          "type": "boolean"
+        },
+        "batch_id": {
+          "title": "Batch Id",
+          "type": "string"
+        },
+        "label_code": {
+          "title": "Label Code",
+          "type": "string"
+        },
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        },
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "scanned_at": {
+          "format": "date-time",
+          "title": "Scanned At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "mission_id",
+        "member_id",
+        "batch_id",
+        "label_code",
+        "scanned_at"
+      ],
+      "title": "MissionBatchScanView",
+      "type": "object"
+    },
+    "MissionBatchView": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_id": {
+          "title": "Batch Id",
+          "type": "string"
+        },
+        "collected_at": {
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        },
+        "handover_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Handover Id"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Label"
+        },
+        "label_code": {
+          "title": "Label Code",
+          "type": "string"
+        },
+        "material_category": {
+          "enum": [
+            "recyclable_plastic",
+            "mixed_non_hazardous",
+            "other_non_hazardous"
+          ],
+          "title": "Material Category",
+          "type": "string"
+        },
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "collected",
+            "handed_over"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "batch_id",
+        "mission_id",
+        "label_code",
+        "material_category",
+        "status",
+        "collected_at"
+      ],
+      "title": "MissionBatchView",
+      "type": "object"
+    },
+    "MissionCheckinRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "accuracy_m": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 50.0,
+          "title": "Accuracy M",
+          "type": "number"
+        },
+        "checkpoint": {
+          "enum": [
+            "arrival",
+            "departure"
+          ],
+          "title": "Checkpoint",
+          "type": "string"
+        },
+        "latitude": {
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "title": "Longitude",
+          "type": "number"
+        },
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        },
+        "participant_id": {
+          "maxLength": 40,
+          "minLength": 30,
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "participant_profile_token": {
+          "maxLength": 128,
+          "minLength": 24,
+          "title": "Participant Profile Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "participant_id",
+        "participant_profile_token",
+        "checkpoint",
+        "latitude",
+        "longitude",
+        "accuracy_m"
+      ],
+      "title": "MissionCheckinRequest",
+      "type": "object"
+    },
+    "MissionCheckinView": {
+      "additionalProperties": false,
+      "properties": {
+        "accuracy_m": {
+          "title": "Accuracy M",
+          "type": "number"
+        },
+        "checkpoint": {
+          "enum": [
+            "arrival",
+            "departure"
+          ],
+          "title": "Checkpoint",
+          "type": "string"
+        },
+        "distance_m": {
+          "title": "Distance M",
+          "type": "integer"
+        },
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        },
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "mission_id",
+        "member_id",
+        "checkpoint",
+        "recorded_at",
+        "distance_m",
+        "accuracy_m"
+      ],
+      "title": "MissionCheckinView",
+      "type": "object"
+    },
+    "MissionCreateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "checkin_radius_m": {
+          "anyOf": [
+            {
+              "maximum": 1000.0,
+              "minimum": 25.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checkin Radius M"
+        },
+        "description": {
+          "maxLength": 2000,
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "ends_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ends At"
+        },
+        "handover_partner": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Handover Partner"
+        },
+        "meeting_latitude": {
+          "anyOf": [
+            {
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Meeting Latitude"
+        },
+        "meeting_longitude": {
+          "anyOf": [
+            {
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Meeting Longitude"
+        },
+        "permission_reference": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Permission Reference"
+        },
+        "permission_status": {
+          "default": "unknown",
+          "enum": [
+            "unknown",
+            "pending",
+            "confirmed"
+          ],
+          "title": "Permission Status",
+          "type": "string"
+        },
+        "public_safety_instructions": {
+          "maxLength": 1200,
+          "minLength": 20,
+          "title": "Public Safety Instructions",
+          "type": "string"
+        },
+        "safety_class": {
+          "default": "moderate",
+          "enum": [
+            "low",
+            "moderate",
+            "high"
+          ],
+          "title": "Safety Class",
+          "type": "string"
+        },
+        "starts_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Starts At"
+        },
+        "steward_safety_plan": {
+          "maxLength": 2000,
+          "minLength": 20,
+          "title": "Steward Safety Plan",
+          "type": "string"
+        },
+        "template_id": {
+          "title": "Template Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 6,
+          "title": "Title",
+          "type": "string"
+        },
+        "zone_id": {
+          "title": "Zone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "destination_id",
+        "zone_id",
+        "template_id",
+        "title",
+        "description",
+        "public_safety_instructions",
+        "steward_safety_plan"
+      ],
+      "title": "MissionCreateRequest",
+      "type": "object"
+    },
+    "MissionEvidenceReviewDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "approve",
+            "request_changes"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "title": "MissionEvidenceReviewDecision",
+      "type": "object"
+    },
+    "MissionEvidenceUploadRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "checksum_sha256": {
+          "title": "Checksum Sha256",
+          "type": "string"
+        },
+        "content_type": {
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "video/mp4"
+          ],
+          "title": "Content Type",
+          "type": "string"
+        },
+        "device_capture_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Device Capture Time"
+        },
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        },
+        "participant_id": {
+          "maxLength": 40,
+          "minLength": 30,
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "participant_profile_token": {
+          "maxLength": 128,
+          "minLength": 24,
+          "title": "Participant Profile Token",
+          "type": "string"
+        },
+        "private_evidence_consent": {
+          "title": "Private Evidence Consent",
+          "type": "boolean"
+        },
+        "size_bytes": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 26214400.0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "stage": {
+          "enum": [
+            "baseline",
+            "during",
+            "after",
+            "handover_receipt"
+          ],
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "participant_id",
+        "participant_profile_token",
+        "stage",
+        "content_type",
+        "size_bytes",
+        "checksum_sha256",
+        "private_evidence_consent"
+      ],
+      "title": "MissionEvidenceUploadRequest",
+      "type": "object"
+    },
+    "MissionEvidenceUploadResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "put_url": {
+          "title": "Put Url",
+          "type": "string"
+        },
+        "required_headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Required Headers",
+          "type": "object"
+        },
+        "upload_id": {
+          "title": "Upload Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "upload_id",
+        "put_url",
+        "required_headers",
+        "expires_at"
+      ],
+      "title": "MissionEvidenceUploadResponse",
+      "type": "object"
+    },
+    "MissionEvidenceView": {
+      "additionalProperties": false,
+      "properties": {
+        "checksum_sha256": {
+          "title": "Checksum Sha256",
+          "type": "string"
+        },
+        "content_type": {
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "video/mp4"
+          ],
+          "title": "Content Type",
+          "type": "string"
+        },
+        "device_capture_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Device Capture Time"
+        },
+        "evidence_id": {
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "headline": {
+          "title": "Headline",
+          "type": "string"
+        },
+        "media_url": {
+          "title": "Media Url",
+          "type": "string"
+        },
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        },
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "notes": {
+          "title": "Notes",
+          "type": "string"
+        },
+        "received_at": {
+          "format": "date-time",
+          "title": "Received At",
+          "type": "string"
+        },
+        "size_bytes": {
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "stage": {
+          "enum": [
+            "baseline",
+            "during",
+            "after",
+            "handover_receipt"
+          ],
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "mission_id",
+        "member_id",
+        "stage",
+        "headline",
+        "notes",
+        "content_type",
+        "size_bytes",
+        "checksum_sha256",
+        "received_at",
+        "media_url"
+      ],
+      "title": "MissionEvidenceView",
+      "type": "object"
+    },
+    "MissionMemberJoinRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "anyOf": [
+            {
+              "maxLength": 50,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Display Name"
+        },
+        "participant_id": {
+          "maxLength": 40,
+          "minLength": 30,
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "participant_profile_token": {
+          "maxLength": 128,
+          "minLength": 24,
+          "title": "Participant Profile Token",
+          "type": "string"
+        },
+        "safety_acknowledged": {
+          "title": "Safety Acknowledged",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "participant_id",
+        "participant_profile_token",
+        "safety_acknowledged"
+      ],
+      "title": "MissionMemberJoinRequest",
+      "type": "object"
+    },
+    "MissionMemberJoinResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "already_joined": {
+          "default": false,
+          "title": "Already Joined",
+          "type": "boolean"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "joined_at": {
+          "format": "date-time",
+          "title": "Joined At",
+          "type": "string"
+        },
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "display_name",
+        "joined_at"
+      ],
+      "title": "MissionMemberJoinResponse",
+      "type": "object"
+    },
+    "MissionMemberView": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "joined_at": {
+          "format": "date-time",
+          "title": "Joined At",
+          "type": "string"
+        },
+        "member_id": {
+          "title": "Member Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "display_name",
+        "joined_at"
+      ],
+      "title": "MissionMemberView",
+      "type": "object"
+    },
+    "MissionReviewDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "approve",
+            "reject"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "title": "MissionReviewDecision",
+      "type": "object"
+    },
+    "MissionReviewView": {
+      "additionalProperties": false,
+      "properties": {
+        "checkin_radius_m": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checkin Radius M"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "ends_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ends At"
+        },
+        "handover_partner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Handover Partner"
+        },
+        "meeting_latitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Meeting Latitude"
+        },
+        "meeting_longitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Meeting Longitude"
+        },
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "mission_type": {
+          "enum": [
+            "cleanup",
+            "visitor_area_stewardship",
+            "community_observation",
+            "cultural_support"
+          ],
+          "title": "Mission Type",
+          "type": "string"
+        },
+        "organizer_id": {
+          "title": "Organizer Id",
+          "type": "string"
+        },
+        "participant_count": {
+          "title": "Participant Count",
+          "type": "integer"
+        },
+        "permission_reference": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Permission Reference"
+        },
+        "permission_status": {
+          "enum": [
+            "unknown",
+            "pending",
+            "confirmed"
+          ],
+          "title": "Permission Status",
+          "type": "string"
+        },
+        "requires_handover": {
+          "title": "Requires Handover",
+          "type": "boolean"
+        },
+        "review_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Review Reason"
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewed At"
+        },
+        "reward_issue_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "pending",
+                "complete"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reward Issue Status"
+        },
+        "safety_class": {
+          "enum": [
+            "low",
+            "moderate",
+            "high"
+          ],
+          "title": "Safety Class",
+          "type": "string"
+        },
+        "safety_instructions": {
+          "title": "Safety Instructions",
+          "type": "string"
+        },
+        "starts_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Starts At"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "submitted_for_review",
+            "recruiting",
+            "active",
+            "evidence_submitted",
+            "handover_pending",
+            "independent_review",
+            "evidence_changes_requested",
+            "approved_complete",
+            "rejected",
+            "cancelled"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "steward_safety_plan": {
+          "title": "Steward Safety Plan",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "zone_id": {
+          "title": "Zone Id",
+          "type": "string"
+        },
+        "zone_name": {
+          "title": "Zone Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mission_id",
+        "destination_id",
+        "zone_id",
+        "zone_name",
+        "title",
+        "description",
+        "mission_type",
+        "status",
+        "safety_class",
+        "safety_instructions",
+        "permission_status",
+        "requires_handover",
+        "participant_count",
+        "created_at",
+        "updated_at",
+        "organizer_id",
+        "steward_safety_plan"
+      ],
+      "title": "MissionReviewView",
+      "type": "object"
+    },
+    "MissionTemplate": {
+      "additionalProperties": false,
+      "properties": {
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "mission_type": {
+          "enum": [
+            "cleanup",
+            "visitor_area_stewardship",
+            "community_observation",
+            "cultural_support"
+          ],
+          "title": "Mission Type",
+          "type": "string"
+        },
+        "requires_handover": {
+          "title": "Requires Handover",
+          "type": "boolean"
+        },
+        "safety_note": {
+          "title": "Safety Note",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "destination_id",
+        "title",
+        "mission_type",
+        "summary",
+        "safety_note",
+        "requires_handover"
+      ],
+      "title": "MissionTemplate",
+      "type": "object"
+    },
+    "MissionView": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "ends_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ends At"
+        },
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "mission_type": {
+          "enum": [
+            "cleanup",
+            "visitor_area_stewardship",
+            "community_observation",
+            "cultural_support"
+          ],
+          "title": "Mission Type",
+          "type": "string"
+        },
+        "participant_count": {
+          "title": "Participant Count",
+          "type": "integer"
+        },
+        "permission_status": {
+          "enum": [
+            "unknown",
+            "pending",
+            "confirmed"
+          ],
+          "title": "Permission Status",
+          "type": "string"
+        },
+        "requires_handover": {
+          "title": "Requires Handover",
+          "type": "boolean"
+        },
+        "reward_issue_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "pending",
+                "complete"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reward Issue Status"
+        },
+        "safety_class": {
+          "enum": [
+            "low",
+            "moderate",
+            "high"
+          ],
+          "title": "Safety Class",
+          "type": "string"
+        },
+        "safety_instructions": {
+          "title": "Safety Instructions",
+          "type": "string"
+        },
+        "starts_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Starts At"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "submitted_for_review",
+            "recruiting",
+            "active",
+            "evidence_submitted",
+            "handover_pending",
+            "independent_review",
+            "evidence_changes_requested",
+            "approved_complete",
+            "rejected",
+            "cancelled"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "zone_id": {
+          "title": "Zone Id",
+          "type": "string"
+        },
+        "zone_name": {
+          "title": "Zone Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mission_id",
+        "destination_id",
+        "zone_id",
+        "zone_name",
+        "title",
+        "description",
+        "mission_type",
+        "status",
+        "safety_class",
+        "safety_instructions",
+        "permission_status",
+        "requires_handover",
+        "participant_count",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "MissionView",
+      "type": "object"
+    },
+    "ModerationAssistLabel": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "parent_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Name"
+        },
+        "timestamp_ms": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Timestamp Ms"
+        }
+      },
+      "required": [
+        "name",
+        "confidence"
+      ],
+      "title": "ModerationAssistLabel",
+      "type": "object"
+    },
+    "ParticipantProfileCreateResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "participant_id": {
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "participant_profile_token": {
+          "title": "Participant Profile Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "participant_id",
+        "created_at",
+        "participant_profile_token"
+      ],
+      "title": "ParticipantProfileCreateResponse",
+      "type": "object"
+    },
+    "ParticipantProfileView": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "participant_id": {
+          "title": "Participant Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "participant_id",
+        "created_at"
+      ],
+      "title": "ParticipantProfileView",
+      "type": "object"
+    },
+    "Place": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "checked_at": {
+          "title": "Checked At",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "geography_status": {
+          "title": "Geography Status",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "osm_feature_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Osm Feature Id"
+        },
+        "osm_feature_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Osm Feature Ids",
+          "type": "array"
+        },
+        "osm_reference_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Osm Reference Url"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "zone_id": {
+          "title": "Zone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "destination_id",
+        "zone_id",
+        "name",
+        "category",
+        "summary",
+        "source_ids",
+        "geography_status",
+        "checked_at"
+      ],
+      "title": "Place",
+      "type": "object"
+    },
+    "ReportView": {
+      "additionalProperties": false,
+      "properties": {
+        "capture_session_id": {
+          "title": "Capture Session Id",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "crowd",
+            "cleanliness",
+            "access",
+            "facility_issue",
+            "local_event",
+            "activity_update",
+            "local_recommendation"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "content_type": {
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "video/mp4"
+          ],
+          "title": "Content Type",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "device_capture_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Device Capture Time"
+        },
+        "headline": {
+          "title": "Headline",
+          "type": "string"
+        },
+        "media_url": {
+          "title": "Media Url",
+          "type": "string"
+        },
+        "moderation_assist_labels": {
+          "items": {
+            "$ref": "#/components/schemas/ModerationAssistLabel"
+          },
+          "title": "Moderation Assist Labels",
+          "type": "array"
+        },
+        "moderation_assist_model_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Moderation Assist Model Version"
+        },
+        "moderation_assist_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "not_requested",
+                "disabled",
+                "in_progress",
+                "completed",
+                "unavailable",
+                "failed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Moderation Assist Status"
+        },
+        "moderation_status": {
+          "enum": [
+            "pending_review",
+            "approved",
+            "rejected"
+          ],
+          "title": "Moderation Status",
+          "type": "string"
+        },
+        "received_at": {
+          "format": "date-time",
+          "title": "Received At",
+          "type": "string"
+        },
+        "report_id": {
+          "title": "Report Id",
+          "type": "string"
+        },
+        "review_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Review Reason"
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewed At"
+        },
+        "size_bytes": {
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "trust_status": {
+          "enum": [
+            "community_reported",
+            "steward_verified",
+            "rejected"
+          ],
+          "title": "Trust Status",
+          "type": "string"
+        },
+        "zone_id": {
+          "title": "Zone Id",
+          "type": "string"
+        },
+        "zone_name": {
+          "title": "Zone Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id",
+        "destination_id",
+        "zone_id",
+        "zone_name",
+        "category",
+        "headline",
+        "description",
+        "content_type",
+        "size_bytes",
+        "capture_session_id",
+        "received_at",
+        "moderation_status",
+        "trust_status",
+        "media_url"
+      ],
+      "title": "ReportView",
+      "type": "object"
+    },
+    "ReviewDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "title": "ReviewDecision",
+      "type": "object"
+    },
+    "RewardBadge": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ],
+      "title": "RewardBadge",
+      "type": "object"
+    },
+    "RewardLedgerEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "ledger_id": {
+          "title": "Ledger Id",
+          "type": "string"
+        },
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "points_awarded": {
+          "title": "Points Awarded",
+          "type": "integer"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "xp_awarded": {
+          "title": "Xp Awarded",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ledger_id",
+        "mission_id",
+        "destination_id",
+        "created_at",
+        "points_awarded",
+        "xp_awarded",
+        "reason"
+      ],
+      "title": "RewardLedgerEntry",
+      "type": "object"
+    },
+    "RewardWallet": {
+      "additionalProperties": false,
+      "properties": {
+        "badges": {
+          "items": {
+            "$ref": "#/components/schemas/RewardBadge"
+          },
+          "title": "Badges",
+          "type": "array"
+        },
+        "current_month": {
+          "title": "Current Month",
+          "type": "string"
+        },
+        "current_month_points": {
+          "title": "Current Month Points",
+          "type": "integer"
+        },
+        "current_month_xp": {
+          "title": "Current Month Xp",
+          "type": "integer"
+        },
+        "monthly_points_cap": {
+          "title": "Monthly Points Cap",
+          "type": "integer"
+        },
+        "monthly_xp_cap": {
+          "title": "Monthly Xp Cap",
+          "type": "integer"
+        },
+        "participant_id": {
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "points_balance": {
+          "title": "Points Balance",
+          "type": "integer"
+        },
+        "recent_ledger": {
+          "items": {
+            "$ref": "#/components/schemas/RewardLedgerEntry"
+          },
+          "title": "Recent Ledger",
+          "type": "array"
+        },
+        "verified_mission_count": {
+          "title": "Verified Mission Count",
+          "type": "integer"
+        },
+        "xp_balance": {
+          "title": "Xp Balance",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "participant_id",
+        "points_balance",
+        "xp_balance",
+        "verified_mission_count",
+        "badges",
+        "current_month",
+        "current_month_points",
+        "monthly_points_cap",
+        "current_month_xp",
+        "monthly_xp_cap",
+        "recent_ledger"
+      ],
+      "title": "RewardWallet",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "attribution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attribution"
+        },
+        "checked_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checked At"
+        },
+        "destination_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Destination Ids",
+          "type": "array"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "License"
+        },
+        "limitations": {
+          "title": "Limitations",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "source_type": {
+          "title": "Source Type",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "url",
+        "source_type",
+        "destination_ids",
+        "limitations"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "SourceNoteCreateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "destination_id": {
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "source_id": {
+          "maxLength": 120,
+          "minLength": 2,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 900,
+          "minLength": 20,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "destination_id",
+        "source_id",
+        "summary"
+      ],
+      "title": "SourceNoteCreateRequest",
+      "type": "object"
+    },
+    "SourceNoteReviewDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 900,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "title": "SourceNoteReviewDecision",
+      "type": "object"
+    },
+    "SourceNoteView": {
+      "additionalProperties": false,
+      "properties": {
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "note_id": {
+          "title": "Note Id",
+          "type": "string"
+        },
+        "review_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Review Reason"
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewed At"
+        },
+        "source_id": {
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_limitations": {
+          "title": "Source Limitations",
+          "type": "string"
+        },
+        "source_name": {
+          "title": "Source Name",
+          "type": "string"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending_review",
+            "approved",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "submitted_at": {
+          "title": "Submitted At",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "note_id",
+        "destination_id",
+        "source_id",
+        "source_name",
+        "source_url",
+        "source_limitations",
+        "summary",
+        "submitted_at",
+        "status"
+      ],
+      "title": "SourceNoteView",
+      "type": "object"
+    },
+    "TransitFeedStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "checked_at": {
+          "format": "date",
+          "title": "Checked At",
+          "type": "string"
+        },
+        "data_status": {
+          "enum": [
+            "current_static",
+            "expired",
+            "unavailable"
+          ],
+          "title": "Data Status",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "feed_id": {
+          "title": "Feed Id",
+          "type": "string"
+        },
+        "license": {
+          "title": "License",
+          "type": "string"
+        },
+        "limitations": {
+          "title": "Limitations",
+          "type": "string"
+        },
+        "loaded_route_count": {
+          "title": "Loaded Route Count",
+          "type": "integer"
+        },
+        "operator": {
+          "title": "Operator",
+          "type": "string"
+        },
+        "publisher_updated_at": {
+          "format": "date",
+          "title": "Publisher Updated At",
+          "type": "string"
+        },
+        "realtime_available": {
+          "title": "Realtime Available",
+          "type": "boolean"
+        },
+        "route_search_url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Route Search Url",
+          "type": "string"
+        },
+        "schedule_type": {
+          "const": "static",
+          "title": "Schedule Type",
+          "type": "string"
+        },
+        "service_end_date": {
+          "format": "date",
+          "title": "Service End Date",
+          "type": "string"
+        },
+        "service_start_date": {
+          "format": "date",
+          "title": "Service Start Date",
+          "type": "string"
+        },
+        "source_url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "validation_url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Validation Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "feed_id",
+        "destination_id",
+        "operator",
+        "source_url",
+        "route_search_url",
+        "validation_url",
+        "publisher_updated_at",
+        "service_start_date",
+        "service_end_date",
+        "checked_at",
+        "data_status",
+        "schedule_type",
+        "license",
+        "attribution",
+        "loaded_route_count",
+        "realtime_available",
+        "limitations"
+      ],
+      "title": "TransitFeedStatus",
+      "type": "object"
+    },
+    "TripExplanationRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "alternative_place_id": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alternative Place Id"
+        },
+        "destination_id": {
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "event_label": {
+          "const": "DEMO / SIMULATED",
+          "title": "Event Label",
+          "type": "string"
+        },
+        "impacted_place_id": {
+          "maxLength": 120,
+          "minLength": 2,
+          "title": "Impacted Place Id",
+          "type": "string"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Id"
+        }
+      },
+      "required": [
+        "destination_id",
+        "impacted_place_id",
+        "event_label"
+      ],
+      "title": "TripExplanationRequest",
+      "type": "object"
+    },
+    "TripExplanationResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "generated_at": {
+          "title": "Generated At",
+          "type": "string"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 700,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "model_id",
+        "generated_at"
+      ],
+      "title": "TripExplanationResponse",
+      "type": "object"
+    },
+    "UploadIntentRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "checksum_sha256": {
+          "title": "Checksum Sha256",
+          "type": "string"
+        },
+        "content_type": {
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "video/mp4"
+          ],
+          "title": "Content Type",
+          "type": "string"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "size_bytes": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 26214400.0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "zone_id": {
+          "title": "Zone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "destination_id",
+        "zone_id",
+        "content_type",
+        "size_bytes",
+        "checksum_sha256"
+      ],
+      "title": "UploadIntentRequest",
+      "type": "object"
+    },
+    "UploadIntentResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "capture_session_id": {
+          "title": "Capture Session Id",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "put_url": {
+          "title": "Put Url",
+          "type": "string"
+        },
+        "required_headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Required Headers",
+          "type": "object"
+        },
+        "upload_id": {
+          "title": "Upload Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "upload_id",
+        "capture_session_id",
+        "put_url",
+        "required_headers",
+        "expires_at"
+      ],
+      "title": "UploadIntentResponse",
+      "type": "object"
+    },
+    "ValidationError": {
+      "properties": {
+        "ctx": {
+          "title": "Context",
+          "type": "object"
+        },
+        "input": {
+          "title": "Input"
+        },
+        "loc": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "title": "Location",
+          "type": "array"
+        },
+        "msg": {
+          "title": "Message",
+          "type": "string"
+        },
+        "type": {
+          "title": "Error Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "title": "ValidationError",
+      "type": "object"
+    },
+    "WeatherLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "coordinate_source_id": {
+          "title": "Coordinate Source Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "latitude": {
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "title": "Longitude",
+          "type": "number"
+        },
+        "scope_note": {
+          "title": "Scope Note",
+          "type": "string"
+        },
+        "timezone": {
+          "title": "Timezone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "latitude",
+        "longitude",
+        "timezone",
+        "scope_note",
+        "coordinate_source_id"
+      ],
+      "title": "WeatherLocation",
+      "type": "object"
+    },
+    "WeatherMeasure": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "title": "WeatherMeasure",
+      "type": "object"
+    },
+    "Zone": {
+      "additionalProperties": false,
+      "properties": {
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "scope_note": {
+          "title": "Scope Note",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "destination_id",
+        "name",
+        "summary",
+        "scope_note"
+      ],
+      "title": "Zone",
+      "type": "object"
+    }
+  }
+}

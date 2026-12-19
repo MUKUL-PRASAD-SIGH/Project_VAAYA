@@ -19,6 +19,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+/staging-verification.local.json
 *.pem
 *.key
 *service-account*.json
