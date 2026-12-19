@@ -1,0 +1,232 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import type { Destination } from "../../lib/destinations";
+import {
+  createMissionDraft,
+  getMissionRoster,
+  getMissionTemplates,
+  getStewardMissions,
+  startMission,
+  submitMission,
+  type Mission,
+  type MissionDraftInput,
+  type MissionMemberView,
+  type MissionTemplate,
+} from "../../lib/missions";
+import { getDestinationZones, type DestinationZone } from "../../lib/zones";
+
+interface StewardWorkspaceProps {
+  destinations: Destination[];
+  onHome: () => void;
+}
+
+function initialDraft(destinationId: string): MissionDraftInput {
+  return {
+    destination_id: destinationId,
+    zone_id: "",
+    template_id: "",
+    title: "",
+    description: "",
+    starts_at: null,
+    ends_at: null,
+    safety_class: "moderate",
+    public_safety_instructions: "",
+    steward_safety_plan: "",
+    permission_status: "unknown",
+    permission_reference: null,
+    handover_partner: null,
+    meeting_latitude: null,
+    meeting_longitude: null,
+    checkin_radius_m: null,
+  };
+}
+
+function localDateValue(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+function schedule(value: string | null): string {
+  return value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Not scheduled";
+}
+
+export function StewardWorkspace({ destinations, onHome }: StewardWorkspaceProps) {
+  const [tokenInput, setTokenInput] = useState("");
+  const [stewardToken, setStewardToken] = useState<string | null>(null);
+  const [destinationId, setDestinationId] = useState(destinations[0]?.id ?? "");
+  const [zones, setZones] = useState<DestinationZone[]>([]);
+  const [templates, setTemplates] = useState<MissionTemplate[]>([]);
+  const [missions, setMissions] = useState<Mission[]>([]);
+  const [draft, setDraft] = useState<MissionDraftInput>(() => initialDraft(destinations[0]?.id ?? ""));
+  const [rosters, setRosters] = useState<Record<string, MissionMemberView[]>>({});
+  const [loading, setLoading] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!destinationId) return;
+    const controller = new AbortController();
+    setDraft((current) => ({ ...current, destination_id: destinationId, zone_id: "", template_id: "" }));
+    Promise.all([
+      getDestinationZones(destinationId, controller.signal),
+      getMissionTemplates(destinationId, controller.signal),
+    ]).then(([nextZones, nextTemplates]) => {
+      setZones(nextZones);
+      setTemplates(nextTemplates);
+    }).catch((cause: unknown) => {
+      if (cause instanceof DOMException && cause.name === "AbortError") return;
+      setError(cause instanceof Error ? cause.message : "Mission setup information is unavailable.");
+    });
+    return () => controller.abort();
+  }, [destinationId]);
+
+  async function openWorkspace(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const items = await getStewardMissions(tokenInput);
+      setMissions(items);
+      setStewardToken(tokenInput);
+      setTokenInput("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Steward access is unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function refreshMissions() {
+    if (!stewardToken) return;
+    setLoading(true);
+    setError(null);
+    try {
+      setMissions(await getStewardMissions(stewardToken));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Your missions could not be loaded.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function setField<K extends keyof MissionDraftInput>(key: K, value: MissionDraftInput[K]) {
+    setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  async function saveDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!stewardToken) return;
+    setSavingDraft(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const created = await createMissionDraft(stewardToken, draft);
+      setMissions((current) => [created, ...current]);
+      setDraft(initialDraft(destinationId));
+      setNotice("Private draft saved. It will not appear on the destination board until permission is confirmed and an independent reviewer approves it.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The mission draft could not be saved.");
+    } finally {
+      setSavingDraft(false);
+    }
+  }
+
+  async function transition(missionId: string, action: "submit" | "start") {
+    if (!stewardToken) return;
+    setError(null);
+    setNotice(null);
+    try {
+      if (action === "submit") await submitMission(stewardToken, missionId);
+      else await startMission(stewardToken, missionId);
+      await refreshMissions();
+      setNotice(action === "submit" ? "Mission sent to the independent review queue." : "Mission is active for its approved schedule.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The mission state could not be updated.");
+    }
+  }
+
+  async function loadRoster(missionId: string) {
+    if (!stewardToken) return;
+    setError(null);
+    try {
+      const roster = await getMissionRoster(stewardToken, missionId);
+      setRosters((current) => ({ ...current, [missionId]: roster }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The participant roster is unavailable.");
+    }
+  }
+
+  const selectedTemplate = templates.find((template) => template.id === draft.template_id);
+
+  return (
+    <main className="review-page">
+      <header className="site-header">
+        <button aria-label="Back to VAAYA home" className="brand brand-button" onClick={onHome} type="button"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></button>
+        <nav aria-label="Steward navigation" className="site-nav"><a href="/review/missions">Mission review</a><button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button></nav>
+      </header>
+
+      <section className="review-section section">
+        <div className="review-section__heading">
+          <div><p className="eyebrow">Permission before publication</p><h1>Steward <em>workspace.</em></h1></div>
+          <p>Define a public activity, private steward safeguards and a precise check-in area. Missions stay private drafts until an independent review approves them.</p>
+        </div>
+
+        {!stewardToken && (
+          <form className="review-access" onSubmit={openWorkspace}>
+            <label>Steward access token<input autoComplete="current-password" onChange={(event) => setTokenInput(event.target.value)} required type="password" value={tokenInput} /></label>
+            <button className="button button--dark" disabled={loading} type="submit">{loading ? "Checking…" : "Open workspace"}</button>
+          </form>
+        )}
+        {stewardToken && <div className="reviewer-controls"><p>Steward identity is assigned by the API. Exact meeting points and participant rosters are restricted to this workspace.</p><button className="text-button" disabled={loading} onClick={() => void refreshMissions()} type="button">Refresh workspace ↻</button></div>}
+        {error && <p className="service-message service-message--error" role="alert">{error}</p>}
+        {notice && <p className="form-status" role="status">{notice}</p>}
+
+        {stewardToken && (
+          <>
+            <section aria-labelledby="mission-draft-title" className="mission-editor">
+              <div><p className="eyebrow">Create a private draft</p><h2 id="mission-draft-title">Plan the activity.</h2><p>Use a public visitor area only. Never direct volunteers into protected, restricted or hazardous locations.</p></div>
+              <form className="mission-form" onSubmit={(event) => void saveDraft(event)}>
+                <label>Destination<select onChange={(event) => setDestinationId(event.target.value)} value={destinationId}>{destinations.map((destination) => <option key={destination.id} value={destination.id}>{destination.name}</option>)}</select></label>
+                <label>Starter template<select onChange={(event) => {
+                  const template = templates.find((item) => item.id === event.target.value);
+                  setField("template_id", event.target.value);
+                  if (template) setField("title", template.title);
+                }} required value={draft.template_id}><option value="">Choose a mission type</option>{templates.map((template) => <option key={template.id} value={template.id}>{template.title}</option>)}</select>{selectedTemplate && <small>{selectedTemplate.summary} {selectedTemplate.safety_note}</small>}</label>
+                <label>Zone<select onChange={(event) => setField("zone_id", event.target.value)} required value={draft.zone_id}><option value="">Choose a public visitor area</option>{zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}</select></label>
+                <label>Mission title<input maxLength={120} minLength={6} onChange={(event) => setField("title", event.target.value)} required value={draft.title} /></label>
+                <label className="mission-form__wide">Activity description<textarea maxLength={2000} minLength={10} onChange={(event) => setField("description", event.target.value)} required rows={3} value={draft.description} /></label>
+                <label>Start time<input onChange={(event) => setField("starts_at", event.target.value ? new Date(event.target.value).toISOString() : null)} type="datetime-local" value={localDateValue(draft.starts_at)} /></label>
+                <label>End time<input onChange={(event) => setField("ends_at", event.target.value ? new Date(event.target.value).toISOString() : null)} type="datetime-local" value={localDateValue(draft.ends_at)} /></label>
+                <label>Safety class<select onChange={(event) => setField("safety_class", event.target.value as MissionDraftInput["safety_class"])} value={draft.safety_class}><option value="low">Low</option><option value="moderate">Moderate</option><option value="high">High · cannot be published</option></select></label>
+                <label>Permission status<select onChange={(event) => setField("permission_status", event.target.value as MissionDraftInput["permission_status"])} value={draft.permission_status}><option value="unknown">Unknown</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option></select></label>
+                <label className="mission-form__wide">Permission reference URL<input onChange={(event) => setField("permission_reference", event.target.value || null)} placeholder="Official letter, permit or partner reference" type="url" value={draft.permission_reference ?? ""} /></label>
+                <label className="mission-form__wide">Public safety instructions<textarea maxLength={1200} minLength={20} onChange={(event) => setField("public_safety_instructions", event.target.value)} placeholder="Participants will see this before joining. Do not include private contact or exact access details." required rows={3} value={draft.public_safety_instructions} /></label>
+                <label className="mission-form__wide">Private steward safety plan<textarea maxLength={2000} minLength={20} onChange={(event) => setField("steward_safety_plan", event.target.value)} placeholder="Internal hazard review, permission checks, abort criteria and responsible local contacts." required rows={3} value={draft.steward_safety_plan} /></label>
+                {selectedTemplate?.requires_handover && <label className="mission-form__wide">Authorised handover partner<input maxLength={160} onChange={(event) => setField("handover_partner", event.target.value || null)} placeholder="Named authorised collector or receiving organisation" value={draft.handover_partner ?? ""} /></label>}
+                <div className="mission-form__location mission-form__wide"><p>Private check-in area <span>Only the steward and independent reviewer can see this point.</span></p><div className="mission-form__coordinates"><label>Latitude<input max="90" min="-90" onChange={(event) => setField("meeting_latitude", event.target.value ? Number(event.target.value) : null)} step="any" type="number" value={draft.meeting_latitude ?? ""} /></label><label>Longitude<input max="180" min="-180" onChange={(event) => setField("meeting_longitude", event.target.value ? Number(event.target.value) : null)} step="any" type="number" value={draft.meeting_longitude ?? ""} /></label><label>Check-in radius, metres<input max="1000" min="25" onChange={(event) => setField("checkin_radius_m", event.target.value ? Number(event.target.value) : null)} type="number" value={draft.checkin_radius_m ?? ""} /></label></div></div>
+                <button className="button button--dark" disabled={savingDraft} type="submit">{savingDraft ? "Saving draft…" : "Save private draft"}</button>
+              </form>
+            </section>
+
+            <section aria-labelledby="steward-missions-title" className="steward-missions">
+              <div className="report-feed__heading"><div><p className="eyebrow">Your mission lifecycle</p><h3 id="steward-missions-title">Stewarded missions</h3></div></div>
+              {missions.length === 0 ? <div className="mission-empty"><span aria-hidden="true">✳</span><h3>No drafts or approved missions yet.</h3><p>New drafts are private and visible only to this steward workspace.</p></div> : <div className="mission-list">{missions.map((mission) => <article className="mission-steward-card" key={mission.mission_id}>
+                <div className="mission-card__topline"><span>{mission.destination_id} · {mission.zone_name}</span><span>{mission.status.replaceAll("_", " ")}</span></div>
+                <h3>{mission.title}</h3><p>{mission.description}</p>
+                <dl className="mission-facts"><div><dt>Permission</dt><dd>{mission.permission_status}{mission.permission_reference ? <> · <a href={mission.permission_reference} rel="noreferrer" target="_blank">reference ↗</a></> : " · no reference"}</dd></div><div><dt>Window</dt><dd>{schedule(mission.starts_at)} – {schedule(mission.ends_at)}</dd></div><div><dt>Private check-in</dt><dd>{mission.meeting_latitude != null && mission.meeting_longitude != null ? `${mission.meeting_latitude}, ${mission.meeting_longitude} · ${mission.checkin_radius_m} m radius` : "Not set"}</dd></div><div><dt>Handover partner</dt><dd>{mission.handover_partner ?? "Not required or not set"}</dd></div></dl>
+                <p className="mission-steward-card__private"><b>Private safety plan:</b> {mission.steward_safety_plan ?? "Available to the steward and reviewer."}</p>
+                {mission.status === "rejected" && mission.review_reason && <p className="form-status form-status--error"><b>Reviewer feedback:</b> {mission.review_reason}</p>}
+                <div className="mission-steward-card__actions">{mission.status === "draft" && <button className="button button--dark" onClick={() => void transition(mission.mission_id, "submit")} type="button">Submit for review</button>}{mission.status === "recruiting" && <button className="button button--dark" onClick={() => void transition(mission.mission_id, "start")} type="button">Start approved mission</button>}{mission.status === "recruiting" || mission.status === "active" ? <button className="button button--quiet" onClick={() => void loadRoster(mission.mission_id)} type="button">View roster ({mission.participant_count})</button> : null}</div>
+                {rosters[mission.mission_id] && <ul className="mission-roster">{rosters[mission.mission_id].map((member) => <li key={member.member_id}><span>{member.display_name}</span><time>{new Date(member.joined_at).toLocaleString()}</time></li>)}</ul>}
+              </article>)}</div>}
+            </section>
+          </>
+        )}
+      </section>
+      <footer className="site-footer section"><p>Steward credentials are held in memory for this page and sent only to the VAAYA API. Permission, safety and partner claims still require real local verification.</p></footer>
+    </main>
+  );
+}

@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: Private media and destination-scoped moderation resources for VAAYA community reports.
+Description: Private media, community reports and permission-gated destination missions for VAAYA.
 
 Parameters:
   AllowedFrontendOrigin:
@@ -118,6 +118,84 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  MissionsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: mission_id
+          AttributeType: S
+        - AttributeName: destination_id
+          AttributeType: S
+        - AttributeName: destination_start_time
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: updated_at
+          AttributeType: S
+        - AttributeName: organizer_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: mission_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: destination-missions-index
+          KeySchema:
+            - AttributeName: destination_id
+              KeyType: HASH
+            - AttributeName: destination_start_time
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: mission-review-index
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: updated_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: steward-missions-index
+          KeySchema:
+            - AttributeName: organizer_id
+              KeyType: HASH
+            - AttributeName: updated_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  MissionMembersTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: member_id
+          AttributeType: S
+        - AttributeName: mission_id
+          AttributeType: S
+        - AttributeName: joined_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: member_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: mission-roster-index
+          KeySchema:
+            - AttributeName: mission_id
+              KeyType: HASH
+            - AttributeName: joined_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
   CommunityReportsAccessPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -148,6 +226,19 @@ Resources:
               - !GetAtt CommunityReportsTable.Arn
               - !Sub "${CommunityReportsTable.Arn}/index/*"
               - !GetAtt UploadSessionsTable.Arn
+          - Sid: DestinationMissionsAndRoster
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:Query
+              - dynamodb:TransactWriteItems
+            Resource:
+              - !GetAtt MissionsTable.Arn
+              - !Sub "${MissionsTable.Arn}/index/*"
+              - !GetAtt MissionMembersTable.Arn
+              - !Sub "${MissionMembersTable.Arn}/index/*"
 
 Outputs:
   MediaBucketName:
@@ -156,5 +247,9 @@ Outputs:
     Value: !Ref CommunityReportsTable
   UploadSessionsTableName:
     Value: !Ref UploadSessionsTable
+  MissionsTableName:
+    Value: !Ref MissionsTable
+  MissionMembersTableName:
+    Value: !Ref MissionMembersTable
   ApiAccessPolicyArn:
     Value: !Ref CommunityReportsAccessPolicy

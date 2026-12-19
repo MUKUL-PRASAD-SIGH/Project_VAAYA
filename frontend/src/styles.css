@@ -382,3 +382,81 @@ h1 em, h2 em { color: #bc684c; font-weight: 400; }
   .hub-activity { padding-bottom: 65px; }
   .hub-panel { min-height: 220px; }
 }
+
+.mission-board { padding-top: 72px; padding-bottom: 78px; }
+.mission-board__toolbar { display: flex; align-items: center; justify-content: space-between; margin: -7px 0 16px; color: #78847c; font-size: 9px; letter-spacing: .5px; text-transform: uppercase; }
+.mission-grid, .mission-list { display: grid; gap: 13px; }
+.mission-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mission-card, .mission-steward-card, .mission-review-card { min-width: 0; padding: 22px; border: 1px solid rgba(24,55,51,.13); background: #fbfaf6; }
+.mission-card__topline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; color: #9a795e; font-size: 8px; font-weight: 710; letter-spacing: .6px; text-transform: uppercase; }
+.mission-card h3, .mission-steward-card h3 { margin: 14px 0 8px; color: var(--green-dark); font-family: Georgia, serif; font-size: 25px; font-weight: 400; }
+.mission-card > p, .mission-steward-card > p, .mission-review-card > p { color: #68766d; font-size: 11px; line-height: 1.7; }
+.mission-card__schedule { display: flex; justify-content: space-between; gap: 15px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: #758078; font-size: 9px; }
+.mission-card__schedule strong { color: var(--green-dark); font-size: 10px; font-weight: 650; text-align: right; }
+.mission-card__safety { margin-top: 15px; padding: 14px; border-left: 2px solid var(--coral); background: #f0eee6; }
+.mission-card__safety b { color: #986044; font-size: 9px; text-transform: uppercase; }
+.mission-card__safety p { margin: 7px 0 0; color: #66736c; font-size: 10px; line-height: 1.65; }
+.mission-card__footer { display: grid; gap: 12px; margin-top: 17px; color: #748078; font-size: 9px; }
+.mission-join { display: grid; justify-items: start; gap: 11px; }
+.mission-join > span { display: flex; align-items: flex-start; gap: 8px; color: #68766d; font-size: 9px; line-height: 1.6; }
+.mission-join input { margin: 2px 0 0; accent-color: var(--green); }
+.mission-join .button { min-height: 41px; }
+.mission-joined { color: #37664d; font-size: 10px; font-weight: 700; }
+.mission-empty { display: grid; justify-items: center; padding: 38px 22px; border: 1px dashed rgba(24,55,51,.22); color: #718077; text-align: center; }
+.mission-empty > span { color: #c27858; font-size: 25px; }
+.mission-empty h3 { margin: 10px 0 6px; color: var(--green-dark); font-family: Georgia, serif; font-size: 21px; font-weight: 400; }
+.mission-empty p { max-width: 480px; margin: 0; font-size: 10px; line-height: 1.7; }
+.mission-editor { display: grid; grid-template-columns: minmax(220px, .6fr) minmax(0, 1.4fr); gap: 26px; margin: 35px 0 60px; padding: 25px; border: 1px solid var(--line); background: #e9e6dc; }
+.mission-editor > div h2 { margin: 0 0 12px; color: var(--green-dark); font-family: Georgia, serif; font-size: 33px; font-weight: 400; }
+.mission-editor > div > p:last-child { color: #6d7971; font-size: 11px; line-height: 1.75; }
+.mission-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.mission-form label, .mission-review-note { display: grid; align-content: start; gap: 7px; color: #65746b; font-size: 10px; font-weight: 650; }
+.mission-form input, .mission-form select, .mission-form textarea, .mission-review-note textarea { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid rgba(24,55,51,.2); border-radius: 0; background: #fbfaf6; color: var(--ink); font: inherit; font-size: 11px; }
+.mission-form textarea, .mission-review-note textarea { resize: vertical; line-height: 1.6; }
+.mission-form small { color: #78847c; font-size: 8px; font-weight: 450; line-height: 1.6; }
+.mission-form__wide { grid-column: 1 / -1; }
+.mission-form__location { padding: 13px; border: 1px solid rgba(24,55,51,.14); background: rgba(251,250,246,.52); }
+.mission-form__location > p { margin: 0 0 10px; color: var(--green-dark); font-size: 10px; font-weight: 680; }
+.mission-form__location > p span { display: block; margin-top: 4px; color: #78847c; font-size: 8px; font-weight: 450; }
+.mission-form__coordinates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.mission-form > .button { justify-self: start; }
+.steward-missions { margin-top: 50px; }
+.steward-missions .report-feed__heading { margin-bottom: 16px; }
+.mission-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 17px 0; }
+.mission-facts > div { min-width: 0; padding: 11px; background: #f0eee6; }
+.mission-facts dt { margin-bottom: 5px; color: #8a938b; font-size: 8px; text-transform: uppercase; }
+.mission-facts dd { margin: 0; overflow-wrap: anywhere; color: #53665c; font-size: 9px; line-height: 1.55; }
+.mission-facts a, .mission-review-grid a { color: #9b6248; text-decoration: underline; text-underline-offset: 2px; }
+.mission-steward-card__private { padding: 12px; background: #e9e6dc; }
+.mission-steward-card__private b { color: var(--green-dark); }
+.mission-steward-card__actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.mission-steward-card__actions .button, .mission-review-card .review-card__actions .button { min-height: 42px; }
+.mission-roster { display: grid; gap: 7px; margin: 15px 0 0; padding: 13px; list-style: none; background: #f0eee6; }
+.mission-roster li { display: flex; justify-content: space-between; gap: 12px; color: var(--green-dark); font-size: 9px; }
+.mission-roster time { color: #818b83; }
+.mission-review-card { padding: 25px; }
+.mission-review-card > h2 { margin: 14px 0 8px; color: var(--green-dark); font-family: Georgia, serif; font-size: 29px; font-weight: 400; }
+.mission-review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 17px 0; }
+.mission-review-grid section { min-width: 0; padding: 14px; background: #f0eee6; }
+.mission-review-grid h3 { margin: 0 0 9px; color: #936044; font-size: 9px; letter-spacing: .7px; text-transform: uppercase; }
+.mission-review-grid p { margin: 0 0 9px; overflow-wrap: anywhere; color: #627168; font-size: 10px; line-height: 1.65; }
+.mission-review-grid p:last-child { margin-bottom: 0; }
+.mission-review-grid a { font-size: 10px; }
+.mission-review-note { margin-bottom: 14px; }
+
+@media (max-width: 900px) {
+  .mission-editor { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .mission-board { padding-top: 52px; padding-bottom: 55px; }
+  .mission-board__toolbar { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .mission-grid, .mission-form, .mission-facts, .mission-review-grid { grid-template-columns: 1fr; }
+  .mission-editor, .mission-card, .mission-steward-card, .mission-review-card { padding: 18px; }
+  .mission-form__wide { grid-column: auto; }
+  .mission-form__coordinates { grid-template-columns: 1fr; }
+  .mission-steward-card__actions { align-items: stretch; flex-direction: column; }
+  .mission-steward-card__actions .button { width: 100%; }
+  .mission-review-card .review-card__actions { align-items: stretch; flex-direction: column; }
+  .mission-review-card .review-card__actions .button { width: 100%; }
+  .mission-roster li { align-items: flex-start; flex-direction: column; }
+}

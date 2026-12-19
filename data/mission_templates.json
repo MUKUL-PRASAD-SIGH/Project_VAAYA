@@ -1,0 +1,56 @@
+[
+  {
+    "id": "gulmarg-public-area-stewardship",
+    "destination_id": "gulmarg",
+    "title": "Public visitor-area stewardship",
+    "mission_type": "visitor_area_stewardship",
+    "summary": "A steward-led activity in a permitted public visitor area.",
+    "safety_note": "Keep to approved public areas. Snow, altitude, weather and operator conditions require a current local check.",
+    "requires_handover": false
+  },
+  {
+    "id": "goa-public-space-cleanup",
+    "destination_id": "goa",
+    "title": "Approved public-space cleanup",
+    "mission_type": "cleanup",
+    "summary": "A cleanup that stays within a permitted public area and has an authorised handover route.",
+    "safety_note": "Do not enter dunes, nesting areas, private property or restricted beach areas. A local permission reference and authorised waste handover partner are required before review.",
+    "requires_handover": true
+  },
+  {
+    "id": "goa-community-observation",
+    "destination_id": "goa",
+    "title": "Community visitor-area observation",
+    "mission_type": "community_observation",
+    "summary": "A local-led observation or accessibility activity in a permitted public visitor area.",
+    "safety_note": "Do not represent an individual observation as official beach safety or access guidance.",
+    "requires_handover": false
+  },
+  {
+    "id": "rann-public-area-stewardship",
+    "destination_id": "rann_of_kutch",
+    "title": "Permitted visitor-area stewardship",
+    "mission_type": "visitor_area_stewardship",
+    "summary": "A steward-led activity within an approved public visitor area.",
+    "safety_note": "Do not enter restricted salt-flat or border areas. Seasonal permits and local authority instructions take precedence.",
+    "requires_handover": false
+  },
+  {
+    "id": "rann-public-space-cleanup",
+    "destination_id": "rann_of_kutch",
+    "title": "Approved visitor-area cleanup",
+    "mission_type": "cleanup",
+    "summary": "A cleanup that stays within a permitted public area and has an authorised handover route.",
+    "safety_note": "A local permission reference and authorised waste handover partner are required before review. Do not enter protected or restricted land.",
+    "requires_handover": true
+  },
+  {
+    "id": "kaziranga-visitor-stewardship",
+    "destination_id": "kaziranga",
+    "title": "Authorised visitor-area stewardship",
+    "mission_type": "visitor_area_stewardship",
+    "summary": "A permitted activity in a designated visitor area outside sensitive habitat.",
+    "safety_note": "Forest Department instructions take precedence. Do not enter wildlife habitat, restricted routes or park areas without explicit authorisation.",
+    "requires_handover": false
+  }
+]

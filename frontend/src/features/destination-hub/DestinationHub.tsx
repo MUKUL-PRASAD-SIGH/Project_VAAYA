@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Destination } from "../../lib/destinations";
 import { WeatherPanel } from "../weather/WeatherPanel";
 import { CommunityReports } from "../reports/CommunityReports";
+import { MissionBoard } from "../missions/MissionBoard";
 import {
   getDestinationPlaces,
   getDestinationSources,
@@ -59,6 +60,8 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           <a href="#zones">Explore zones</a>
           <a href="#places">Visitor places</a>
           <a href="#community">Community</a>
+          <a href="#missions">Missions</a>
+          <a href="/steward">Steward workspace</a>
           <a href="/review">Steward review</a>
           <button className="site-nav__cta" onClick={onHome} type="button">
             All destinations <span aria-hidden="true">↗</span>
@@ -175,13 +178,15 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
 
       <CommunityReports destinationId={destination.id} destinationName={destination.name} zones={zones} />
 
+      <MissionBoard destinationId={destination.id} destinationName={destination.name} />
+
       <section aria-label="Destination activity preview" className="hub-activity section">
-        <article className="hub-panel hub-panel--accent" id="missions">
+        <article className="hub-panel hub-panel--accent">
           <span className="hub-panel__icon">02</span>
           <p className="eyebrow">Community missions</p>
           <h3>Make a little good happen.</h3>
-          <p>Missions appear after local permission and steward review. This destination has no approved missions yet.</p>
-          <span className="hub-panel__status">No approved missions yet</span>
+          <p>Only activities with confirmed permission and independent review can recruit volunteers.</p>
+          <a className="hub-panel__status" href="#missions">See open missions ↓</a>
         </article>
         <article className="hub-panel" id="impact">
           <span className="hub-panel__icon">03</span>

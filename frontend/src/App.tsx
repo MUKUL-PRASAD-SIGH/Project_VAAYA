@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { DestinationHub } from "./features/destination-hub/DestinationHub";
 import { DestinationGrid } from "./features/destinations/DestinationGrid";
 import { ReviewQueue } from "./features/reports/ReviewQueue";
+import { MissionBoard } from "./features/missions/MissionBoard";
+import { MissionReviewQueue } from "./features/missions/MissionReviewQueue";
+import { StewardWorkspace } from "./features/missions/StewardWorkspace";
 import { getDestinations, type Destination } from "./lib/destinations";
 import { useAppNavigation } from "./lib/navigation";
 
@@ -55,6 +58,16 @@ export default function App() {
 
   if (pathname === "/review") {
     return <ReviewQueue onHome={() => navigate("/")} />;
+  }
+
+  if (pathname === "/review/missions") {
+    return <MissionReviewQueue onHome={() => navigate("/")} />;
+  }
+
+  if (pathname === "/steward") {
+    if (loading) return <main className="route-message" role="status">Loading steward workspace…</main>;
+    if (error) return <main className="route-message" role="alert"><p>{error}</p><button onClick={() => void loadDestinations()} type="button">Try again</button></main>;
+    return <StewardWorkspace destinations={destinations} onHome={() => navigate("/")} />;
   }
 
   const destinationRoute = pathname.match(/^\/destinations\/([^/]+)\/?$/);
