@@ -8,6 +8,7 @@ import { MissionEvidenceReviewQueue } from "./features/missions/MissionEvidenceR
 import { MissionCapture } from "./features/missions/MissionCapture";
 import { StewardWorkspace } from "./features/missions/StewardWorkspace";
 import { RewardsWallet } from "./features/rewards/RewardsWallet";
+import { DemoVoucherPartnerConsole } from "./features/rewards/DemoVoucherPartnerConsole";
 import { getDestinations, type Destination } from "./lib/destinations";
 import { useAppNavigation } from "./lib/navigation";
 
@@ -73,6 +74,10 @@ export default function App() {
 
   if (pathname === "/rewards") {
     return <RewardsWallet />;
+  }
+
+  if (pathname === "/demo-partner") {
+    return <DemoVoucherPartnerConsole />;
   }
 
   const missionCaptureRoute = pathname.match(/^\/missions\/([^/]+)\/capture\/?$/);

@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.destinations import router as destinations_router
+from app.api.demo_vouchers import router as demo_vouchers_router
 from app.api.mission_evidence import router as mission_evidence_router
 from app.api.missions import router as missions_router
 from app.api.participants import router as participants_router
@@ -36,6 +37,7 @@ app.include_router(missions_router, prefix="/api/v1")
 app.include_router(mission_evidence_router, prefix="/api/v1")
 app.include_router(participants_router, prefix="/api/v1")
 app.include_router(rewards_router, prefix="/api/v1")
+app.include_router(demo_vouchers_router, prefix="/api/v1")
 app.include_router(reports_router, prefix="/api/v1")
 
 

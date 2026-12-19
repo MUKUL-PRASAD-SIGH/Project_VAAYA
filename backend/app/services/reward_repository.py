@@ -9,6 +9,7 @@ from botocore.exceptions import ClientError
 
 from app.services.mission_evidence_repository import list_mission_records
 from app.services.mission_repository import get_mission, list_mission_roster
+from app.services.demo_voucher_repository import count_demo_voucher_redemptions
 
 
 class RewardStorageNotConfiguredError(RuntimeError):
@@ -298,4 +299,5 @@ def get_destination_impact(destination_id: str) -> dict[str, Any]:
         "handed_over_batches": handed_over_batches,
         "reported_weight_kg": round(reported_weight_kg, 3) if weights_reported else None,
         "impact_points_awarded": sum(int(item.get("points_awarded", 0)) for item in ledger),
+        "demo_voucher_redemptions": count_demo_voucher_redemptions(destination_id),
     }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getRewardWallet, type RewardWallet as RewardWalletData } from "../../lib/rewards";
+import { DemoVoucherShelf } from "./DemoVoucherShelf";
 
 function monthLabel(value: string): string {
   const date = new Date(`${value}-01T00:00:00Z`);
@@ -39,10 +40,11 @@ export function RewardsWallet() {
           <section className="wallet-section"><div className="report-feed__heading"><div><p className="eyebrow">Auditable record</p><h2>Verified activity.</h2></div></div>
             {wallet.recent_ledger.length === 0 ? <p className="wallet-empty">No reviewed mission rewards yet. Join an approved mission and complete its evidence review.</p> : <div className="wallet-ledger">{wallet.recent_ledger.map((entry) => <article className="wallet-ledger__entry" key={entry.ledger_id}><div><strong>{entry.points_awarded} Impact Points · {entry.xp_awarded} XP</strong><span>{entry.reason === "monthly_reward_caps_reached" ? "Verified completion · monthly reward caps reached" : "Independently reviewed mission completion"}</span></div><div><a href={`/destinations/${entry.destination_id}`}>Destination mission ↗</a><time>{new Date(entry.created_at).toLocaleDateString()}</time></div></article>)}</div>}
           </section>
+          <DemoVoucherShelf verifiedMissionCount={wallet.verified_mission_count} />
           <p className="wallet-privacy">Anonymous profile · {wallet.participant_id.slice(0, 8)}… · Your browser credential is needed to access this wallet. Clearing browser storage loses this profile.</p>
         </>}
       </section>
-      <footer className="site-footer section"><p>Reward values are provisional, configurable, capped and non-cash. VAAYA does not promise vouchers, settlement or merchant benefits.</p></footer>
+      <footer className="site-footer section"><p>Reward values are provisional, configurable, capped and non-cash. Real vouchers, settlement and merchant benefits are not promised; demo codes carry no cash value.</p></footer>
     </main>
   );
 }

@@ -51,3 +51,4 @@ class DestinationImpact(BaseModel):
     handed_over_batches: int
     reported_weight_kg: float | None
     impact_points_awarded: int
+    demo_voucher_redemptions: int

@@ -358,6 +358,30 @@ h1 em, h2 em { color: #bc684c; font-weight: 400; }
 .wallet-balance small, .wallet-privacy { color: #78847c; font-size: 9px; line-height: 1.65; }
 .wallet-section { margin: 42px 0; }
 .wallet-section .report-feed__heading h2 { margin: 0; color: var(--green-dark); font-family: Georgia, serif; font-size: 29px; font-weight: 400; }
+.demo-vouchers__notice { margin: 18px 0; padding: 15px 17px; border-left: 3px solid #b98151; background: #f3eee4; color: #5e5548; font-size: 11px; line-height: 1.7; }
+.demo-vouchers__notice strong { color: #8b4f38; }
+.demo-vouchers__filter, .demo-partner-form label { display: grid; gap: 7px; color: #53625a; font-size: 10px; font-weight: 700; }
+.demo-vouchers__filter { max-width: 260px; margin: 18px 0; }
+.demo-vouchers__filter select, .demo-partner-form input, .demo-partner-form select { min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 3px; background: #fff; color: var(--ink); font: inherit; }
+.demo-voucher-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.demo-voucher-card { display: flex; flex-direction: column; align-items: flex-start; gap: 11px; min-height: 245px; padding: 19px; border: 1px solid var(--line); background: #fbfaf6; }
+.demo-voucher-card .eyebrow { margin: 0; font-size: 8px; }
+.demo-voucher-card h3 { margin: 0; color: var(--green-dark); font-family: Georgia, serif; font-size: 21px; font-weight: 400; }
+.demo-voucher-card p { margin: 0; color: #68766e; font-size: 10px; line-height: 1.7; }
+.demo-voucher-card small { color: #78847c; font-size: 9px; line-height: 1.6; }
+.demo-voucher-card .button { margin-top: auto; }
+.demo-voucher-code { display: grid; gap: 5px; width: 100%; margin-top: auto; padding: 12px; background: #e9e6dc; }
+.demo-voucher-code strong, .demo-partner-record strong { color: var(--green-dark); font-size: 11px; letter-spacing: .3px; overflow-wrap: anywhere; }
+.demo-voucher-code span, .demo-partner-record span, .demo-partner-record small { color: #78847c; font-size: 9px; }
+.demo-partner-page .review-section__heading { margin-bottom: 28px; }
+.demo-partner-form { display: grid; grid-template-columns: minmax(240px, 1.4fr) minmax(180px, 1fr) auto; align-items: end; gap: 14px; padding: 18px; border: 1px solid var(--line); background: #fbfaf6; }
+.demo-partner-records { display: grid; border-top: 1px solid var(--line); }
+.demo-partner-record { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.demo-partner-record > div { display: grid; gap: 6px; }
+.demo-partner-record > div:last-child { justify-items: end; }
+.demo-partner-status { color: #627369; font-size: 9px; }
+.demo-voucher-status { padding: 5px 8px; border-radius: 20px; background: #e7eadf; color: #526453 !important; }
+.demo-voucher-status--redeemed { background: #e9e6dc; color: #8b4f38 !important; }
 .wallet-empty { padding: 19px; border: 1px dashed var(--line); color: #78847c; font-size: 11px; line-height: 1.6; }
 .wallet-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .wallet-badge { display: flex; gap: 12px; padding: 17px; background: #e9e6dc; }
@@ -417,6 +441,9 @@ h1 em, h2 em { color: #bc684c; font-weight: 400; }
   .wallet-balance { min-height: 0; }
   .wallet-ledger__entry { align-items: flex-start; flex-direction: column; }
   .wallet-ledger__entry > div:last-child { justify-items: start; }
+  .demo-partner-form { grid-template-columns: 1fr; }
+  .demo-partner-record { align-items: flex-start; flex-direction: column; }
+  .demo-partner-record > div:last-child { justify-items: start; }
 }
 
 .mission-board { padding-top: 72px; padding-bottom: 78px; }

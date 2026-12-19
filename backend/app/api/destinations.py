@@ -12,6 +12,7 @@ from app.services.destination_catalog import get_destination, list_destinations
 from app.services.place_catalog import list_places, list_sources
 from app.services.weather_connector import get_destination_weather
 from app.services.reward_repository import RewardConfigurationError, RewardStorageNotConfiguredError, get_destination_impact
+from app.services.demo_voucher_repository import DemoVoucherStorageNotConfiguredError
 from app.services.mission_repository import MissionStorageNotConfiguredError
 from app.services.zone_catalog import list_zones
 
@@ -67,7 +68,7 @@ async def destination_impact(destination_id: str) -> DestinationImpact:
     try:
         record = await asyncio.to_thread(get_destination_impact, destination_id)
         return DestinationImpact(**record)
-    except (RewardStorageNotConfiguredError, RewardConfigurationError, MissionStorageNotConfiguredError) as error:
+    except (RewardStorageNotConfiguredError, RewardConfigurationError, MissionStorageNotConfiguredError, DemoVoucherStorageNotConfiguredError) as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     except (BotoCoreError, ClientError) as error:
         raise HTTPException(status_code=503, detail="Destination impact records are temporarily unavailable.") from error

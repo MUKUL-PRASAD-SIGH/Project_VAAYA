@@ -268,6 +268,44 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  DemoVoucherRecordsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: record_id
+          AttributeType: S
+        - AttributeName: participant_id
+          AttributeType: S
+        - AttributeName: destination_id
+          AttributeType: S
+        - AttributeName: voucher_created_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: record_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: participant-voucher-index
+          KeySchema:
+            - AttributeName: participant_id
+              KeyType: HASH
+            - AttributeName: voucher_created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: destination-voucher-index
+          KeySchema:
+            - AttributeName: destination_id
+              KeyType: HASH
+            - AttributeName: voucher_created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
   MissionRecordsTable:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -373,6 +411,17 @@ Resources:
               - dynamodb:TransactWriteItems
             Resource:
               - !GetAtt RewardMonthlyCapsTable.Arn
+          - Sid: DemoVoucherRecords
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:Query
+              - dynamodb:TransactWriteItems
+            Resource:
+              - !GetAtt DemoVoucherRecordsTable.Arn
+              - !Sub "${DemoVoucherRecordsTable.Arn}/index/*"
 
 Outputs:
   MediaBucketName:
@@ -393,5 +442,7 @@ Outputs:
     Value: !Ref RewardLedgerTable
   RewardMonthlyCapsTableName:
     Value: !Ref RewardMonthlyCapsTable
+  DemoVoucherRecordsTableName:
+    Value: !Ref DemoVoucherRecordsTable
   ApiAccessPolicyArn:
     Value: !Ref CommunityReportsAccessPolicy

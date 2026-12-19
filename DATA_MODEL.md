@@ -113,7 +113,7 @@ Use immutable entries keyed by a deterministic mission/profile idempotency key:
 }
 ```
 
-Points and XP are credited only after independent completion approval. The deterministic ledger ID prevents duplicate credits when review callbacks or retries repeat. A separate participant/month record atomically enforces both caps; no award is based on weight. The current demonstration does not implement voucher debits or redemption.
+Points and XP are credited only after independent completion approval. The deterministic ledger ID prevents duplicate credits when review callbacks or retries repeat. A separate participant/month record atomically enforces both caps; no award is based on weight. Demo voucher claims and redemption events live in a separate `DemoVoucherRecordsTable`; they do not debit points or change the reward ledger. One illustrative code can be claimed per participant and destination offer, then the separately authenticated partner console can mark the simulated code redeemed. These events have zero cash value and do not imply a real merchant agreement or transaction.
 
 ## 7. API endpoints
 
@@ -144,5 +144,8 @@ Points and XP are credited only after independent completion approval. The deter
 - `POST /api/demo/replay-event` (demo-only protected)
 - `GET /api/v1/rewards/me`
 - `GET /api/v1/destinations/{destination_id}/impact`
+- `GET /api/v1/demo-vouchers?destination_id=` and `GET /api/v1/demo-vouchers/me`
+- `POST /api/v1/demo-vouchers/{offer_id}/claim`
+- `GET /api/v1/demo-voucher-partner/vouchers?destination_id=` and `POST /api/v1/demo-voucher-partner/redeem` (demo-only partner token required)
 
 Avoid hard-coding `/api/goa` or destination-specific keys into shared application logic. Goa-specific connectors and zone data belong in configuration, not in the common API architecture.

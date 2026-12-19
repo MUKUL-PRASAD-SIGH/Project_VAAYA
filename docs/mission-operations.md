@@ -44,10 +44,13 @@ API endpoints:
 - `GET /api/v1/review/missions/evidence` and `GET /api/v1/review/missions/{mission_id}/evidence` with `X-VAAYA-Reviewer-Token`
 - `POST /api/v1/review/missions/{mission_id}/evidence` with `X-VAAYA-Reviewer-Token`
 - `GET /api/v1/rewards/me` with `X-VAAYA-Participant-ID` and `X-VAAYA-Participant-Profile-Token`
+- `GET /api/v1/demo-vouchers?destination_id=goa` for the illustrative catalogue
+- `GET /api/v1/demo-vouchers/me` and `POST /api/v1/demo-vouchers/{offer_id}/claim` with participant headers
+- `GET /api/v1/demo-voucher-partner/vouchers?destination_id=goa` and `POST /api/v1/demo-voucher-partner/redeem` with `X-VAAYA-Demo-Partner-Token`
 - `GET /api/v1/destinations/{destination_id}/impact` for aggregate independently reviewed outcomes
 - `POST /api/v1/steward/missions/{mission_id}/rewards/reconcile` with `X-VAAYA-Steward-Token` to retry a pending issuance
 
-Configure `VAAYA_MISSIONS_TABLE` and `VAAYA_MISSION_MEMBERS_TABLE` from the CloudFormation outputs, plus `VAAYA_STEWARD_TOKEN`, `VAAYA_STEWARD_ID`, `VAAYA_REVIEWER_TOKEN` and `VAAYA_REVIEWER_ID`. Steward and reviewer identities must differ. Tokens and identities are backend settings, never request-body fields. This is a private operator workflow; it does not provide per-person accounts or public abuse throttling.
+Configure `VAAYA_MISSIONS_TABLE` and `VAAYA_MISSION_MEMBERS_TABLE` from the CloudFormation outputs, plus `VAAYA_STEWARD_TOKEN`, `VAAYA_STEWARD_ID`, `VAAYA_REVIEWER_TOKEN` and `VAAYA_REVIEWER_ID`. Configure `VAAYA_DEMO_VOUCHER_RECORDS_TABLE` and a separate `VAAYA_DEMO_PARTNER_TOKEN` for the partner console. Steward and reviewer identities must differ. Tokens and identities are backend settings, never request-body fields. This is a private operator workflow; it does not provide per-person accounts or public abuse throttling.
 
 Public safety instructions are participant-facing. The steward safety plan is private to the steward workspace and reviewer queue. The check-in coordinate is private to those same views; public mission responses contain only the destination and zone. A permission reference is a source for human review, not automated proof that an activity is authorised.
 
@@ -68,6 +71,8 @@ Approval sets reward issuance to pending, then attempts an idempotent ledger tra
 The defaults are 10 Impact Points and 25 XP per approved mission, capped at 50 Impact Points and 250 XP per UTC month. Operators can change these with `VAAYA_REWARD_POINTS_PER_MISSION`, `VAAYA_REWARD_MONTHLY_CAP`, `VAAYA_REWARD_XP_PER_MISSION` and `VAAYA_REWARD_XP_MONTHLY_CAP`. They are provisional demonstration values, non-cash and not promises of benefits. Anonymous profiles are not identity verified, so multiple-profile abuse is possible; do not attach monetary value or merchant redemption to this ledger.
 
 The participant wallet is at `/rewards`. The shared destination dashboard reads approved missions, their registered participant counts, evidence items, handed-over batches, reviewed handover records, reported handover weights and issued Impact Points. Weight appears only when a steward entered it, and is labelled self-reported rather than calibrated. Empty totals reflect configured records; the app does not seed activity or estimates.
+
+The wallet also offers one illustrative demo voucher per anonymous participant and destination offer after the participant has an independently reviewed mission. The offer code does not spend Impact Points. At `/demo-partner`, an operator can replay the simulated redemption using the separately configured partner token. The voucher catalogue, partner names and redemptions are fictional demo records: they have zero cash value and do not imply a merchant agreement, product, discount, payment or reservation. The destination dashboard counts these only as demo redemptions.
 
 ## Operational limits
 
