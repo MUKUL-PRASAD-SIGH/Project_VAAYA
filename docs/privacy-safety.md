@@ -15,6 +15,7 @@
 - Participant wallets use a random pseudonymous ID and a high-entropy browser-held credential. The server stores only a hash of the credential and the profile creation time; no name, email, phone number or device identifier is required. The browser stores this credential locally, so clearing browser data loses access to that anonymous profile and there is no account recovery.
 - Pseudonymous profiles are not identity verification. A person can create multiple profiles or use different devices, so capped demo points do not prevent duplicate-account abuse and must not be exchanged for cash or promised benefits.
 - Impact Points are issued only once per profile and independently approved mission, subject to a configurable UTC-month cap. Experience points are tracked separately. Neither reward is calculated from submitted weight; both are non-cash demonstration values.
+- Mission batch QR scans are decoded in the browser and store only the participant, registered batch code and server time. A scan is not proof of physical custody, handover or impact and does not issue a reward.
 - Do not claim an environmental outcome until its evidence has been reviewed.
 
 This document records product safeguards; it is not legal advice or a substitute for destination-specific permissions.

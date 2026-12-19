@@ -143,6 +143,27 @@ class MissionBatchView(BaseModel):
     handover_id: str | None = None
 
 
+class MissionBatchScanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    member_id: str
+    participant_id: str = Field(min_length=30, max_length=40)
+    participant_profile_token: str = Field(min_length=24, max_length=128)
+    qr_payload: str = Field(min_length=20, max_length=200)
+
+
+class MissionBatchScanView(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    record_id: str
+    mission_id: str
+    member_id: str
+    batch_id: str
+    label_code: str
+    scanned_at: datetime
+    already_scanned: bool = False
+
+
 class HandoverRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

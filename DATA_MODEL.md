@@ -93,6 +93,8 @@ A mission requires: `destination_id`, organiser, steward, zone/geofence, mission
 
 Evidence requires: `evidence_id`, `mission_id`, `capture_session_id`, nonce hash, actor, event type (`baseline`, `check_in`, `during`, `after`, `bag_label`, `handover`), server time, media hash, restricted geo/accuracy, reviewer and decision.
 
+Batch QR scans are separate audit records (`record_type=batch_scan`) containing `mission_id`, `member_id`, registered `batch_id`/`label_code` and server `scanned_at`. They are not evidence of custody and are not rewardable events.
+
 ## 6. Reward ledger
 
 Use immutable entries keyed by a deterministic mission/profile idempotency key:

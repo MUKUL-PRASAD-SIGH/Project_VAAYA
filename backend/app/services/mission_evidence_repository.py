@@ -13,7 +13,12 @@ from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 
-from app.schemas.mission_evidence import HandoverRequest, MissionCheckinRequest, MissionEvidenceUploadRequest
+from app.schemas.mission_evidence import (
+    HandoverRequest,
+    MissionBatchScanRequest,
+    MissionCheckinRequest,
+    MissionEvidenceUploadRequest,
+)
 from app.services.mission_repository import (
     MissionConflictError,
     MissionPermissionError,
@@ -300,10 +305,13 @@ def create_batch(mission_id: str, organizer_id: str, material_category: str, lab
         raise MissionConflictError("Capture baseline evidence before labelling collected material.")
     if sum(record.get("record_type") == "batch" for record in current_records) >= 20:
         raise MissionConflictError("A mission can hold at most 20 batches so one reviewed handover can cover all of them.")
-    table, _ = _record_table()
+    table, table_name = _record_table()
     now = datetime.now(timezone.utc).isoformat()
     batch_id = str(uuid4())
-    label_code = f"VAAYA-{mission['destination_id'][:3].upper()}-{token_hex(4).upper()}"
+    existing_codes = {item.get("label_code") for item in current_records if item.get("record_type") == "batch"}
+    label_code = f"VAAYA-{mission['destination_id'][:3].upper()}-{token_hex(6).upper()}"
+    while label_code in existing_codes:
+        label_code = f"VAAYA-{mission['destination_id'][:3].upper()}-{token_hex(6).upper()}"
     record_id = f"batch#{batch_id}"
     record = {
         "record_id": record_id,
@@ -344,6 +352,19 @@ def create_batch(mission_id: str, organizer_id: str, material_category: str, lab
                         "ConditionExpression": "attribute_not_exists(record_id)",
                     }
                 },
+                {
+                    "Put": {
+                        "TableName": table_name,
+                        "Item": {
+                            "record_id": {"S": f"batch-label-lock#{mission_id}#{label_code}"},
+                            "record_type": {"S": "batch_label_lock"},
+                            "mission_id": {"S": mission_id},
+                            "mission_created_at": {"S": f"{now}#batch-label-lock#{label_code}"},
+                            "label_code": {"S": label_code},
+                        },
+                        "ConditionExpression": "attribute_not_exists(record_id)",
+                    }
+                },
             ]
         )
     except ClientError as error:
@@ -351,6 +372,48 @@ def create_batch(mission_id: str, organizer_id: str, material_category: str, lab
             raise MissionConflictError("The mission closed or its 20-batch limit was reached before this label was registered.") from error
         raise
     return record
+
+
+def record_batch_scan(mission_id: str, payload: MissionBatchScanRequest) -> dict[str, Any]:
+    mission = _require_mission(mission_id)
+    _require_member(mission_id, payload.member_id, payload.participant_id, payload.participant_profile_token)
+    if mission["status"] not in {"active", "handover_pending"}:
+        raise MissionConflictError("Batch labels can be scanned only during an active mission.")
+    starts_at, ends_at = _mission_window(mission)
+    now = datetime.now(timezone.utc)
+    if now < starts_at or now > ends_at + timedelta(hours=24):
+        raise MissionConflictError("Batch labels can be scanned during the activity or within 24 hours afterward.")
+    parts = payload.qr_payload.split(":")
+    if len(parts) != 5 or parts[:3] != ["VAAYA", "BATCH", "1"] or parts[3] != mission_id:
+        raise MissionConflictError("This QR label is not assigned to the open mission.")
+    label_code = parts[4].strip().upper()
+    records = _mission_records(mission_id)
+    batch = next((record for record in records if record.get("record_type") == "batch" and record.get("label_code") == label_code), None)
+    if batch is None:
+        raise MissionConflictError("This QR label is not registered on the open mission.")
+
+    table, _ = _record_table()
+    record_id = f"batch-scan#{label_code}#{payload.member_id}"
+    record = {
+        "record_id": record_id,
+        "record_type": "batch_scan",
+        "mission_id": mission_id,
+        "mission_created_at": f"{now.isoformat()}#{record_id}",
+        "member_id": payload.member_id,
+        "batch_id": batch["batch_id"],
+        "label_code": label_code,
+        "scanned_at": now.isoformat(),
+    }
+    try:
+        table.put_item(Item=record, ConditionExpression="attribute_not_exists(record_id)")
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            existing = table.get_item(Key={"record_id": record_id}, ConsistentRead=True).get("Item")
+            if existing is not None:
+                return {**existing, "already_scanned": True}
+            raise MissionConflictError("This batch scan was already recorded.") from error
+        raise
+    return {**record, "already_scanned": False}
 
 
 def _has_required_evidence(records: list[dict[str, Any]]) -> bool:

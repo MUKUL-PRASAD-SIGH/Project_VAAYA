@@ -15,6 +15,8 @@ from app.schemas.mission_evidence import (
     HandoverRequest,
     HandoverView,
     MissionBatchCreateRequest,
+    MissionBatchScanRequest,
+    MissionBatchScanView,
     MissionBatchView,
     MissionCheckinRequest,
     MissionCheckinView,
@@ -44,6 +46,7 @@ from app.services.mission_evidence_repository import (
     list_missions_for_evidence_review,
     list_mission_records,
     record_checkin,
+    record_batch_scan,
     review_mission_evidence,
     submit_mission_evidence,
     validate_evidence_upload,
@@ -114,6 +117,18 @@ def _batch_view(item: dict[str, Any]) -> MissionBatchView:
     })
 
 
+def _batch_scan_view(item: dict[str, Any]) -> MissionBatchScanView:
+    return MissionBatchScanView(
+        record_id=item["record_id"],
+        mission_id=item["mission_id"],
+        member_id=item["member_id"],
+        batch_id=item["batch_id"],
+        label_code=item["label_code"],
+        scanned_at=item["scanned_at"],
+        already_scanned=bool(item.get("already_scanned", False)),
+    )
+
+
 def _handover_view(item: dict[str, Any]) -> HandoverView:
     return HandoverView(**{
         key: item[key]
@@ -128,6 +143,7 @@ def _private_records(mission_id: str) -> dict[str, Any]:
         "checkins": [_checkin_view(record) for record in records if record.get("record_type") == "checkin"],
         "evidence": [_evidence_view(record) for record in records if record.get("record_type") == "evidence"],
         "batches": [_batch_view(record) for record in records if record.get("record_type") == "batch"],
+        "batch_scans": [_batch_scan_view(record) for record in records if record.get("record_type") == "batch_scan"],
         "handovers": [_handover_view(record) for record in records if record.get("record_type") == "handover"],
     }
 
@@ -282,6 +298,15 @@ async def register_mission_batch(
         _raise_evidence_error(error)
 
 
+@router.post("/missions/{mission_id}/batch-scans", response_model=MissionBatchScanView, status_code=201)
+async def scan_mission_batch(mission_id: str, payload: MissionBatchScanRequest) -> MissionBatchScanView:
+    try:
+        record = await asyncio.to_thread(record_batch_scan, mission_id, payload)
+        return _batch_scan_view(record)
+    except Exception as error:
+        _raise_evidence_error(error)
+
+
 @router.post("/missions/{mission_id}/handover", response_model=HandoverView, status_code=201)
 async def record_mission_handover(
     mission_id: str,
@@ -343,6 +368,7 @@ async def participant_mission_records(
         return {
             "checkins": [_checkin_view(record) for record in records if record.get("record_type") == "checkin" and record.get("member_id") == member_id],
             "evidence": [_evidence_view(record) for record in records if record.get("record_type") == "evidence" and record.get("member_id") == member_id],
+            "batch_scans": [_batch_scan_view(record) for record in records if record.get("record_type") == "batch_scan" and record.get("member_id") == member_id],
         }
     except Exception as error:
         _raise_evidence_error(error)

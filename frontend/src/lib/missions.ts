@@ -133,6 +133,16 @@ export interface MissionBatch {
   handover_id?: string | null;
 }
 
+export interface MissionBatchScan {
+  record_id: string;
+  mission_id: string;
+  member_id: string;
+  batch_id: string;
+  label_code: string;
+  scanned_at: string;
+  already_scanned: boolean;
+}
+
 export interface MissionHandover {
   handover_id: string;
   mission_id: string;
@@ -147,12 +157,14 @@ export interface MissionRecordBundle {
   checkins: MissionCheckin[];
   evidence: MissionEvidence[];
   batches: MissionBatch[];
+  batch_scans: MissionBatchScan[];
   handovers: MissionHandover[];
 }
 
 export interface ParticipantMissionRecords {
   checkins: MissionCheckin[];
   evidence: MissionEvidence[];
+  batch_scans: MissionBatchScan[];
 }
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
@@ -307,6 +319,33 @@ export async function uploadMissionEvidence(input: {
       participant_profile_token: profile.participantProfileToken,
       headline: input.headline,
       notes: input.notes,
+    }),
+  }));
+}
+
+export function missionBatchQrValue(missionId: string, labelCode: string): string {
+  return `VAAYA:BATCH:1:${missionId}:${labelCode}`;
+}
+
+export function missionBatchQrMatchesMission(missionId: string, value: string): boolean {
+  const parts = value.trim().split(":");
+  return parts.length === 5 && parts[0] === "VAAYA" && parts[1] === "BATCH" && parts[2] === "1" && parts[3] === missionId && Boolean(parts[4]);
+}
+
+export async function recordMissionBatchScan(
+  missionId: string,
+  membership: { memberId: string },
+  qrPayload: string,
+): Promise<MissionBatchScan> {
+  const profile = await getOrCreateParticipantProfile();
+  return responseOrError<MissionBatchScan>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/batch-scans`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      member_id: membership.memberId,
+      participant_id: profile.participantId,
+      participant_profile_token: profile.participantProfileToken,
+      qr_payload: qrPayload,
     }),
   }));
 }

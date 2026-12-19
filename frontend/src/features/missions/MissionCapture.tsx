@@ -3,14 +3,18 @@ import type { FormEvent } from "react";
 import {
   createMissionCheckin,
   getMission,
+  missionBatchQrMatchesMission,
   getParticipantMissionRecords,
   missionMembership,
+  recordMissionBatchScan,
   uploadMissionEvidence,
   type Mission,
   type MissionCheckin,
   type MissionEvidence,
   type MissionEvidenceStage,
+  type MissionBatchScan,
 } from "../../lib/missions";
+import { MissionBatchScanner } from "./MissionBatchScanner";
 
 interface MissionCaptureProps {
   missionId: string;
@@ -43,6 +47,9 @@ export function MissionCapture({ missionId }: MissionCaptureProps) {
   const [membership] = useState(() => missionMembership(missionId));
   const [checkins, setCheckins] = useState<MissionCheckin[]>([]);
   const [evidence, setEvidence] = useState<MissionEvidence[]>([]);
+  const [batchScans, setBatchScans] = useState<MissionBatchScan[]>([]);
+  const [manualBatchCode, setManualBatchCode] = useState("");
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [stage, setStage] = useState<MissionEvidenceStage>("baseline");
   const [headline, setHeadline] = useState("");
   const [notes, setNotes] = useState("");
@@ -58,6 +65,7 @@ export function MissionCapture({ missionId }: MissionCaptureProps) {
     const records = await getParticipantMissionRecords(missionId, currentMembership);
     setCheckins(records.checkins);
     setEvidence(records.evidence);
+    setBatchScans(records.batch_scans);
   }
 
   useEffect(() => {
@@ -132,6 +140,35 @@ export function MissionCapture({ missionId }: MissionCaptureProps) {
     }
   }
 
+  async function saveBatchScan(qrPayload: string) {
+    if (!membership) return;
+    setScannerOpen(false);
+    setError(null);
+    setNotice(null);
+    if (!missionBatchQrMatchesMission(missionId, qrPayload)) {
+      setError("That QR does not match a batch label for this mission. Check the mission before scanning.");
+      return;
+    }
+    setWorking(true);
+    try {
+      const record = await recordMissionBatchScan(missionId, membership, qrPayload);
+      setBatchScans((current) => current.some((item) => item.record_id === record.record_id) ? current : [...current, record]);
+      setManualBatchCode("");
+      setNotice(record.already_scanned ? `${record.label_code} was already recorded for your profile.` : `${record.label_code} scan recorded. Scans are audit signals, not proof of handover or a reward trigger.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The batch label could not be recorded.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  function submitManualBatchCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const labelCode = manualBatchCode.trim().toUpperCase();
+    if (!labelCode) return;
+    void saveBatchScan(`VAAYA:BATCH:1:${missionId}:${labelCode}`);
+  }
+
   const arrival = checkins.some((record) => record.checkpoint === "arrival");
   const departure = checkins.some((record) => record.checkpoint === "departure");
   const canCapture = mission && ["active", "handover_pending", "evidence_changes_requested"].includes(mission.status);
@@ -150,6 +187,13 @@ export function MissionCapture({ missionId }: MissionCaptureProps) {
           {!membership && <div className="mission-empty"><span aria-hidden="true">↗</span><h3>Join this mission first.</h3><p>Your anonymous participant profile stays in this browser. Return to the mission board and join before checking in or submitting evidence.</p><a className="button button--dark" href={`/destinations/${mission.destination_id}#missions`}>Return to mission board</a></div>}
           {membership && <>
             <section aria-labelledby="checkins-title" className="capture-panel"><div><p className="eyebrow">Time and place</p><h2 id="checkins-title">Participant check-ins.</h2><p>Check in when you arrive and again before you leave. A check-in is accepted only inside the steward-defined radius.</p></div><div className="checkin-actions"><div><span>{arrival ? "Arrival recorded ✓" : "Arrival not recorded"}</span><button className="button button--dark" disabled={working || arrival || !canCheckIn} onClick={() => void checkIn("arrival")} type="button">Check in at arrival</button></div><div><span>{departure ? "Departure recorded ✓" : "Departure not recorded"}</span><button className="button button--quiet" disabled={working || !arrival || departure || !canCheckIn} onClick={() => void checkIn("departure")} type="button">Check out at departure</button></div></div></section>
+
+            {mission.requires_handover && <section aria-labelledby="batch-scan-title" className="capture-panel"><div><p className="eyebrow">Registered collection labels</p><h2 id="batch-scan-title">Scan a batch QR.</h2><p>Scan a steward-registered label or type its printed code. A scan is stored against your mission profile as an audit signal; it does not prove collection, handover or reward eligibility.</p></div><div className="batch-scan-actions">
+              {canCheckIn && <button className="button button--dark" disabled={working || scannerOpen} onClick={() => setScannerOpen(true)} type="button">Open camera scanner</button>}
+              {scannerOpen && <MissionBatchScanner onCancel={() => setScannerOpen(false)} onDecoded={(value) => void saveBatchScan(value)} />}
+              {canCheckIn && <form className="batch-scan-manual" onSubmit={submitManualBatchCode}><label>Printed batch code<input autoCapitalize="characters" maxLength={80} onChange={(event) => setManualBatchCode(event.target.value)} placeholder="VAAYA-GOA-…" value={manualBatchCode} /></label><button className="button button--quiet" disabled={working || !manualBatchCode.trim()} type="submit">Record code</button></form>}
+              {batchScans.length > 0 ? <div className="batch-scan-history">{batchScans.map((scan) => <p key={scan.record_id}><b>{scan.label_code}</b><span>{new Date(scan.scanned_at).toLocaleString()}{scan.already_scanned ? " · duplicate scan" : " · recorded"}</span></p>)}</div> : <small>No batch labels have been scanned for this participant profile.</small>}
+            </div></section>}
 
             {canCapture ? <section aria-labelledby="evidence-title" className="capture-panel capture-panel--evidence"><div><p className="eyebrow">Evidence chain</p><h2 id="evidence-title">Capture the work.</h2><p>Use multiple views of the same public area. Start with baseline before work, then record progress and the after state. {mission.requires_handover ? "A receipt photo can be added after the steward logs handover." : ""}</p><div className="evidence-stage-counts"><span>Before · {stageCounts.baseline ?? 0}/2</span><span>During · {stageCounts.during ?? 0}/1</span><span>After · {stageCounts.after ?? 0}/2</span></div></div>
               <form className="mission-form" onSubmit={(event) => void submitEvidence(event)}>
