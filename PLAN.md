@@ -57,11 +57,11 @@ Code-owner handoff section 2 now has repeatable OpenAPI contract and mocked
 behavior tests, an offline source-data validator, a read-only deployed smoke
 script and an explicitly gated synthetic staging workflow (observation or
 cleanup). See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for commands, coverage
-and limits. Local tests and catalog validation pass; the deployed scripts have
-only been exercised with mocked responses, not against AWS. OSM candidates
-remain unverified. Public-write abuse/retention blockers, runtime/deployed
-acceptance and the remote push remain open. This does not change deployment
-or live acceptance status.
+and limits. The readiness work is merged and pushed on `main`; the deployed
+scripts have only been exercised with mocked responses, not against AWS. OSM
+candidates remain unverified. Public-write abuse/retention blockers and
+runtime/deployed acceptance remain open. This does not change deployment or
+live acceptance status.
 
 ### Remaining-local-work checkpoint — 2026-12-19
 
@@ -71,11 +71,13 @@ rejection. A staging-only server write gate defaults deployed writes to disabled
 and requires an exact approved API ID/IP list with a 24-hour expiry. Optional
 bounded logs use a new group only. Frontend cross-origin evidence completion,
 future GTFS validation and dependency CA-bundle packaging regressions are fixed.
-Both local Python versions pass 68 tests; the frontend regression/build and both
-template validations pass. See [`docs/CODE_RELEASE_HANDOFF.md`](docs/CODE_RELEASE_HANDOFF.md)
-for the artifact hash and explicit limits. Changes are committed locally on
-`codex/code-owner-readiness`; the remote push is pending. No AWS resources were
-accessed or deployed. Human OSM/permission/consent review,
+The recorded supported-environment run passes 68 tests; this Windows runner
+passes the frontend, source, compile and artifact checks, but the full unittest
+suite is blocked by its intentional socket-deny patch colliding with
+Starlette's local TestClient socket pair. See [`docs/AWS_READINESS_CHECK.md`](docs/AWS_READINESS_CHECK.md)
+and [`docs/CODE_RELEASE_HANDOFF.md`](docs/CODE_RELEASE_HANDOFF.md) for evidence
+and limits. The readiness changes are merged and pushed on `main` (`e73e0d2`).
+No AWS resources were accessed or deployed. Human OSM/permission/consent review,
 completed-media retention/public abuse policy, Git handoff and live acceptance
 remain gates. Do not interpret this local checkpoint as a deployed completion.
 

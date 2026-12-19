@@ -206,5 +206,9 @@ staging/security, packaging and data checks are recorded in `CODE_RELEASE_HANDOF
 The contract snapshot covers 53 method/path operations and 53 component schemas.
 These additions have not been run against deployed AWS or Lambda Python 3.12.
 The earlier baseline artifact hash is superseded. The verification additions are
-committed locally on `codex/code-owner-readiness`; the remote push is pending.
-Use `CODE_RELEASE_HANDOFF.md` and recheck the final reviewed revision at handoff.
+merged on `main` (`e73e0d2`). On the current Windows runner, the full unittest
+suite cannot complete because `OfflineTest` deliberately rejects every socket
+connect, including the local socket pair Starlette's TestClient uses; this is a
+test-harness/platform limitation, not a deployed AWS result. Use
+`CODE_RELEASE_HANDOFF.md` and `AWS_READINESS_CHECK.md` and recheck the final
+reviewed revision at handoff.

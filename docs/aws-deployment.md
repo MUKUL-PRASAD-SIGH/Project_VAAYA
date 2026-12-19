@@ -1,6 +1,12 @@
 # AWS Deployment Guide (Windows PowerShell)
 
-This repository includes the complete AWS infrastructure templates, operational-status ingestion pipeline, container image, Lambda handlers, and Amplify build spec. Only your AWS account credentials and deployment execution are required.
+This is a historical deployment scaffold, not the complete release procedure.
+The canonical path is [`AWS_OWNER_RUNBOOK.md`](AWS_OWNER_RUNBOOK.md) plus
+[`deployment.md`](deployment.md): deploy `infra/aws/community-reports.yaml`,
+then `infra/aws/api.yaml` with SAM, then connect the root `amplify.yml` build
+spec. `scripts/deploy-aws.ps1` currently deploys the community and optional
+ingestion stacks only; it does **not** deploy the API template or Amplify site.
+Do not treat this file as proof that AWS is provisioned.
 
 ## 1. Prerequisites on Windows
 
@@ -18,9 +24,13 @@ Run the PowerShell script from the repository root (`c:\aws\Project_VAAYA`):
 .\scripts\deploy-aws.ps1 -Region ap-south-1 -AllowedFrontendOrigin http://localhost:5173
 ```
 
-This deploys:
+This deploys only:
 - [infra/aws/community-reports.yaml](../infra/aws/community-reports.yaml): private media S3 bucket, 9 DynamoDB tables for reports/missions/rewards/vouchers, and `ApiAccessPolicyArn`.
 - [infra/aws/ingestion-pipeline.yaml](../infra/aws/ingestion-pipeline.yaml): raw-evidence S3 bucket, 4 DynamoDB tables (`DestinationStatusTable`, `StatusEventsTable`, `AlertSubscriptionsTable`, `SourceMonitorStateTable`), SQS `IngestionQueue` + `IngestionDLQ`, SNS `StatusAlertsTopic`, and `IngestionAccessPolicyArn` (with S3, DynamoDB, SQS, SNS, and Textract permissions).
+
+The ingestion stack is an optional operational scaffold and is not wired into
+the core VAAYA API routes. Follow the AWS owner runbook for the actual API
+deployment and secret/CORS/write-gate configuration.
 
 ## 3. Deploy the Backend (`backend/`)
 
@@ -36,7 +46,9 @@ Configure all environment variables from [.env.example](../.env.example) using t
 
 ## 4. Deploy the Frontend (`frontend/`)
 
-1. Connect the repo to **AWS Amplify Hosting** (which automatically uses [frontend/amplify.yml](../frontend/amplify.yml) and SPA fallback rules) or upload `frontend/dist` to S3 + CloudFront.
+1. Connect the repo to **AWS Amplify Hosting** (which uses the root
+   [`amplify.yml`](../amplify.yml) monorepo build spec and SPA fallback rules) or
+   upload `frontend/dist` to S3 + CloudFront.
 2. Set `VITE_API_BASE_URL` to your deployed backend HTTPS URL.
 
 ## 5. Final CORS Update

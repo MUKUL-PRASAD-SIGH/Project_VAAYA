@@ -3,13 +3,13 @@
 ## Revision and release state
 
 Base commit: `b9fb89964e3679712380b1a9b7b6630ff318b75f`.
-Branch: `codex/code-owner-readiness`. Source fixes are committed as
+The readiness work is merged and pushed to `main` (current checked-out merge:
+`e73e0d2`; always confirm with `git rev-parse HEAD`). Source fixes were
 `aa75d6bb72242751ffc5fb29c3b34a6d8cfdaac6`; verification is committed as
 `5fa5ab2ae2506bda7f6ecc3a7b02bf0e58f47820`. Documentation is committed after
-those changes; use `git rev-parse HEAD` for the final local branch head. The branch
-has not been pushed. Do not deploy the base SHA expecting these fixes to exist
-there. After authorizing the push, supply the actual pushed branch head to the
-AWS owner rather than an uncommitted tree.
+those changes. Do not deploy the base SHA expecting these fixes to exist there;
+the AWS owner must deploy the reviewed `main` SHA and rebuild the artifact from
+that exact revision.
 
 No AWS resources were provisioned, account credentials read, operator secret
 values requested, deployed API writes performed, or participant media collected.
@@ -49,8 +49,8 @@ writes only after explicit approval**. It is not a public-submission release.
 | `python -m pip check` in the existing local venv | PASS |
 | `sam validate --lint --region ap-south-1 --template-file infra/aws/api.yaml` | PASS (SAM CLI 1.166.2) |
 | `cfn-lint infra/aws/community-reports.yaml` | PASS (cfn-lint 1.57.0), no warnings |
-| `python scripts/package_lambda.py` | PASS; native wheels selected for Linux Python 3.12 x86_64 |
-| `python scripts/check_release_artifact.py dist/vaaya-api.zip` | PASS; fingerprint below |
+| `python scripts/package_lambda.py` | PASS on 2026-12-19 after approved PyPI access; native wheels selected for Linux Python 3.12 x86_64 |
+| `python scripts/check_release_artifact.py dist/vaaya-api.zip` | PASS; current fingerprint is recorded below |
 | `git diff --check` | PASS |
 
 `python` in the commands above means the relevant virtual-environment interpreter.
@@ -69,19 +69,17 @@ tests are not deployed acceptance. No Docker runtime was available in PATH.
 | Field | Value |
 |---|---|
 | Path | `dist/vaaya-api.zip` (ignored; not pushed in Git) |
-| SHA-256 | `edbdaa0f92ee3f5deccc3ecbda0fe5e563ef3ed75516b22d390291dca8a34d6c` |
-| ZIP bytes | 35,737,264 |
-| Uncompressed bytes | 82,670,870 |
-| Entries | 5,809 |
-| Native Linux x86_64 shared modules | 13 |
+| SHA-256 | `5e3f1d4a4a50247846f4f333590bb04e8761cfbd00683013bc6c650926dff716` |
+| ZIP bytes | 32,018,316 |
+| Uncompressed bytes | 67,814,977 |
+| Entries | 5,776 |
+| Native Linux x86_64 shared modules | 12 |
 | Handler | `handler.handler` |
 | Runtime / architecture | `python3.12` / `x86_64` |
 | Timeout / memory | 28 seconds / 1024 MB |
 
-This artifact was built before committing and checked against the branch's
-tracked application/data files after the source commit. No pushed release SHA
-exists yet. Recheck against the final handoff revision and record the delivered
-archive's actual hash. Rebuild after any runtime/data changes. ZIP timestamps and unpinned
+This artifact was built from the checked-out `main` tree after the readiness
+merge. Rebuild after any runtime/data changes or checkout change. ZIP timestamps and unpinned
 transitive dependency resolutions can change future hashes; do not assume a
 rebuild has this same digest.
 
@@ -114,10 +112,9 @@ For the initial API deployment, use the community outputs as documented in
 
 ## Gates not completed by this preparation
 
-1. **Remote Git handoff:** source, verification and documentation are separated
-   into local commits on `codex/code-owner-readiness`. Authorize/push that branch,
-   supply the final pushed SHA and deliver its checked archive fingerprint. No
-   push was performed as part of the branch-and-commit request.
+1. **Remote Git handoff:** source, verification and documentation are merged on
+   `main` at `e73e0d2`. The AWS owner must deploy that reviewed SHA (or a later
+   reviewed SHA) and deliver the checked archive fingerprint.
 2. **Human data review:** finish geometry/extent review in the OSM worksheet and
    confirm source terms, real mission permission, consent and collector identity.
 3. **Transit:** a valid in-date operator archive is still missing. The retrieved
