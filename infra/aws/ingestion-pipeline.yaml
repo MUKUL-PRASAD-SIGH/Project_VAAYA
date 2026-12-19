@@ -1,0 +1,239 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Real-time destination operational-status ingestion, raw evidence store, and alert pipeline for VAAYA (per idaea.txt).
+
+Parameters:
+  RawEvidenceRetentionDays:
+    Type: Number
+    Default: 90
+    MinValue: 7
+    Description: Retention period in days for raw ingested evidence snapshots in S3.
+
+Resources:
+  RawEvidenceBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldRawEvidenceSnapshots
+            Status: Enabled
+            ExpirationInDays: !Ref RawEvidenceRetentionDays
+
+  RawEvidenceBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref RawEvidenceBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt RawEvidenceBucket.Arn
+              - !Sub "${RawEvidenceBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  DestinationStatusTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: entity_key
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: last_checked_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: entity_key
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: status-index
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: last_checked_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  StatusEventsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: status_event_id
+          AttributeType: S
+        - AttributeName: entity_key
+          AttributeType: S
+        - AttributeName: ingested_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: status_event_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: entity-events-index
+          KeySchema:
+            - AttributeName: entity_key
+              KeyType: HASH
+            - AttributeName: ingested_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  AlertSubscriptionsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: subscription_id
+          AttributeType: S
+        - AttributeName: entity_key
+          AttributeType: S
+        - AttributeName: created_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: subscription_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: entity-subscriptions-index
+          KeySchema:
+            - AttributeName: entity_key
+              KeyType: HASH
+            - AttributeName: created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  SourceMonitorStateTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: source_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: source_id
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  IngestionDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+
+  IngestionQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 120
+      MessageRetentionPeriod: 345600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt IngestionDLQ.Arn
+        maxReceiveCount: 3
+
+  StatusAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: VAAYA Destination Status Alerts
+
+  IngestionPipelineAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Least-privilege S3, DynamoDB, SQS, SNS, and Textract access for VAAYA operational-status ingestion.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: RawEvidenceSnapshots
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+            Resource: !Sub "${RawEvidenceBucket.Arn}/*"
+          - Sid: OperationalStatusTables
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:Query
+              - dynamodb:Scan
+            Resource:
+              - !GetAtt DestinationStatusTable.Arn
+              - !Sub "${DestinationStatusTable.Arn}/index/*"
+              - !GetAtt StatusEventsTable.Arn
+              - !Sub "${StatusEventsTable.Arn}/index/*"
+              - !GetAtt AlertSubscriptionsTable.Arn
+              - !Sub "${AlertSubscriptionsTable.Arn}/index/*"
+              - !GetAtt SourceMonitorStateTable.Arn
+          - Sid: IngestionSQS
+            Effect: Allow
+            Action:
+              - sqs:SendMessage
+              - sqs:ReceiveMessage
+              - sqs:DeleteMessage
+              - sqs:GetQueueAttributes
+            Resource: !GetAtt IngestionQueue.Arn
+          - Sid: StatusAlertsSNS
+            Effect: Allow
+            Action:
+              - sns:Publish
+            Resource: !Ref StatusAlertsTopic
+          - Sid: TrafficAdvisoryOCR
+            Effect: Allow
+            Action:
+              - textract:DetectDocumentText
+            Resource: "*"
+
+Outputs:
+  RawEvidenceBucketName:
+    Value: !Ref RawEvidenceBucket
+  DestinationStatusTableName:
+    Value: !Ref DestinationStatusTable
+  StatusEventsTableName:
+    Value: !Ref StatusEventsTable
+  AlertSubscriptionsTableName:
+    Value: !Ref AlertSubscriptionsTable
+  SourceMonitorStateTableName:
+    Value: !Ref SourceMonitorStateTable
+  IngestionQueueUrl:
+    Value: !Ref IngestionQueue
+  IngestionQueueArn:
+    Value: !GetAtt IngestionQueue.Arn
+  IngestionDLQUrl:
+    Value: !Ref IngestionDLQ
+  StatusAlertsTopicArn:
+    Value: !Ref StatusAlertsTopic
+  IngestionAccessPolicyArn:
+    Value: !Ref IngestionPipelineAccessPolicy
