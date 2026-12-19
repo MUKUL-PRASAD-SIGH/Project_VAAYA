@@ -87,6 +87,18 @@ def promote_uploaded_media(record: dict[str, Any], report_id: str) -> str:
     return permanent_key
 
 
+def promote_mission_evidence_media(record: dict[str, Any], evidence_id: str) -> str:
+    bucket = media_bucket()
+    permanent_key = f"mission-evidence/records/{record['mission_id']}/{evidence_id}"
+    s3_client().copy_object(
+        Bucket=bucket,
+        Key=permanent_key,
+        CopySource={"Bucket": bucket, "Key": record["object_key"]},
+        MetadataDirective="COPY",
+    )
+    return permanent_key
+
+
 def discard_media_object(object_key: str) -> None:
     s3_client().delete_object(Bucket=media_bucket(), Key=object_key)
 

@@ -31,16 +31,30 @@ API endpoints:
 - `POST /api/v1/missions/{mission_id}/start` with `X-VAAYA-Steward-Token`
 - `GET /api/v1/missions/{mission_id}/roster` with `X-VAAYA-Steward-Token`
 - `POST /api/v1/missions/{mission_id}/join` after participant acknowledgement
+- `POST /api/v1/missions/{mission_id}/checkins` with a participant bearer token
+- `POST /api/v1/missions/{mission_id}/evidence/upload-url` and `POST /api/v1/missions/{mission_id}/evidence` for private, checksum-verified media
+- `GET /api/v1/missions/{mission_id}/participant-records` with participant headers
+- `POST /api/v1/missions/{mission_id}/batches` and `POST /api/v1/missions/{mission_id}/handover` with `X-VAAYA-Steward-Token`
+- `GET /api/v1/steward/missions/{mission_id}/records` with `X-VAAYA-Steward-Token`
+- `POST /api/v1/missions/{mission_id}/evidence/submit` with `X-VAAYA-Steward-Token`
 - `GET /api/v1/review/missions` with `X-VAAYA-Reviewer-Token`
 - `POST /api/v1/review/missions/{mission_id}` with `X-VAAYA-Reviewer-Token`
+- `GET /api/v1/review/missions/evidence` and `GET /api/v1/review/missions/{mission_id}/evidence` with `X-VAAYA-Reviewer-Token`
+- `POST /api/v1/review/missions/{mission_id}/evidence` with `X-VAAYA-Reviewer-Token`
 
 Configure `VAAYA_MISSIONS_TABLE` and `VAAYA_MISSION_MEMBERS_TABLE` from the CloudFormation outputs, plus `VAAYA_STEWARD_TOKEN`, `VAAYA_STEWARD_ID`, `VAAYA_REVIEWER_TOKEN` and `VAAYA_REVIEWER_ID`. Steward and reviewer identities must differ. Tokens and identities are backend settings, never request-body fields. This is a private operator workflow; it does not provide per-person accounts or public abuse throttling.
 
 Public safety instructions are participant-facing. The steward safety plan is private to the steward workspace and reviewer queue. The check-in coordinate is private to those same views; public mission responses contain only the destination and zone. A permission reference is a source for human review, not automated proof that an activity is authorised.
 
-## Next lifecycle work
+## Evidence, check-ins and handover
 
-Mission evidence capture, member check-ins, unique bag or batch IDs, authorised handover receipts, independent evidence decisions, the reward ledger and impact totals remain separate features to build. The current status model reserves later states, but the current UI does not claim they are implemented or verified. This workflow issues no points.
+The participant workspace is at `/missions/{id}/capture`. It records an arrival and departure check-in, accepts private photo/MP4 evidence in baseline, during, after and handover-receipt stages, and shows the participant their own submitted records. Presigned S3 uploads are checked for declared type, file signature, length and SHA-256; duplicate file hashes are rejected. Consent to private mission review is recorded with the server receipt time.
+
+Check-in coordinates are sent to the API only to calculate distance from the steward's private point. The database keeps the server time, reported accuracy and rounded distance, not raw participant coordinates. Browser location is client supplied and can be spoofed; it is a participation signal for human review, not proof of presence. Device capture times are optional and are not treated as proof.
+
+Cleanup and other handover templates require multiple baseline and after views, at least one during view, and arrival/departure check-ins for every registered participant before completion review. A steward can register up to 20 unique non-hazardous batch labels after baseline evidence, then record one handover to the partner approved on the mission. The manifest must include every batch. Receipt reference and measured total weight are optional when unavailable; weight is an audit detail and never a per-kilogram reward input.
+
+The independent evidence queue is at `/review/missions/evidence`. A reviewer can approve a mission as `approved_complete` or request changes with a reason. Stewards and reviewers can view private evidence through short-lived signed media URLs. Completion approval does not yet issue rewards or update destination impact totals; those are the next feature.
 
 ## Operational limits
 
@@ -48,3 +62,5 @@ Mission evidence capture, member check-ins, unique bag or batch IDs, authorised 
 - AWS DynamoDB tables must be configured before the API can save or display missions. The UI reports unavailability instead of showing seeded or fabricated activity.
 - Review approval applies to the submitted scope and schedule; the steward still checks local conditions on the day.
 - Templates are generic starting points, not permission grants or destination-specific operational guidance.
+- Participant media is kept private to the participant, steward and independent reviewer; photo/video metadata may remain in the original file. Avoid uploading faces, plates or personal details without consent.
+- Batch IDs are unique text label codes in this slice. QR generation/scanning, bag weight calibration and automatic environmental measurement are not claimed.

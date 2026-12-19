@@ -71,6 +71,7 @@ def create_mission(payload: MissionCreateRequest, template: MissionTemplate, org
         "starts_at": payload.starts_at.isoformat() if payload.starts_at else None,
         "ends_at": payload.ends_at.isoformat() if payload.ends_at else None,
         "participant_count": 0,
+        "batch_count": 0,
         "created_at": now,
         "updated_at": now,
         "destination_start_time": f"draft#{payload.starts_at.isoformat() if payload.starts_at else now}",
@@ -123,13 +124,26 @@ def list_steward_missions(organizer_id: str) -> list[dict[str, Any]]:
     ).get("Items", [])
 
 
-def _update_status(mission_id: str, prior_status: str, status: str, fields: dict[str, Any]) -> dict[str, Any]:
+def _update_status(
+    mission_id: str,
+    prior_status: str,
+    status: str,
+    fields: dict[str, Any],
+    conditions: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     missions, _, _, _ = _tables()
     now = datetime.now(timezone.utc).isoformat()
     fields = {**fields, "status": status, "updated_at": now}
     fields["destination_start_time"] = f"{status}#{fields.get('starts_at', now)}"
     expression_names = {"#prior_status": "status"}
     expression_values: dict[str, Any] = {":prior_status": prior_status}
+    condition_parts = ["#prior_status = :prior_status"]
+    for index, (key, value) in enumerate((conditions or {}).items()):
+        name_key = f"#condition{index}"
+        value_key = f":condition{index}"
+        expression_names[name_key] = key
+        expression_values[value_key] = value
+        condition_parts.append(f"{name_key} = {value_key}")
     assignments = []
     for index, (key, value) in enumerate(fields.items()):
         name_key = f"#field{index}"
@@ -141,7 +155,7 @@ def _update_status(mission_id: str, prior_status: str, status: str, fields: dict
         response = missions.update_item(
             Key={"mission_id": mission_id},
             UpdateExpression="SET " + ", ".join(assignments),
-            ConditionExpression="#prior_status = :prior_status",
+            ConditionExpression=" AND ".join(condition_parts),
             ExpressionAttributeNames=expression_names,
             ExpressionAttributeValues=expression_values,
             ReturnValues="ALL_NEW",
@@ -151,6 +165,16 @@ def _update_status(mission_id: str, prior_status: str, status: str, fields: dict
             raise MissionConflictError("The mission changed state before this action was saved.") from error
         raise
     return response["Attributes"]
+
+
+def transition_mission(
+    mission_id: str,
+    prior_status: str,
+    status: str,
+    fields: dict[str, Any],
+    conditions: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return _update_status(mission_id, prior_status, status, fields, conditions)
 
 
 def submit_mission(mission_id: str, organizer_id: str) -> dict[str, Any]:
@@ -281,9 +305,21 @@ def steward_identity() -> str | None:
 
 def list_mission_roster(mission_id: str) -> list[dict[str, Any]]:
     _, members, _, _ = _tables()
-    return members.query(
+    records: list[dict[str, Any]] = []
+    response = members.query(
         IndexName="mission-roster-index",
         KeyConditionExpression=Key("mission_id").eq(mission_id),
         ScanIndexForward=True,
         Limit=100,
-    ).get("Items", [])
+    )
+    records.extend(response.get("Items", []))
+    while response.get("LastEvaluatedKey"):
+        response = members.query(
+            IndexName="mission-roster-index",
+            KeyConditionExpression=Key("mission_id").eq(mission_id),
+            ScanIndexForward=True,
+            Limit=100,
+            ExclusiveStartKey=response["LastEvaluatedKey"],
+        )
+        records.extend(response.get("Items", []))
+    return records

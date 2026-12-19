@@ -140,6 +140,22 @@ async def destination_missions(destination_id: str = Query(min_length=2)) -> lis
         _raise_mission_error(error)
 
 
+@router.get("/missions/{mission_id}", response_model=MissionView)
+async def public_mission(mission_id: str) -> MissionView:
+    try:
+        record = await asyncio.to_thread(get_mission, mission_id)
+        if record is None or record["status"] not in {
+            "recruiting", "active", "evidence_submitted", "handover_pending",
+            "independent_review", "evidence_changes_requested", "approved_complete",
+        }:
+            raise HTTPException(status_code=404, detail="Mission not found")
+        return _public_view(record)
+    except HTTPException:
+        raise
+    except Exception as error:
+        _raise_mission_error(error)
+
+
 @router.post("/missions", response_model=MissionReviewView, status_code=201)
 async def create_mission_draft(
     payload: MissionCreateRequest,

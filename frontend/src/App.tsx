@@ -4,6 +4,8 @@ import { DestinationGrid } from "./features/destinations/DestinationGrid";
 import { ReviewQueue } from "./features/reports/ReviewQueue";
 import { MissionBoard } from "./features/missions/MissionBoard";
 import { MissionReviewQueue } from "./features/missions/MissionReviewQueue";
+import { MissionEvidenceReviewQueue } from "./features/missions/MissionEvidenceReviewQueue";
+import { MissionCapture } from "./features/missions/MissionCapture";
 import { StewardWorkspace } from "./features/missions/StewardWorkspace";
 import { getDestinations, type Destination } from "./lib/destinations";
 import { useAppNavigation } from "./lib/navigation";
@@ -60,8 +62,17 @@ export default function App() {
     return <ReviewQueue onHome={() => navigate("/")} />;
   }
 
+  if (pathname === "/review/missions/evidence") {
+    return <MissionEvidenceReviewQueue onHome={() => navigate("/")} />;
+  }
+
   if (pathname === "/review/missions") {
     return <MissionReviewQueue onHome={() => navigate("/")} />;
+  }
+
+  const missionCaptureRoute = pathname.match(/^\/missions\/([^/]+)\/capture\/?$/);
+  if (missionCaptureRoute) {
+    return <MissionCapture missionId={decodeURIComponent(missionCaptureRoute[1])} />;
   }
 
   if (pathname === "/steward") {

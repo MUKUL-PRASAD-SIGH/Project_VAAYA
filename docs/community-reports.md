@@ -4,7 +4,7 @@ The report flow is destination and zone scoped. A report is not public until rev
 
 ## AWS setup
 
-The resource template at [infra/aws/community-reports.yaml](../infra/aws/community-reports.yaml) creates a private S3 bucket, a reports table with feed and moderation indexes, an expiring upload-session table, mission and participant-roster tables, and a managed API access policy. It blocks public bucket access, enables S3 encryption and DynamoDB point-in-time recovery, and expires unfinished upload objects after one day.
+The resource template at [infra/aws/community-reports.yaml](../infra/aws/community-reports.yaml) creates a private S3 bucket, a reports table with feed and moderation indexes, an expiring upload-session table, mission, participant-roster and mission-record tables, and a managed API access policy. It blocks public bucket access, enables S3 encryption and DynamoDB point-in-time recovery, and expires unfinished upload objects after one day.
 
 Deploy it from an AWS account where the backend will run:
 
@@ -20,7 +20,7 @@ Attach the stack's `ApiAccessPolicyArn` to the backend execution role. Set the o
 
 Until all three resource names are configured, upload and feed endpoints return an unavailable response. The project does not create reports or sample media automatically.
 
-Mission table names and steward/reviewer credentials configure the mission workflow described in [mission-operations.md](mission-operations.md). The CloudFormation stack provisions the mission tables even if the mission API is not configured yet.
+Mission table names (`MissionsTableName`, `MissionMembersTableName`, `MissionRecordsTableName`) and steward/reviewer credentials configure the mission workflow described in [mission-operations.md](mission-operations.md). The CloudFormation stack provisions the mission tables even if the mission API is not configured yet.
 
 ## Upload and review
 

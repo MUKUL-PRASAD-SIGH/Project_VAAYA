@@ -97,7 +97,7 @@ export function MissionBoard({ destinationId, destinationName }: MissionBoardPro
               <div className="mission-card__footer">
                 <span>{mission.participant_count} joined</span>
                 {joined[mission.mission_id] ? (
-                  <span className="mission-joined" role="status">You’re on the roster ✓</span>
+                  <span className="mission-join-confirmation"><span className="mission-joined" role="status">You’re on the roster ✓</span><a className="button button--quiet" href={`/missions/${mission.mission_id}/capture`}>Open participant workspace</a></span>
                 ) : mission.status === "recruiting" ? (
                   <label className="mission-join">
                     <span><input
@@ -109,7 +109,7 @@ export function MissionBoard({ destinationId, destinationName }: MissionBoardPro
                       {joiningId === mission.mission_id ? "Joining…" : "Join mission"}
                     </button>
                   </label>
-                ) : <span className="mission-joined">Not accepting participants</span>}
+                ) : <span className="mission-joined">Recruitment closed</span>}
               </div>
             </article>
           ))}

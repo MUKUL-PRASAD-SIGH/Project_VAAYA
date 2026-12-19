@@ -10,6 +10,8 @@
 - Do not present a single community report as an official closure, safety notice or operational fact.
 - Do not publish sensitive wildlife locations, restricted routes or precise locations that could increase risk.
 - Require explicit permission before a community mission is listed as approved.
+- Keep mission evidence private to its participant, steward and independent reviewer until a separate public-media consent workflow exists.
+- Use participant coordinates only for a one-time geofence check; retain the server time, rounded distance and reported accuracy rather than raw GPS.
 - Do not claim an environmental outcome until its evidence has been reviewed.
 
 This document records product safeguards; it is not legal advice or a substitute for destination-specific permissions.

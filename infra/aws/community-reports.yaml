@@ -31,6 +31,10 @@ Resources:
             Status: Enabled
             Prefix: community-reports/incoming/
             ExpirationInDays: 1
+          - Id: ExpireUnfinishedMissionEvidenceUploads
+            Status: Enabled
+            Prefix: mission-evidence/incoming/
+            ExpirationInDays: 1
       CorsConfiguration:
         CorsRules:
           - AllowedOrigins:
@@ -196,10 +200,38 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  MissionRecordsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: record_id
+          AttributeType: S
+        - AttributeName: mission_id
+          AttributeType: S
+        - AttributeName: mission_created_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: record_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: mission-records-index
+          KeySchema:
+            - AttributeName: mission_id
+              KeyType: HASH
+            - AttributeName: mission_created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
   CommunityReportsAccessPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      Description: Least-privilege S3 and DynamoDB access for the VAAYA community-report API.
+      Description: Least-privilege S3 and DynamoDB access for VAAYA community reports and missions.
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -213,7 +245,15 @@ Resources:
             Effect: Allow
             Action:
               - s3:DeleteObject
-            Resource: !Sub "${CommunityMediaBucket.Arn}/community-reports/incoming/*"
+            Resource:
+              - !Sub "${CommunityMediaBucket.Arn}/community-reports/incoming/*"
+              - !Sub "${CommunityMediaBucket.Arn}/mission-evidence/incoming/*"
+          - Sid: PrivateMissionEvidenceObjects
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+            Resource: !Sub "${CommunityMediaBucket.Arn}/mission-evidence/*"
           - Sid: CommunityReportRecords
             Effect: Allow
             Action:
@@ -226,7 +266,7 @@ Resources:
               - !GetAtt CommunityReportsTable.Arn
               - !Sub "${CommunityReportsTable.Arn}/index/*"
               - !GetAtt UploadSessionsTable.Arn
-          - Sid: DestinationMissionsAndRoster
+          - Sid: DestinationMissionsAndPrivateRecords
             Effect: Allow
             Action:
               - dynamodb:GetItem
@@ -239,6 +279,8 @@ Resources:
               - !Sub "${MissionsTable.Arn}/index/*"
               - !GetAtt MissionMembersTable.Arn
               - !Sub "${MissionMembersTable.Arn}/index/*"
+              - !GetAtt MissionRecordsTable.Arn
+              - !Sub "${MissionRecordsTable.Arn}/index/*"
 
 Outputs:
   MediaBucketName:
@@ -251,5 +293,7 @@ Outputs:
     Value: !Ref MissionsTable
   MissionMembersTableName:
     Value: !Ref MissionMembersTable
+  MissionRecordsTableName:
+    Value: !Ref MissionRecordsTable
   ApiAccessPolicyArn:
     Value: !Ref CommunityReportsAccessPolicy

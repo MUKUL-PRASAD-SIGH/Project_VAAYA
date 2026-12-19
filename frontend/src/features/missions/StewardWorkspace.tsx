@@ -4,10 +4,15 @@ import type { Destination } from "../../lib/destinations";
 import {
   createMissionDraft,
   getMissionRoster,
+  getStewardMissionRecords,
   getMissionTemplates,
   getStewardMissions,
+  recordMissionHandover,
+  registerMissionBatch,
+  submitMissionForEvidenceReview,
   startMission,
   submitMission,
+  type MissionRecordBundle,
   type Mission,
   type MissionDraftInput,
   type MissionMemberView,
@@ -61,6 +66,12 @@ export function StewardWorkspace({ destinations, onHome }: StewardWorkspaceProps
   const [missions, setMissions] = useState<Mission[]>([]);
   const [draft, setDraft] = useState<MissionDraftInput>(() => initialDraft(destinations[0]?.id ?? ""));
   const [rosters, setRosters] = useState<Record<string, MissionMemberView[]>>({});
+  const [recordsByMission, setRecordsByMission] = useState<Record<string, MissionRecordBundle>>({});
+  const [batchCategories, setBatchCategories] = useState<Record<string, "recyclable_plastic" | "mixed_non_hazardous" | "other_non_hazardous">>({});
+  const [batchLabels, setBatchLabels] = useState<Record<string, string>>({});
+  const [handoverSelections, setHandoverSelections] = useState<Record<string, string[]>>({});
+  const [handoverReceipts, setHandoverReceipts] = useState<Record<string, string>>({});
+  const [handoverWeights, setHandoverWeights] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,13 +170,69 @@ export function StewardWorkspace({ destinations, onHome }: StewardWorkspaceProps
     }
   }
 
+  async function loadMissionRecords(missionId: string) {
+    if (!stewardToken) return;
+    setError(null);
+    try {
+      const records = await getStewardMissionRecords(stewardToken, missionId);
+      setRecordsByMission((current) => ({ ...current, [missionId]: records }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Private mission records are unavailable.");
+    }
+  }
+
+  async function addBatch(missionId: string) {
+    if (!stewardToken) return;
+    setError(null);
+    try {
+      await registerMissionBatch(stewardToken, missionId, batchCategories[missionId] ?? "mixed_non_hazardous", batchLabels[missionId]);
+      setBatchLabels((current) => ({ ...current, [missionId]: "" }));
+      await loadMissionRecords(missionId);
+      setNotice("A unique collection label was registered. Record the batch only after the baseline capture.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The collection batch could not be registered.");
+    }
+  }
+
+  async function saveHandover(missionId: string) {
+    if (!stewardToken) return;
+    setError(null);
+    try {
+      const weightText = handoverWeights[missionId]?.trim();
+      await recordMissionHandover(
+        stewardToken,
+        missionId,
+        handoverSelections[missionId] ?? [],
+        handoverReceipts[missionId],
+        weightText ? Number(weightText) : undefined,
+      );
+      await Promise.all([refreshMissions(), loadMissionRecords(missionId)]);
+      setNotice("The batch handover is recorded against the approved local partner. An independent review is still required.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The handover could not be recorded.");
+    }
+  }
+
+  async function sendEvidenceForReview(missionId: string) {
+    if (!stewardToken) return;
+    setError(null);
+    setNotice(null);
+    try {
+      await submitMissionForEvidenceReview(stewardToken, missionId);
+      await refreshMissions();
+      setNotice("Mission evidence and handover records were sent to an independent reviewer. No points have been issued.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Mission evidence could not be submitted for review.");
+    }
+  }
+
   const selectedTemplate = templates.find((template) => template.id === draft.template_id);
 
   return (
     <main className="review-page">
       <header className="site-header">
         <button aria-label="Back to VAAYA home" className="brand brand-button" onClick={onHome} type="button"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></button>
-        <nav aria-label="Steward navigation" className="site-nav"><a href="/review/missions">Mission review</a><button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button></nav>
+        <nav aria-label="Steward navigation" className="site-nav"><a href="/review/missions">Mission review</a><a href="/review/missions/evidence">Evidence review</a><button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button></nav>
       </header>
 
       <section className="review-section section">
@@ -213,15 +280,39 @@ export function StewardWorkspace({ destinations, onHome }: StewardWorkspaceProps
 
             <section aria-labelledby="steward-missions-title" className="steward-missions">
               <div className="report-feed__heading"><div><p className="eyebrow">Your mission lifecycle</p><h3 id="steward-missions-title">Stewarded missions</h3></div></div>
-              {missions.length === 0 ? <div className="mission-empty"><span aria-hidden="true">✳</span><h3>No drafts or approved missions yet.</h3><p>New drafts are private and visible only to this steward workspace.</p></div> : <div className="mission-list">{missions.map((mission) => <article className="mission-steward-card" key={mission.mission_id}>
-                <div className="mission-card__topline"><span>{mission.destination_id} · {mission.zone_name}</span><span>{mission.status.replaceAll("_", " ")}</span></div>
-                <h3>{mission.title}</h3><p>{mission.description}</p>
-                <dl className="mission-facts"><div><dt>Permission</dt><dd>{mission.permission_status}{mission.permission_reference ? <> · <a href={mission.permission_reference} rel="noreferrer" target="_blank">reference ↗</a></> : " · no reference"}</dd></div><div><dt>Window</dt><dd>{schedule(mission.starts_at)} – {schedule(mission.ends_at)}</dd></div><div><dt>Private check-in</dt><dd>{mission.meeting_latitude != null && mission.meeting_longitude != null ? `${mission.meeting_latitude}, ${mission.meeting_longitude} · ${mission.checkin_radius_m} m radius` : "Not set"}</dd></div><div><dt>Handover partner</dt><dd>{mission.handover_partner ?? "Not required or not set"}</dd></div></dl>
-                <p className="mission-steward-card__private"><b>Private safety plan:</b> {mission.steward_safety_plan ?? "Available to the steward and reviewer."}</p>
-                {mission.status === "rejected" && mission.review_reason && <p className="form-status form-status--error"><b>Reviewer feedback:</b> {mission.review_reason}</p>}
-                <div className="mission-steward-card__actions">{mission.status === "draft" && <button className="button button--dark" onClick={() => void transition(mission.mission_id, "submit")} type="button">Submit for review</button>}{mission.status === "recruiting" && <button className="button button--dark" onClick={() => void transition(mission.mission_id, "start")} type="button">Start approved mission</button>}{mission.status === "recruiting" || mission.status === "active" ? <button className="button button--quiet" onClick={() => void loadRoster(mission.mission_id)} type="button">View roster ({mission.participant_count})</button> : null}</div>
-                {rosters[mission.mission_id] && <ul className="mission-roster">{rosters[mission.mission_id].map((member) => <li key={member.member_id}><span>{member.display_name}</span><time>{new Date(member.joined_at).toLocaleString()}</time></li>)}</ul>}
-              </article>)}</div>}
+              {missions.length === 0 ? <div className="mission-empty"><span aria-hidden="true">✳</span><h3>No drafts or approved missions yet.</h3><p>New drafts are private and visible only to this steward workspace.</p></div> : <div className="mission-list">{missions.map((mission) => {
+                const records = recordsByMission[mission.mission_id];
+                const eligibleBatches = records?.batches.filter((batch) => batch.status === "collected") ?? [];
+                return <article className="mission-steward-card" key={mission.mission_id}>
+                  <div className="mission-card__topline"><span>{mission.destination_id} · {mission.zone_name}</span><span>{mission.status.replaceAll("_", " ")}</span></div>
+                  <h3>{mission.title}</h3><p>{mission.description}</p>
+                  <dl className="mission-facts"><div><dt>Permission</dt><dd>{mission.permission_status}{mission.permission_reference ? <> · <a href={mission.permission_reference} rel="noreferrer" target="_blank">reference ↗</a></> : " · no reference"}</dd></div><div><dt>Window</dt><dd>{schedule(mission.starts_at)} – {schedule(mission.ends_at)}</dd></div><div><dt>Private check-in</dt><dd>{mission.meeting_latitude != null && mission.meeting_longitude != null ? `${mission.meeting_latitude}, ${mission.meeting_longitude} · ${mission.checkin_radius_m} m radius` : "Not set"}</dd></div><div><dt>Handover partner</dt><dd>{mission.handover_partner ?? "Not required or not set"}</dd></div></dl>
+                  <p className="mission-steward-card__private"><b>Private safety plan:</b> {mission.steward_safety_plan ?? "Available to the steward and reviewer."}</p>
+                  {mission.review_reason && <p className="form-status form-status--error"><b>Reviewer feedback:</b> {mission.review_reason}</p>}
+                  <div className="mission-steward-card__actions">
+                    {mission.status === "draft" && <button className="button button--dark" onClick={() => void transition(mission.mission_id, "submit")} type="button">Submit for review</button>}
+                    {mission.status === "recruiting" && <button className="button button--dark" onClick={() => void transition(mission.mission_id, "start")} type="button">Start approved mission</button>}
+                    {["recruiting", "active", "handover_pending"].includes(mission.status) && <button className="button button--quiet" onClick={() => void loadRoster(mission.mission_id)} type="button">View roster ({mission.participant_count})</button>}
+                    {["active", "handover_pending", "evidence_submitted", "independent_review", "evidence_changes_requested", "approved_complete"].includes(mission.status) && <button className="button button--quiet" onClick={() => void loadMissionRecords(mission.mission_id)} type="button">View private activity records</button>}
+                  </div>
+                  {rosters[mission.mission_id] && <ul className="mission-roster">{rosters[mission.mission_id].map((member) => <li key={member.member_id}><span>{member.display_name}</span><time>{new Date(member.joined_at).toLocaleString()}</time></li>)}</ul>}
+                  {mission.status === "active" && <a className="mission-workspace-link" href={`/missions/${mission.mission_id}/capture`}>Participant capture workspace ↗</a>}
+                  {mission.requires_handover && mission.status === "active" && <div className="mission-operations">
+                    <h4>Collection batch labels</h4><p>Register a label only after baseline capture. Hazardous and unknown material is out of scope.</p>
+                    <div className="batch-create-form"><select aria-label="Material category" onChange={(event) => setBatchCategories((current) => ({ ...current, [mission.mission_id]: event.target.value as "recyclable_plastic" | "mixed_non_hazardous" | "other_non_hazardous" }))} value={batchCategories[mission.mission_id] ?? "mixed_non_hazardous"}><option value="recyclable_plastic">Recyclable plastic</option><option value="mixed_non_hazardous">Mixed non-hazardous</option><option value="other_non_hazardous">Other non-hazardous</option></select><input aria-label="Optional batch label" maxLength={80} onChange={(event) => setBatchLabels((current) => ({ ...current, [mission.mission_id]: event.target.value }))} placeholder="Optional label" value={batchLabels[mission.mission_id] ?? ""} /><button className="button button--quiet" onClick={() => void addBatch(mission.mission_id)} type="button">Create unique label</button></div>
+                  </div>}
+                  {records && <div className="mission-operations">
+                    <h4>Mission evidence and check-ins</h4>
+                    <p>{records.checkins.length} check-ins · {records.evidence.length} evidence items · {records.batches.length} batches · {records.handovers.length} handovers</p>
+                    <div className="mission-record-strip">{records.evidence.map((item) => <a href={item.media_url} key={item.evidence_id} rel="noreferrer" target="_blank"><span>{item.stage.replaceAll("_", " ")}</span><b>{item.headline}</b><small>{new Date(item.received_at).toLocaleString()}</small></a>)}</div>
+                    {records.checkins.map((record) => <p className="mission-checkin-line" key={record.record_id}>{record.checkpoint} · participant {record.member_id.slice(0, 8)} · {new Date(record.recorded_at).toLocaleString()} · {record.distance_m} m from meeting point</p>)}
+                    {records.batches.length > 0 && <div className="mission-batch-list"><h5>Batch manifest</h5>{records.batches.map((batch) => <label key={batch.batch_id}><input checked={(handoverSelections[mission.mission_id] ?? []).includes(batch.batch_id)} disabled={batch.status !== "collected" || mission.status !== "active"} onChange={(event) => setHandoverSelections((current) => ({ ...current, [mission.mission_id]: event.target.checked ? [...(current[mission.mission_id] ?? []), batch.batch_id] : (current[mission.mission_id] ?? []).filter((id) => id !== batch.batch_id) }))} type="checkbox" /><span><b>{batch.label_code}</b> · {batch.material_category.replaceAll("_", " ")} · {batch.status.replaceAll("_", " ")}</span></label>)}</div>}
+                    {mission.requires_handover && mission.status === "active" && <div className="handover-form"><h4>Record authorised handover</h4><p>Only hand over to the mission’s approved partner. Measurements are for review; no rewards use weight.</p><label>Receipt reference<input maxLength={240} onChange={(event) => setHandoverReceipts((current) => ({ ...current, [mission.mission_id]: event.target.value }))} placeholder="Optional partner receipt ID" value={handoverReceipts[mission.mission_id] ?? ""} /></label><label>Measured total weight (kg)<input max="10000" min="0.001" onChange={(event) => setHandoverWeights((current) => ({ ...current, [mission.mission_id]: event.target.value }))} step="any" type="number" value={handoverWeights[mission.mission_id] ?? ""} /></label><button className="button button--dark" disabled={eligibleBatches.length === 0 || (handoverSelections[mission.mission_id] ?? []).length === 0} onClick={() => void saveHandover(mission.mission_id)} type="button">Record selected batches handed over</button></div>}
+                    {records.handovers.map((handover) => <p className="mission-checkin-line" key={handover.handover_id}>Handover to {handover.partner} · {handover.batch_ids.length} batch IDs · {handover.receipt_reference ?? "no receipt ref"}{handover.measured_weight_kg ? ` · ${handover.measured_weight_kg} kg measured` : ""}</p>)}
+                  </div>}
+                  {["active", "handover_pending", "evidence_changes_requested"].includes(mission.status) && <div className="mission-steward-card__actions"><button className="button button--dark" onClick={() => void sendEvidenceForReview(mission.mission_id)} type="button">Submit evidence for independent review</button></div>}
+                </article>;
+              })}</div>}
             </section>
           </>
         )}

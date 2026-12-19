@@ -17,6 +17,7 @@ MissionStatus = Literal[
     "evidence_submitted",
     "handover_pending",
     "independent_review",
+    "evidence_changes_requested",
     "approved_complete",
     "rejected",
     "cancelled",

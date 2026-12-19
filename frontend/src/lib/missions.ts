@@ -7,6 +7,7 @@ export type MissionStatus =
   | "evidence_submitted"
   | "handover_pending"
   | "independent_review"
+  | "evidence_changes_requested"
   | "approved_complete"
   | "rejected"
   | "cancelled";
@@ -82,6 +83,66 @@ export interface MissionMemberView {
   joined_at: string;
 }
 
+export type MissionEvidenceStage = "baseline" | "during" | "after" | "handover_receipt";
+
+export interface MissionCheckin {
+  record_id: string;
+  mission_id: string;
+  member_id: string;
+  checkpoint: "arrival" | "departure";
+  recorded_at: string;
+  distance_m: number;
+  accuracy_m: number;
+}
+
+export interface MissionEvidence {
+  evidence_id: string;
+  mission_id: string;
+  member_id: string;
+  stage: MissionEvidenceStage;
+  headline: string;
+  notes: string;
+  content_type: "image/jpeg" | "image/png" | "image/webp" | "video/mp4";
+  size_bytes: number;
+  checksum_sha256: string;
+  received_at: string;
+  device_capture_time: string | null;
+  media_url: string;
+}
+
+export interface MissionBatch {
+  batch_id: string;
+  mission_id: string;
+  label_code: string;
+  material_category: "recyclable_plastic" | "mixed_non_hazardous" | "other_non_hazardous";
+  label: string | null;
+  status: "collected" | "handed_over";
+  collected_at: string;
+  handover_id?: string | null;
+}
+
+export interface MissionHandover {
+  handover_id: string;
+  mission_id: string;
+  partner: string;
+  batch_ids: string[];
+  receipt_reference: string | null;
+  measured_weight_kg: number | null;
+  recorded_at: string;
+}
+
+export interface MissionRecordBundle {
+  checkins: MissionCheckin[];
+  evidence: MissionEvidence[];
+  batches: MissionBatch[];
+  handovers: MissionHandover[];
+}
+
+export interface ParticipantMissionRecords {
+  checkins: MissionCheckin[];
+  evidence: MissionEvidence[];
+}
+
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
 async function detailFrom(response: Response): Promise<string> {
@@ -109,11 +170,83 @@ export async function getDestinationMissions(destinationId: string, signal?: Abo
   return responseOrError<Mission[]>(await fetch(`${apiBaseUrl}/api/v1/missions?${query}`, { signal }));
 }
 
+export async function getMission(missionId: string, signal?: AbortSignal): Promise<Mission> {
+  return responseOrError<Mission>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}`, { signal }));
+}
+
 export async function joinMission(missionId: string, safetyAcknowledged: boolean, displayName?: string): Promise<MissionMemberJoin> {
   return responseOrError<MissionMemberJoin>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/join`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ display_name: displayName ?? null, safety_acknowledged: safetyAcknowledged }),
+  }));
+}
+
+export async function createMissionCheckin(
+  missionId: string,
+  membership: { memberId: string; token: string },
+  checkpoint: "arrival" | "departure",
+  position: { latitude: number; longitude: number; accuracy: number },
+): Promise<MissionCheckin> {
+  return responseOrError<MissionCheckin>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/checkins`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      member_id: membership.memberId,
+      participant_token: membership.token,
+      checkpoint,
+      latitude: position.latitude,
+      longitude: position.longitude,
+      accuracy_m: position.accuracy,
+    }),
+  }));
+}
+
+export async function getParticipantMissionRecords(
+  missionId: string,
+  membership: { memberId: string; token: string },
+): Promise<ParticipantMissionRecords> {
+  return responseOrError<ParticipantMissionRecords>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/participant-records`, {
+    headers: { "X-VAAYA-Member-ID": membership.memberId, "X-VAAYA-Member-Token": membership.token },
+  }));
+}
+
+export async function uploadMissionEvidence(input: {
+  missionId: string;
+  membership: { memberId: string; token: string };
+  stage: MissionEvidenceStage;
+  file: File;
+  checksum: string;
+  headline: string;
+  notes: string;
+  consent: boolean;
+}): Promise<MissionEvidence> {
+  const path = `/api/v1/missions/${encodeURIComponent(input.missionId)}/evidence`;
+  const intent = await responseOrError<{ upload_id: string; put_url: string; required_headers: Record<string, string> }>(await fetch(`${apiBaseUrl}${path}/upload-url`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      member_id: input.membership.memberId,
+      participant_token: input.membership.token,
+      stage: input.stage,
+      content_type: input.file.type,
+      size_bytes: input.file.size,
+      checksum_sha256: input.checksum,
+      private_evidence_consent: input.consent,
+    }),
+  }));
+  const upload = await fetch(intent.put_url, { method: "PUT", headers: intent.required_headers, body: input.file });
+  if (!upload.ok) throw new Error("The private evidence upload did not finish. Select the file again and retry.");
+  return responseOrError<MissionEvidence>(await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      upload_id: intent.upload_id,
+      member_id: input.membership.memberId,
+      participant_token: input.membership.token,
+      headline: input.headline,
+      notes: input.notes,
+    }),
   }));
 }
 
@@ -148,6 +281,75 @@ export async function startMission(token: string, missionId: string): Promise<Mi
 export async function getMissionRoster(token: string, missionId: string): Promise<MissionMemberView[]> {
   return responseOrError(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/roster`, {
     headers: { "X-VAAYA-Steward-Token": token },
+  }));
+}
+
+export async function getStewardMissionRecords(token: string, missionId: string): Promise<MissionRecordBundle> {
+  return responseOrError<MissionRecordBundle>(await fetch(`${apiBaseUrl}/api/v1/steward/missions/${encodeURIComponent(missionId)}/records`, {
+    headers: { "X-VAAYA-Steward-Token": token },
+  }));
+}
+
+export async function registerMissionBatch(
+  token: string,
+  missionId: string,
+  materialCategory: MissionBatch["material_category"],
+  label?: string,
+): Promise<MissionBatch> {
+  return responseOrError<MissionBatch>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/batches`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-VAAYA-Steward-Token": token },
+    body: JSON.stringify({ material_category: materialCategory, ...(label?.trim() ? { label: label.trim() } : {}) }),
+  }));
+}
+
+export async function recordMissionHandover(
+  token: string,
+  missionId: string,
+  batchIds: string[],
+  receiptReference?: string,
+  measuredWeightKg?: number,
+): Promise<MissionHandover> {
+  return responseOrError<MissionHandover>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/handover`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-VAAYA-Steward-Token": token },
+    body: JSON.stringify({
+      batch_ids: batchIds,
+      ...(receiptReference?.trim() ? { receipt_reference: receiptReference.trim() } : {}),
+      ...(measuredWeightKg ? { measured_weight_kg: measuredWeightKg } : {}),
+    }),
+  }));
+}
+
+export async function submitMissionForEvidenceReview(token: string, missionId: string): Promise<Mission> {
+  return responseOrError<Mission>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/evidence/submit`, {
+    method: "POST",
+    headers: { "X-VAAYA-Steward-Token": token },
+  }));
+}
+
+export async function getMissionEvidenceQueue(token: string): Promise<Mission[]> {
+  return responseOrError<Mission[]>(await fetch(`${apiBaseUrl}/api/v1/review/missions/evidence`, {
+    headers: { "X-VAAYA-Reviewer-Token": token },
+  }));
+}
+
+export async function getMissionReviewRecords(token: string, missionId: string): Promise<MissionRecordBundle> {
+  return responseOrError<MissionRecordBundle>(await fetch(`${apiBaseUrl}/api/v1/review/missions/${encodeURIComponent(missionId)}/evidence`, {
+    headers: { "X-VAAYA-Reviewer-Token": token },
+  }));
+}
+
+export async function decideMissionEvidence(
+  token: string,
+  missionId: string,
+  decision: "approve" | "request_changes",
+  reason?: string,
+): Promise<Mission> {
+  return responseOrError<Mission>(await fetch(`${apiBaseUrl}/api/v1/review/missions/${encodeURIComponent(missionId)}/evidence`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-VAAYA-Reviewer-Token": token },
+    body: JSON.stringify({ decision, ...(reason ? { reason } : {}) }),
   }));
 }
 
