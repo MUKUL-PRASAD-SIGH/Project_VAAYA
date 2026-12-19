@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DestinationHub } from "./features/destination-hub/DestinationHub";
 import { DestinationGrid } from "./features/destinations/DestinationGrid";
+import { ReviewQueue } from "./features/reports/ReviewQueue";
 import { getDestinations, type Destination } from "./lib/destinations";
 import { useAppNavigation } from "./lib/navigation";
 
@@ -51,6 +52,10 @@ export default function App() {
     void loadDestinations(controller.signal);
     return () => controller.abort();
   }, [loadDestinations]);
+
+  if (pathname === "/review") {
+    return <ReviewQueue onHome={() => navigate("/")} />;
+  }
 
   const destinationRoute = pathname.match(/^\/destinations\/([^/]+)\/?$/);
   const destinationId = destinationRoute ? decodeURIComponent(destinationRoute[1]) : null;

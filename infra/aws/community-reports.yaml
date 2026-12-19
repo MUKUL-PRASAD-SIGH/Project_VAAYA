@@ -1,0 +1,160 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Private media and destination-scoped moderation resources for VAAYA community reports.
+
+Parameters:
+  AllowedFrontendOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Exact browser origin allowed to PUT media to the private bucket.
+
+Resources:
+  CommunityMediaBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireUnfinishedCommunityUploads
+            Status: Enabled
+            Prefix: community-reports/incoming/
+            ExpirationInDays: 1
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - !Ref AllowedFrontendOrigin
+            AllowedMethods:
+              - PUT
+            AllowedHeaders:
+              - content-type
+              - x-amz-checksum-sha256
+            MaxAge: 3600
+
+  CommunityMediaBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref CommunityMediaBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt CommunityMediaBucket.Arn
+              - !Sub "${CommunityMediaBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  CommunityReportsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: report_id
+          AttributeType: S
+        - AttributeName: destination_id
+          AttributeType: S
+        - AttributeName: destination_status_time
+          AttributeType: S
+        - AttributeName: moderation_status
+          AttributeType: S
+        - AttributeName: received_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: report_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: destination-feed-index
+          KeySchema:
+            - AttributeName: destination_id
+              KeyType: HASH
+            - AttributeName: destination_status_time
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: moderation-queue-index
+          KeySchema:
+            - AttributeName: moderation_status
+              KeyType: HASH
+            - AttributeName: received_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  UploadSessionsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: upload_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: upload_id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  CommunityReportsAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Least-privilege S3 and DynamoDB access for the VAAYA community-report API.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PrivateReportObjects
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+            Resource: !Sub "${CommunityMediaBucket.Arn}/community-reports/*"
+          - Sid: RemoveConsumedUploadObjects
+            Effect: Allow
+            Action:
+              - s3:DeleteObject
+            Resource: !Sub "${CommunityMediaBucket.Arn}/community-reports/incoming/*"
+          - Sid: CommunityReportRecords
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:Query
+              - dynamodb:TransactWriteItems
+            Resource:
+              - !GetAtt CommunityReportsTable.Arn
+              - !Sub "${CommunityReportsTable.Arn}/index/*"
+              - !GetAtt UploadSessionsTable.Arn
+
+Outputs:
+  MediaBucketName:
+    Value: !Ref CommunityMediaBucket
+  ReportsTableName:
+    Value: !Ref CommunityReportsTable
+  UploadSessionsTableName:
+    Value: !Ref UploadSessionsTable
+  ApiAccessPolicyArn:
+    Value: !Ref CommunityReportsAccessPolicy

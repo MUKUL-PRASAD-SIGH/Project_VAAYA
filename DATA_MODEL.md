@@ -122,6 +122,11 @@ Points are credited only after approval. The idempotency key prevents duplicate 
 - `GET /api/v1/destinations/{destination_id}/places`
 - `GET /api/v1/destinations/{destination_id}/sources`
 - `GET /api/v1/destinations/{destination_id}/weather`
+- `POST /api/v1/media/upload-url`
+- `POST /api/v1/reports`
+- `GET /api/v1/reports?destination_id=`
+- `GET /api/v1/review/reports`
+- `POST /api/v1/review/reports/{report_id}`
 - `GET /api/destinations/{destination_id}/zones/{zone_id}`
 - `GET /api/feed?destination_id=&zone_id=`
 - `POST /api/reports`

@@ -1,0 +1,44 @@
+# Community reports and media
+
+The report flow is destination and zone scoped. A report is not public until review approves it.
+
+## AWS setup
+
+The resource template at [infra/aws/community-reports.yaml](../infra/aws/community-reports.yaml) creates a private S3 bucket, a reports table with feed and moderation indexes, an expiring upload-session table, and a managed API access policy. It blocks public bucket access, enables S3 encryption and DynamoDB point-in-time recovery, and expires unfinished upload objects after one day.
+
+Deploy it from an AWS account where the backend will run:
+
+```powershell
+aws cloudformation deploy `
+  --template-file infra/aws/community-reports.yaml `
+  --stack-name vaaya-community-reports `
+  --capabilities CAPABILITY_IAM `
+  --parameter-overrides AllowedFrontendOrigin=http://localhost:5173
+```
+
+Attach the stack's `ApiAccessPolicyArn` to the backend execution role. Set the output bucket/table names as `VAAYA_MEDIA_BUCKET`, `VAAYA_REPORTS_TABLE` and `VAAYA_UPLOADS_TABLE`; set `AWS_REGION` and provide credentials through the AWS role or standard credential chain. Set `VAAYA_REVIEWER_TOKEN` through the backend secret manager or deployment secret store. Never commit its value. The S3 CORS origin must exactly match the frontend origin.
+
+Until all three resource names are configured, upload and feed endpoints return an unavailable response. The project does not create reports or sample media automatically.
+
+## Upload and review
+
+1. The browser selects a supported image or MP4, calculates its SHA-256 digest and requests a ten-minute signed upload URL.
+2. The API checks the destination, zone, declared MIME type, file size and checksum shape; it creates a server-side capture session and upload intent.
+3. S3 validates the SHA-256 checksum during the private `PUT`. The browser must send the signed `Content-Type` and `x-amz-checksum-sha256` headers.
+4. The completion API checks the S3 object length, type, checksum and leading file signature. It promotes the object to the report prefix and atomically stores the report, content-hash lock and consumed upload session in DynamoDB.
+5. The report enters `pending_review` with a server receipt time, destination, zone and `community_reported` trust label. The public feed queries approved records only.
+6. A reviewer using the access token on `/review` can approve or reject a report. A rejected report requires a reason. Approved reports receive `steward_verified` and appear in the destination feed with a short-lived signed media URL.
+
+Endpoints:
+
+- `POST /api/v1/media/upload-url`
+- `POST /api/v1/reports`
+- `GET /api/v1/reports?destination_id=goa`
+- `GET /api/v1/review/reports` with `X-VAAYA-Reviewer-Token`
+- `POST /api/v1/review/reports/{report_id}` with the same reviewer header
+
+Allowed media: JPEG, PNG and WebP up to 15 MB; MP4 up to 25 MB. The API checks MIME declarations and file signatures, but this first slice does not enforce video duration or perform automated content moderation. A later moderation service/reviewer must handle those steps.
+
+## Deployment limits to resolve
+
+Public submissions are anonymous in this implementation. Before opening the upload endpoint to public traffic, add abuse throttling and an account/session policy. The reviewer token gates one shared queue; it does not yet provide distinct steward roles or enforce that a reviewer is independent from a report author/mission organiser. Completed media has no automatic retention/deletion period yet; select and implement one before public launch. Precise contributor GPS is not accepted or stored by this report form.

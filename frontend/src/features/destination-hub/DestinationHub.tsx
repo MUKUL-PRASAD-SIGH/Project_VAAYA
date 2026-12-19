@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Destination } from "../../lib/destinations";
 import { WeatherPanel } from "../weather/WeatherPanel";
+import { CommunityReports } from "../reports/CommunityReports";
 import {
   getDestinationPlaces,
   getDestinationSources,
@@ -58,6 +59,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           <a href="#zones">Explore zones</a>
           <a href="#places">Visitor places</a>
           <a href="#community">Community</a>
+          <a href="/review">Steward review</a>
           <button className="site-nav__cta" onClick={onHome} type="button">
             All destinations <span aria-hidden="true">↗</span>
           </button>
@@ -171,14 +173,9 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
         <p className="place-attribution">Map search: © OpenStreetMap contributors, ODbL. Visitor names link to official tourism references; they are not operational status reports.</p>
       </section>
 
+      <CommunityReports destinationId={destination.id} destinationName={destination.name} zones={zones} />
+
       <section aria-label="Destination activity preview" className="hub-activity section">
-        <article className="hub-panel" id="community">
-          <span className="hub-panel__icon">01</span>
-          <p className="eyebrow">Community notes</p>
-          <h3>Local voices belong here.</h3>
-          <p>Community reports will show their zone, received time and trust state. There are no reports in this preview.</p>
-          <span className="hub-panel__status">Feed setup is next</span>
-        </article>
         <article className="hub-panel hub-panel--accent" id="missions">
           <span className="hub-panel__icon">02</span>
           <p className="eyebrow">Community missions</p>
