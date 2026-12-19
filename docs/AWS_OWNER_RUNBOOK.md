@@ -117,6 +117,11 @@ Create separate, high-entropy, unique credentials. The secret is one JSON object
 
 ## E. Deploy the API with SAM
 
+The current template defaults to **read-only**: health/public GETs work, while
+deployed POST/write workflows return 503. Keep this default for initial validation.
+Enable only a short-lived synthetic staging window using section E.1 below;
+there is no approved public-write mode.
+
 Use the exact same Region and `FRONTEND_ORIGIN` as the community stack. Run from the repository root in PowerShell. The code owner should provide a packaged artifact and commit SHA first.
 
 1. Authenticate the named SSO profile and confirm the account/Region:
@@ -184,6 +189,40 @@ Use the exact same Region and `FRONTEND_ORIGIN` as the community stack. Run from
 
 `sam deploy --resolve-s3` creates/uses a managed artifact bucket for deployment packages; review the resulting SAM-managed stack and bucket in the account. AWS documents this behavior in the [SAM deploy reference](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-deploy.html).
 
+### E.1 Approve an isolated staging write window
+
+Read [`STAGING_SECURITY.md`](STAGING_SECURITY.md) before enabling any writes.
+Confirm dedicated synthetic staging tables/bucket and an operator-controlled
+network, then rerun the complete API deploy command with its original required
+parameters plus these four overrides:
+
+```powershell
+"WriteAccessMode=isolated-staging"
+"ExpectedHttpApiId=$expectedHttpApiId"
+"StagingWriteSourceIps=$stagingWriteSourceIps"
+"StagingWriteApprovedAt=$stagingWriteApprovedAt"
+```
+
+Set `$expectedHttpApiId` to the exact API ID from the initial `ApiBaseUrl` host.
+Set `$stagingWriteSourceIps` to the approved exact operator/browser egress IPs
+(comma-separated, no CIDRs; maximum 20). Keep these private in the deployment
+worksheet. Generate `$stagingWriteApprovedAt` at approval time with
+`(Get-Date).ToUniversalTime().ToString("o")`. Approval expires automatically after
+24 hours. Wrong/missing context or configuration returns 503; an unapproved
+source IP returns 403. Forwarding headers cannot authorize a caller.
+
+These lines are additional arguments to the existing deployment, not a standalone
+shell command. Review the change set; keep AI disabled. After the test, redeploy
+with `WriteAccessMode=disabled`. Old presigned S3 PUTs can remain usable for their
+remaining ten-minute lifetime. This does not delete completed media.
+
+Optional logging changes require separate review. Only if the new log group is
+approved, pass `ManageNewLogGroup=true` with an approved `NewLogRetentionDays`.
+This creates `/vaaya/<stack-name>/api`, retains it on stack deletion/replacement
+and does not adopt/delete the old Lambda group. `ApiLogGroupName` is available
+in stack outputs. Shortening retention can permanently expire logs; do not make
+that change without owner approval.
+
 ## F. Connect Amplify to the deployed API
 
 1. In Amplify, open **Hosting** → **Environment variables** → **Manage variables**.
@@ -219,6 +258,7 @@ Do not send exact S3 object URLs, presigned URLs, operator credentials, contribu
 - [ ] Four distinct operator tokens are in Secrets Manager; only the ARN is passed to SAM.
 - [ ] `vaaya-api` is deployed with matching Region and CORS origin; AI flags remain disabled.
 - [ ] `/health` is 200; Lambda settings and CloudWatch logs are confirmed without exposing environment values.
+- [ ] Writes remain disabled, or an isolated synthetic window has explicit API ID/IP approval and a recorded 24-hour expiry; disable it after testing.
 - [ ] Amplify has `VITE_API_BASE_URL`, a SPA fallback, and a successful rebuild on the expected commit.
 - [ ] Sanitized deployment handoff is provided to the code owner and demo lead.
 

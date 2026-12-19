@@ -414,7 +414,6 @@ Resources:
               - dynamodb:PutItem
               - dynamodb:UpdateItem
               - dynamodb:Query
-              - dynamodb:TransactWriteItems
             Resource:
               - !GetAtt CommunityReportsTable.Arn
               - !Sub "${CommunityReportsTable.Arn}/index/*"
@@ -426,7 +425,7 @@ Resources:
               - dynamodb:PutItem
               - dynamodb:UpdateItem
               - dynamodb:Query
-              - dynamodb:TransactWriteItems
+              - dynamodb:ConditionCheckItem
             Resource:
               - !GetAtt MissionsTable.Arn
               - !Sub "${MissionsTable.Arn}/index/*"
@@ -446,7 +445,6 @@ Resources:
               - dynamodb:GetItem
               - dynamodb:PutItem
               - dynamodb:Query
-              - dynamodb:TransactWriteItems
             Resource:
               - !GetAtt RewardLedgerTable.Arn
               - !Sub "${RewardLedgerTable.Arn}/index/*"
@@ -455,7 +453,6 @@ Resources:
             Action:
               - dynamodb:GetItem
               - dynamodb:UpdateItem
-              - dynamodb:TransactWriteItems
             Resource:
               - !GetAtt RewardMonthlyCapsTable.Arn
           - Sid: DemoVoucherRecords
@@ -465,7 +462,6 @@ Resources:
               - dynamodb:PutItem
               - dynamodb:UpdateItem
               - dynamodb:Query
-              - dynamodb:TransactWriteItems
             Resource:
               - !GetAtt DemoVoucherRecordsTable.Arn
               - !Sub "${DemoVoucherRecordsTable.Arn}/index/*"

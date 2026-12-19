@@ -11,6 +11,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DIST_DIRECTORY = REPOSITORY_ROOT / "dist"
 STAGING_DIRECTORY = DIST_DIRECTORY / "vaaya-lambda"
 ARCHIVE_PATH = DIST_DIRECTORY / "vaaya-api.zip"
+PUBLIC_CA_BUNDLES = {"botocore/cacert.pem", "certifi/cacert.pem"}
 
 
 def main() -> None:
@@ -35,6 +36,7 @@ def main() -> None:
             "pip",
             "install",
             "--disable-pip-version-check",
+            "--no-compile",
             "--target",
             str(STAGING_DIRECTORY),
             "--platform",
@@ -56,7 +58,9 @@ def main() -> None:
         check=True,
     )
     shutil.copy2(REPOSITORY_ROOT / "backend" / "handler.py", STAGING_DIRECTORY / "handler.py")
-    ignored = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".DS_Store")
+    ignored = shutil.ignore_patterns(
+        "__pycache__", "*.pyc", "*.pyo", ".DS_Store", ".env", ".env.*", "*.pem", "*.key"
+    )
     shutil.copytree(
         REPOSITORY_ROOT / "backend" / "app",
         STAGING_DIRECTORY / "app",
@@ -67,8 +71,13 @@ def main() -> None:
 
     with ZipFile(ARCHIVE_PATH, "w", compression=ZIP_DEFLATED) as archive:
         for path in STAGING_DIRECTORY.rglob("*"):
-            if path.is_file():
-                archive.write(path, path.relative_to(STAGING_DIRECTORY).as_posix())
+            relative_path = path.relative_to(STAGING_DIRECTORY)
+            if not path.is_file():
+                continue
+            excluded = any(ignored(path.parent, [part]) for part in relative_path.parts)
+            if excluded and relative_path.as_posix() not in PUBLIC_CA_BUNDLES:
+                continue
+            archive.write(path, relative_path.as_posix())
     print(f"Packaged Lambda artifact: {ARCHIVE_PATH}")
 
 

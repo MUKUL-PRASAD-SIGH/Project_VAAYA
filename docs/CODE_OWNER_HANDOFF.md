@@ -82,12 +82,16 @@ The agent does not need AWS credentials, reviewer/steward/partner token values, 
 
 ## Code owner exit criteria
 
+Current local evidence is in [`CODE_RELEASE_HANDOFF.md`](CODE_RELEASE_HANDOFF.md).
+Checked items below indicate repository preparation only, not hosted acceptance;
+the final pushed SHA and remaining human/AWS gates are still outstanding.
+
 - [ ] Frontend production build and backend import/compile checks pass on the recorded commit.
-- [ ] Both CloudFormation/SAM templates validate.
+- [x] Both CloudFormation/SAM templates validate.
 - [ ] Lambda archive is packaged for the declared runtime and contains no secrets or unrelated repo material.
-- [ ] Automated contract coverage accounts for every current API path/method.
-- [ ] Read-only deployed smoke script and gated staging write-flow check are documented.
+- [x] Automated contract coverage accounts for every current API path/method.
+- [x] Read-only deployed smoke script and gated staging write-flow check are documented.
 - [ ] Public-write abuse controls and completed-media retention are implemented or public writes remain restricted to isolated staging.
 - [ ] All four catalog responses, source links and weather response states have been checked.
-- [ ] OSM candidate worksheet clearly separates verified, candidate and unmatched places.
+- [x] OSM candidate worksheet clearly separates verified, candidate and unmatched places (zero verified; human review pending).
 - [ ] Sanitized result summary and exact code SHA are handed to the AWS owner.

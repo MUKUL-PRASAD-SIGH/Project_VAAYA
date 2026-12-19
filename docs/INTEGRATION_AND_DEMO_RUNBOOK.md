@@ -48,7 +48,14 @@ Use a dedicated staging stack and test data. Keep staging protected from public 
 
 ## Gate 1 — Automated local checks
 
-The code owner should implement and run these checks on the commit that will be deployed:
+The repository now provides the checks and smoke tools described in
+[`VERIFICATION.md`](VERIFICATION.md), including exact commands, dependencies,
+expected results, credential handling and staging write gates. Run the local
+suite with `.venv/bin/python -m unittest discover -s tests -v` and the offline
+catalog check with `.venv/bin/python scripts/validate_source_data.py` after
+installing `backend/requirements-dev.txt`.
+
+The code owner runs these checks on the commit that will be deployed:
 
 1. `cd frontend`; install from the lockfile with `npm ci`; run `npm run build` (which includes TypeScript checking).
 2. In a fresh backend virtual environment, install `backend/requirements.txt`; compile/import the FastAPI app and Lambda handler.

@@ -124,6 +124,10 @@ def validate_archive(path: Path, as_of: date) -> dict[str, object]:
                     raise FeedValidationError(f"stop_times.{field} must use GTFS HH:MM:SS format.")
 
         service_start, service_end = _date_range(feed_info, calendar, calendar_dates)
+        if service_start > as_of:
+            raise FeedValidationError(
+                f"Feed service has not started as of {as_of.isoformat()}; no timetable output was written."
+            )
         if service_end < as_of:
             raise FeedValidationError(
                 f"Feed service ended {service_end.isoformat()} and is expired as of {as_of.isoformat()}; no timetable output was written."

@@ -309,7 +309,7 @@ export async function uploadMissionEvidence(input: {
   }));
   const upload = await fetch(intent.put_url, { method: "PUT", headers: intent.required_headers, body: input.file });
   if (!upload.ok) throw new Error("The private evidence upload did not finish. Select the file again and retry.");
-  return responseOrError<MissionEvidence>(await fetch(path, {
+  return responseOrError<MissionEvidence>(await fetch(`${apiBaseUrl}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
