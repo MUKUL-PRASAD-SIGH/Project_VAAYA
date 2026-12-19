@@ -17,6 +17,7 @@
 - Impact Points are issued only once per profile and independently approved mission, subject to a configurable UTC-month cap. Experience points are tracked separately. Neither reward is calculated from submitted weight; both are non-cash demonstration values.
 - Mission batch QR scans are decoded in the browser and store only the participant, registered batch code and server time. A scan is not proof of physical custody, handover or impact and does not issue a reward.
 - Demo voucher codes are private to the participant profile and the configured demo partner console. They are illustrative, have no cash value, do not spend Impact Points and do not represent a real shop transaction.
+- Saved trip stops and simulated impact events stay in browser `localStorage`. They are not sent to VAAYA's API and are not synchronized to another device.
 - Do not claim an environmental outcome until its evidence has been reviewed.
 
 This document records product safeguards; it is not legal advice or a substitute for destination-specific permissions.

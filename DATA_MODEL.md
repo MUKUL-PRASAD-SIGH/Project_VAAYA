@@ -148,4 +148,8 @@ Points and XP are credited only after independent completion approval. The deter
 - `POST /api/v1/demo-vouchers/{offer_id}/claim`
 - `GET /api/v1/demo-voucher-partner/vouchers?destination_id=` and `POST /api/v1/demo-voucher-partner/redeem` (demo-only partner token required)
 
+## 8. Saved itinerary and Trip Impact
+
+The browser stores one versioned trip record in `localStorage` with a title, destination ID, optional travel date, ordered place IDs and source-reference snapshots for each stop. A simulated impact event records the affected stop, linked source reference, curated same-destination alternative, event time and an explicit `DEMO / SIMULATED` label. It does not change source facts or claim to detect a real-world event. The trip is not account-synchronized.
+
 Avoid hard-coding `/api/goa` or destination-specific keys into shared application logic. Goa-specific connectors and zone data belong in configuration, not in the common API architecture.

@@ -62,6 +62,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           <a href="#places">Visitor places</a>
           <a href="#community">Community</a>
           <a href="#missions">Missions</a>
+          <a href={`/trips?destination=${encodeURIComponent(destination.id)}`}>Plan a trip</a>
           <a className="site-nav__wallet" href="/rewards">Wallet</a>
           <a href="/steward">Steward workspace</a>
           <a href="/review">Steward review</a>
