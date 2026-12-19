@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getDestinations, type Destination } from "../../lib/destinations";
 import { getDestinationPlaces, getDestinationSources, type DestinationPlace, type DestinationSource } from "../../lib/places";
 import { createSavedTrip, persistSavedTrip, readSavedTrip, type SavedTrip, type TripStop } from "../../lib/trips";
+import { bedrockTripExplanationsEnabled, createTripImpactExplanation, type TripImpactExplanation } from "../../lib/tripExplanation";
 
 function stopFor(place: DestinationPlace, sources: DestinationSource[]): TripStop {
   const linked = place.source_ids.map((id) => sources.find((source) => source.id === id)).filter((source): source is DestinationSource => source !== undefined);
@@ -26,6 +27,10 @@ export function TripPlanner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [bedrockEnabled, setBedrockEnabled] = useState(false);
+  const [explanation, setExplanation] = useState<TripImpactExplanation | null>(null);
+  const [explanationError, setExplanationError] = useState<string | null>(null);
+  const [explaining, setExplaining] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,6 +52,12 @@ export function TripPlanner() {
       }
     }
     void load();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void bedrockTripExplanationsEnabled(controller.signal).then(setBedrockEnabled).catch(() => setBedrockEnabled(false));
     return () => controller.abort();
   }, []);
 
@@ -90,6 +101,8 @@ export function TripPlanner() {
     const selected = trip.stops.find((stop) => stop.stop_id === selectedImpactStop);
     const impactedPlace = selected ? placeById.get(selected.place_id) : undefined;
     if (!selected || !impactedPlace) return;
+    setExplanation(null);
+    setExplanationError(null);
     const alternatives = destinationPlaces.filter((place) => place.id !== impactedPlace.id && !addedPlaceIds.has(place.id));
     const alternative = alternatives.find((place) => place.zone_id === impactedPlace.zone_id)
       ?? alternatives.find((place) => place.category === impactedPlace.category)
@@ -109,6 +122,26 @@ export function TripPlanner() {
         label: "DEMO / SIMULATED",
       },
     }, "Demo impact saved in this browser.");
+  }
+
+  async function explainImpact() {
+    const impact = trip.last_impact;
+    if (!impact) return;
+    setExplaining(true);
+    setExplanation(null);
+    setExplanationError(null);
+    try {
+      setExplanation(await createTripImpactExplanation({
+        destinationId: trip.destination_id,
+        impactedPlaceId: impact.impacted_place_id,
+        alternativePlaceId: impact.alternative_place_id,
+        sourceId: impact.source_id,
+      }));
+    } catch (cause) {
+      setExplanationError(cause instanceof Error ? cause.message : "The Bedrock explanation is unavailable.");
+    } finally {
+      setExplaining(false);
+    }
   }
 
   function applyAlternative() {
@@ -132,6 +165,7 @@ export function TripPlanner() {
 
   const impactedPlace = trip.last_impact ? placeById.get(trip.last_impact.impacted_place_id) : undefined;
   const alternativePlace = trip.last_impact?.alternative_place_id ? placeById.get(trip.last_impact.alternative_place_id) : undefined;
+  const impactSource = trip.last_impact?.source_id ? sourceById.get(trip.last_impact.source_id) : undefined;
 
   return (
     <main className="trip-page">
@@ -160,7 +194,9 @@ export function TripPlanner() {
               </li>;
             })}</ol>}
             <div className="trip-impact-launch"><div><p className="eyebrow">Trip Impact preview</p><p>Simulate one source change, mark its dependent stop, and see a curated alternative from the same destination.</p></div><label>Stop to affect<select disabled={trip.stops.length === 0} onChange={(event) => setSelectedImpactStop(event.target.value)} value={selectedImpactStop}><option value="">Choose a stop</option>{trip.stops.map((stop) => <option key={stop.stop_id} value={stop.stop_id}>{placeById.get(stop.place_id)?.name ?? stop.place_id}</option>)}</select></label><button className="button button--dark" disabled={!selectedImpactStop || trip.stops.length === 0} onClick={simulateSourceChange} type="button">Simulate source change</button></div>
-            {trip.last_impact && <article className="trip-impact-result"><p className="eyebrow">{trip.last_impact.label} · {new Date(trip.last_impact.created_at).toLocaleString()}</p><h3>One stop may need a new plan.</h3><p>For this demonstration, pretend the linked source “{trip.last_impact.source_name}” changed. This is a simulated test event; VAAYA did not detect a real closure or change.</p>{impactedPlace && <p><b>Affected stop:</b> {impactedPlace.name}</p>}{alternativePlace ? <div className="trip-alternative"><div><span>Curated alternative · same destination</span><strong>{alternativePlace.name}</strong><small>{alternativePlace.summary}</small></div>{trip.last_impact.applied ? <span>Added to itinerary ✓</span> : <button className="button button--quiet" onClick={applyAlternative} type="button">Use this alternative</button>}</div> : <p>No other curated place is available as an alternative in this destination pack.</p>}</article>}
+            {trip.last_impact && <article className="trip-impact-result"><p className="eyebrow">{trip.last_impact.label} · {new Date(trip.last_impact.created_at).toLocaleString()}</p><h3>One stop may need a new plan.</h3><p>For this demonstration, pretend the linked source “{trip.last_impact.source_name}” changed. This is a simulated test event; VAAYA did not detect a real closure or change.</p>{impactedPlace && <p><b>Affected stop:</b> {impactedPlace.name}</p>}{impactSource && <p className="trip-impact-source">Linked source: <a href={impactSource.url} rel="noreferrer" target="_blank">{impactSource.name} ↗</a> · checked {impactSource.checked_at ?? "date not recorded"}. {impactSource.limitations}</p>}{alternativePlace ? <div className="trip-alternative"><div><span>Curated alternative · same destination</span><strong>{alternativePlace.name}</strong><small>{alternativePlace.summary}</small></div>{trip.last_impact.applied ? <span>Added to itinerary ✓</span> : <button className="button button--quiet" onClick={applyAlternative} type="button">Use this alternative</button>}</div> : <p>No other curated place is available as an alternative in this destination pack.</p>}
+              <section aria-label="AI trip impact explanation" className="trip-bedrock-explanation"><div className="trip-bedrock-explanation__heading"><div><p className="eyebrow">Optional AI explanation</p><strong>Bedrock uses the selected places and linked source context.</strong></div>{bedrockEnabled && <button className="button button--quiet" disabled={explaining} onClick={() => void explainImpact()} type="button">{explaining ? "Generating…" : explanation ? "Regenerate explanation" : "Generate explanation"}</button>}</div>{bedrockEnabled ? <p className="trip-bedrock-explanation__notice">Selecting Generate sends the place and source context plus this simulated event to AWS Bedrock. Your trip name and travel date stay in this browser. The model output is advisory; it does not verify a real source change.</p> : <p className="trip-bedrock-explanation__notice">Bedrock explanations are not enabled for this deployment.</p>}{explanation && <blockquote>{explanation.summary}<small>Generated by {explanation.model_id} · {new Date(explanation.generated_at).toLocaleString()}</small></blockquote>}{explanationError && <p className="service-message service-message--error" role="alert">{explanationError}</p>}</section>
+            </article>}
           </section>
           <section aria-labelledby="trip-places-title" className="trip-place-section"><div className="report-feed__heading"><div><p className="eyebrow">{destination.name} · sourced visitor references</p><h2 id="trip-places-title">Choose your stops.</h2></div><p>These are planning references. Opening, access, live conditions and availability are not implied.</p></div>
             {destinationPlaces.length > 0 ? <div className="trip-place-grid">{destinationPlaces.map((place) => <article className="trip-place-card" key={place.id}><p className="eyebrow">{place.category}</p><h3>{place.name}</h3><p>{place.summary}</p><small>{place.source_ids.length > 0 ? place.source_ids.map((id) => sourceById.get(id)?.name ?? id).join(" · ") : "No linked source"}</small><button className="button button--quiet" disabled={addedPlaceIds.has(place.id) || trip.stops.length >= 8} onClick={() => addPlace(place)} type="button">{addedPlaceIds.has(place.id) ? "Added to trip" : "Add stop"}</button></article>)}</div> : !loading && <p className="wallet-empty">No curated visitor references are available for this destination.</p>}

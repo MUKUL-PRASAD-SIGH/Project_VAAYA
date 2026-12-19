@@ -6,6 +6,13 @@ Parameters:
     Type: String
     Default: http://localhost:5173
     Description: Exact browser origin allowed to PUT media to the private bucket.
+  BedrockModelResourceArns:
+    Type: String
+    Default: ""
+    Description: Optional comma-separated Bedrock model or inference-profile resource ARNs permitted for trip explanations.
+
+Conditions:
+  BedrockModelConfigured: !Not [!Equals [!Ref BedrockModelResourceArns, ""]]
 
 Resources:
   CommunityMediaBucket:
@@ -430,6 +437,19 @@ Resources:
               - rekognition:GetContentModeration
             Resource: "*"
 
+  BedrockTripExplanationAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Condition: BedrockModelConfigured
+    Properties:
+      Description: Optional, model-scoped Bedrock access for VAAYA trip explanations.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+            Resource: !Split [",", !Ref BedrockModelResourceArns]
+
 Outputs:
   MediaBucketName:
     Value: !Ref CommunityMediaBucket
@@ -453,3 +473,6 @@ Outputs:
     Value: !Ref DemoVoucherRecordsTable
   ApiAccessPolicyArn:
     Value: !Ref CommunityReportsAccessPolicy
+  BedrockTripExplanationAccessPolicyArn:
+    Condition: BedrockModelConfigured
+    Value: !Ref BedrockTripExplanationAccessPolicy
