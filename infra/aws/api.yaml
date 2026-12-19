@@ -1,0 +1,171 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: VAAYA FastAPI service on AWS Lambda and API Gateway HTTP API.
+
+Parameters:
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: http://localhost:5173
+    Description: Comma-separated exact browser origins allowed by the API.
+  ApiAccessPolicyArn:
+    Type: String
+    Description: ApiAccessPolicyArn output from the vaaya-community-reports stack.
+  BedrockAccessPolicyArn:
+    Type: String
+    Default: ""
+    Description: Optional model-scoped BedrockTripExplanationAccessPolicyArn output.
+  RekognitionAccessPolicyArn:
+    Type: String
+    Default: ""
+    Description: Optional RekognitionModerationAccessPolicyArn output.
+  OperatorSecretsArn:
+    Type: String
+    Default: ""
+    Description: Optional Secrets Manager JSON secret ARN containing reviewer_token, steward_token, source_curator_token and demo_partner_token.
+  MediaBucketName:
+    Type: String
+  ReportsTableName:
+    Type: String
+  UploadSessionsTableName:
+    Type: String
+  SourceNotesTableName:
+    Type: String
+  MissionsTableName:
+    Type: String
+  MissionMembersTableName:
+    Type: String
+  MissionRecordsTableName:
+    Type: String
+  ParticipantProfilesTableName:
+    Type: String
+  RewardLedgerTableName:
+    Type: String
+  RewardMonthlyCapsTableName:
+    Type: String
+  DemoVoucherRecordsTableName:
+    Type: String
+  ReviewerId:
+    Type: String
+    Default: vaaya-reviewer
+  StewardId:
+    Type: String
+    Default: vaaya-steward
+  SourceCuratorId:
+    Type: String
+    Default: vaaya-source-curator
+  EnableRekognitionModeration:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+  EnableBedrockTripExplanations:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+  BedrockModelId:
+    Type: String
+    Default: ""
+
+Conditions:
+  RekognitionModerationEnabled:
+    !And
+      - !Equals [!Ref EnableRekognitionModeration, "true"]
+      - !Not [!Equals [!Ref RekognitionAccessPolicyArn, ""]]
+  BedrockTripExplanationsEnabled:
+    !And
+      - !Equals [!Ref EnableBedrockTripExplanations, "true"]
+      - !Not [!Equals [!Ref BedrockModelId, ""]]
+      - !Not [!Equals [!Ref BedrockAccessPolicyArn, ""]]
+  OperatorSecretsConfigured: !Not [!Equals [!Ref OperatorSecretsArn, ""]]
+
+Resources:
+  VaayaHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: ["*"]
+        AllowCredentials: false
+        MaxAge: 3600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+
+  ApiExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref ApiAccessPolicyArn
+        - !If [RekognitionModerationEnabled, !Ref RekognitionAccessPolicyArn, !Ref "AWS::NoValue"]
+        - !If [BedrockTripExplanationsEnabled, !Ref BedrockAccessPolicyArn, !Ref "AWS::NoValue"]
+
+  VaayaApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../dist/vaaya-api.zip
+      Handler: handler.handler
+      Runtime: python3.12
+      Architectures: [x86_64]
+      MemorySize: 1024
+      Timeout: 28
+      ReservedConcurrentExecutions: 10
+      Role: !GetAtt ApiExecutionRole.Arn
+      Events:
+        Root:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref VaayaHttpApi
+            Path: /
+            Method: ANY
+            PayloadFormatVersion: "2.0"
+        Proxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref VaayaHttpApi
+            Path: /{proxy+}
+            Method: ANY
+            PayloadFormatVersion: "2.0"
+      Environment:
+        Variables:
+          VAAYA_ALLOWED_ORIGINS: !Join [",", !Ref AllowedOrigins]
+          VAAYA_MEDIA_BUCKET: !Ref MediaBucketName
+          VAAYA_REPORTS_TABLE: !Ref ReportsTableName
+          VAAYA_UPLOADS_TABLE: !Ref UploadSessionsTableName
+          VAAYA_SOURCE_NOTES_TABLE: !Ref SourceNotesTableName
+          VAAYA_MISSIONS_TABLE: !Ref MissionsTableName
+          VAAYA_MISSION_MEMBERS_TABLE: !Ref MissionMembersTableName
+          VAAYA_MISSION_RECORDS_TABLE: !Ref MissionRecordsTableName
+          VAAYA_PARTICIPANTS_TABLE: !Ref ParticipantProfilesTableName
+          VAAYA_REWARD_LEDGER_TABLE: !Ref RewardLedgerTableName
+          VAAYA_REWARD_MONTHLY_CAPS_TABLE: !Ref RewardMonthlyCapsTableName
+          VAAYA_DEMO_VOUCHER_RECORDS_TABLE: !Ref DemoVoucherRecordsTableName
+          VAAYA_REVIEWER_ID: !Ref ReviewerId
+          VAAYA_STEWARD_ID: !Ref StewardId
+          VAAYA_SOURCE_CURATOR_ID: !Ref SourceCuratorId
+          VAAYA_REVIEWER_TOKEN: !If [OperatorSecretsConfigured, !Sub "{{resolve:secretsmanager:${OperatorSecretsArn}:SecretString:reviewer_token}}", ""]
+          VAAYA_STEWARD_TOKEN: !If [OperatorSecretsConfigured, !Sub "{{resolve:secretsmanager:${OperatorSecretsArn}:SecretString:steward_token}}", ""]
+          VAAYA_SOURCE_CURATOR_TOKEN: !If [OperatorSecretsConfigured, !Sub "{{resolve:secretsmanager:${OperatorSecretsArn}:SecretString:source_curator_token}}", ""]
+          VAAYA_DEMO_PARTNER_TOKEN: !If [OperatorSecretsConfigured, !Sub "{{resolve:secretsmanager:${OperatorSecretsArn}:SecretString:demo_partner_token}}", ""]
+          VAAYA_ENABLE_REKOGNITION_MODERATION: !If [RekognitionModerationEnabled, "true", "false"]
+          VAAYA_ENABLE_BEDROCK_TRIP_EXPLANATIONS: !If [BedrockTripExplanationsEnabled, "true", "false"]
+          VAAYA_BEDROCK_MODEL_ID: !Ref BedrockModelId
+          VAAYA_REWARD_POINTS_PER_MISSION: "10"
+          VAAYA_REWARD_MONTHLY_CAP: "50"
+          VAAYA_REWARD_XP_PER_MISSION: "25"
+          VAAYA_REWARD_XP_MONTHLY_CAP: "250"
+
+Outputs:
+  ApiBaseUrl:
+    Description: Base URL for VITE_API_BASE_URL.
+    Value: !Sub "https://${VaayaHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  ApiFunctionArn:
+    Value: !GetAtt VaayaApiFunction.Arn

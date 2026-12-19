@@ -1,10 +1,10 @@
 import json
 from functools import lru_cache
-from pathlib import Path
 
 from app.schemas.place import Place, Source
+from app.services.project_paths import project_root
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = project_root()
 DATA_DIRECTORY = PROJECT_ROOT / "data"
 
 

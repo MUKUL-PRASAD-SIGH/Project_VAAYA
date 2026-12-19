@@ -192,6 +192,8 @@ uvicorn app.main:app --reload
 
 The API health endpoint is `/health`; interactive API documentation is available at `/docs`. Destination APIs include `/api/v1/destinations` and `/api/v1/destinations/{destination_id}/{zones,places,sources,weather}`. Community upload, feed and review setup is described in [docs/community-reports.md](docs/community-reports.md).
 
+AWS packaging, Lambda/API Gateway deployment, operator secrets and Amplify Hosting setup are described in [docs/deployment.md](docs/deployment.md).
+
 ### Web app
 
 ```powershell

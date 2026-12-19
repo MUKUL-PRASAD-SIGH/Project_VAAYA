@@ -1,10 +1,10 @@
 import json
 from functools import lru_cache
-from pathlib import Path
 
 from app.schemas.mission import MissionTemplate
+from app.services.project_paths import project_root
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = project_root()
 TEMPLATES_FILE = PROJECT_ROOT / "data" / "mission_templates.json"
 
 

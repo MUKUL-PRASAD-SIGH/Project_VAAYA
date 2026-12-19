@@ -469,13 +469,6 @@ Resources:
             Resource:
               - !GetAtt DemoVoucherRecordsTable.Arn
               - !Sub "${DemoVoucherRecordsTable.Arn}/index/*"
-          - Sid: OptionalReviewerModerationAssistance
-            Effect: Allow
-            Action:
-              - rekognition:DetectModerationLabels
-              - rekognition:StartContentModeration
-              - rekognition:GetContentModeration
-            Resource: "*"
           - Sid: StewardReviewedSourceObservations
             Effect: Allow
             Action:
@@ -486,6 +479,20 @@ Resources:
             Resource:
               - !GetAtt SourceNotesTable.Arn
               - !Sub "${SourceNotesTable.Arn}/index/*"
+
+  RekognitionModerationAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Optional reviewer-only content-label assistance for VAAYA media.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - rekognition:DetectModerationLabels
+              - rekognition:StartContentModeration
+              - rekognition:GetContentModeration
+            Resource: "*"
 
   BedrockTripExplanationAccessPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -525,6 +532,8 @@ Outputs:
     Value: !Ref DemoVoucherRecordsTable
   ApiAccessPolicyArn:
     Value: !Ref CommunityReportsAccessPolicy
+  RekognitionModerationAccessPolicyArn:
+    Value: !Ref RekognitionModerationAccessPolicy
   BedrockTripExplanationAccessPolicyArn:
     Condition: BedrockModelConfigured
     Value: !Ref BedrockTripExplanationAccessPolicy
