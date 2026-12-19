@@ -39,7 +39,7 @@
     "destination_id": "goa",
     "name": "Panaji–Miramar–Caranzalem",
     "summary": "City and waterfront visitor context around Panaji and nearby public areas.",
-    "scope_note": "Starter cluster only; current event and transport data are not connected."
+    "scope_note": "Starter cluster only; event data is not connected. The published Kadamba static schedule is expired, so no route predictions are shown."
   },
   {
     "id": "goa-colva-benaulim",

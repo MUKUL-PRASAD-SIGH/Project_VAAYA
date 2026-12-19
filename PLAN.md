@@ -97,6 +97,8 @@ Everyone agrees on destination IDs, zone IDs, report schema, mission states and 
 - Add official source links for each destination; don't treat pages as APIs.
 - Optionally import Goa GTFS and label the feed's publication date/static nature.
 
+**Goa GTFS data check (2026-12-19):** Kadamba's [official feed page](https://ktclgoa.com/gtfs/) reports its file was last updated 2025-01-20. The [feed registry](https://mobilitydatabase.org/feeds/gtfs/mdb-3630) lists service through 2025-08-01. The checked-in implementation displays this expired status, links the operator page and withholds old route predictions. Import only after the operator publishes a refreshed service period and the archive passes `scripts/validate_ktcl_gtfs.py`.
+
 **Gate:** all four destination pages show populated place/experience cards and source-backed weather/context; source status is visible.
 
 ### Phase 3 — Community reports and media (Hour 8–14)

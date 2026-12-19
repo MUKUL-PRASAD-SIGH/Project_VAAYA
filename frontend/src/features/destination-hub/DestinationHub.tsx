@@ -4,6 +4,7 @@ import { WeatherPanel } from "../weather/WeatherPanel";
 import { CommunityReports } from "../reports/CommunityReports";
 import { MissionBoard } from "../missions/MissionBoard";
 import { ImpactDashboard } from "../rewards/ImpactDashboard";
+import { TransitFeedPanel } from "./TransitFeedPanel";
 import {
   getDestinationPlaces,
   getDestinationSources,
@@ -101,6 +102,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
       </div>
 
       <WeatherPanel destinationId={destination.id} />
+      {destination.id === "goa" && <TransitFeedPanel destinationId={destination.id} />}
 
       <section aria-labelledby="zones-title" className="hub-section section" id="zones">
         <div className="hub-section__heading">

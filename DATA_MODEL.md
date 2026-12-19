@@ -123,6 +123,7 @@ Points and XP are credited only after independent completion approval. The deter
 - `GET /api/v1/destinations/{destination_id}/places`
 - `GET /api/v1/destinations/{destination_id}/sources`
 - `GET /api/v1/destinations/{destination_id}/weather`
+- `GET /api/v1/destinations/{destination_id}/transit-feed` for a catalogued static-feed status
 - `POST /api/v1/media/upload-url`
 - `POST /api/v1/reports`
 - `GET /api/v1/reports?destination_id=`
@@ -151,5 +152,9 @@ Points and XP are credited only after independent completion approval. The deter
 ## 8. Saved itinerary and Trip Impact
 
 The browser stores one versioned trip record in `localStorage` with a title, destination ID, optional travel date, ordered place IDs and source-reference snapshots for each stop. A simulated impact event records the affected stop, linked source reference, curated same-destination alternative, event time and an explicit `DEMO / SIMULATED` label. It does not change source facts or claim to detect a real-world event. The trip is not account-synchronized.
+
+## 9. Public transit feed status
+
+`TransitFeedStatus` records the publisher, official GTFS source, licensed attribution, publisher update date, service date range, check date and static/realtime status. An expired feed is marked as such and route predictions are withheld. The current Kadamba archive is not committed; `scripts/validate_ktcl_gtfs.py` rejects expired archives before a future import.
 
 Avoid hard-coding `/api/goa` or destination-specific keys into shared application logic. Goa-specific connectors and zone data belong in configuration, not in the common API architecture.

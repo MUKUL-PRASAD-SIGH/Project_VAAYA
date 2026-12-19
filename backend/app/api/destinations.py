@@ -8,6 +8,7 @@ from app.schemas.place import Place, Source
 from app.schemas.reward import DestinationImpact
 from app.schemas.weather import DestinationWeather
 from app.schemas.zone import Zone
+from app.schemas.transit import TransitFeedStatus
 from app.services.destination_catalog import get_destination, list_destinations
 from app.services.place_catalog import list_places, list_sources
 from app.services.weather_connector import get_destination_weather
@@ -15,6 +16,7 @@ from app.services.reward_repository import RewardConfigurationError, RewardStora
 from app.services.demo_voucher_repository import DemoVoucherStorageNotConfiguredError
 from app.services.mission_repository import MissionStorageNotConfiguredError
 from app.services.zone_catalog import list_zones
+from app.services.transit_catalog import get_destination_transit_feed
 
 router = APIRouter(tags=["destinations"])
 
@@ -72,3 +74,13 @@ async def destination_impact(destination_id: str) -> DestinationImpact:
         raise HTTPException(status_code=503, detail=str(error)) from error
     except (BotoCoreError, ClientError) as error:
         raise HTTPException(status_code=503, detail="Destination impact records are temporarily unavailable.") from error
+
+
+@router.get("/destinations/{destination_id}/transit-feed", response_model=TransitFeedStatus)
+async def destination_transit_feed(destination_id: str) -> TransitFeedStatus:
+    if get_destination(destination_id) is None:
+        raise HTTPException(status_code=404, detail="Destination not found.")
+    feed = get_destination_transit_feed(destination_id)
+    if feed is None:
+        raise HTTPException(status_code=404, detail="No published transport schedule is catalogued for this destination.")
+    return feed

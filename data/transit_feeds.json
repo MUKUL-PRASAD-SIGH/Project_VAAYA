@@ -1,0 +1,21 @@
+[
+  {
+    "feed_id": "ktcl-goa-static",
+    "destination_id": "goa",
+    "operator": "Kadamba Transport Corporation Limited",
+    "source_url": "https://ktclgoa.com/gtfs/",
+    "route_search_url": "https://ktclgoa.com/",
+    "validation_url": "https://mobilitydatabase.org/feeds/gtfs/mdb-3630",
+    "publisher_updated_at": "2025-01-20",
+    "service_start_date": "2023-09-01",
+    "service_end_date": "2025-08-01",
+    "checked_at": "2026-12-19",
+    "data_status": "expired",
+    "schedule_type": "static",
+    "license": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "attribution": "Kadamba Transport Corporation Limited; GTFS Schedule feed.",
+    "loaded_route_count": 0,
+    "realtime_available": false,
+    "limitations": "The published feed's service dates have ended. VAAYA does not show its old trips as current routes or departure predictions. The official route-search page is available for current operator information; this feed does not contain live vehicle locations or service alerts."
+  }
+]
