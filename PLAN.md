@@ -82,6 +82,66 @@ No AWS resources were accessed or deployed. Human OSM/permission/consent review,
 completed-media retention/public abuse policy, Git handoff and live acceptance
 remain gates. Do not interpret this local checkpoint as a deployed completion.
 
+## Final demo execution plan — AWS owner + demo operator
+
+The goal is a polished, honest and repeatable final video. The AWS owner has
+the account; the demo operator owns rehearsal, evidence and recording.
+
+### 1. Deploy the protected demo environment
+
+Pull the latest `main` SHA, choose the approved region (`ap-south-1` unless
+another is recorded), deploy `infra/aws/community-reports.yaml`, build/check
+`dist/vaaya-api.zip`, and deploy `infra/aws/api.yaml`. Start with
+`WriteAccessMode=disabled`, exact Amplify CORS, correct table outputs and the
+operator secret ARN. Keep Bedrock, Rekognition, optional logs and public writes
+disabled unless separately approved. Connect the private repository to Amplify
+using `main`, root `amplify.yml`, `AMPLIFY_MONOREPO_APP_ROOT=frontend` and
+`VITE_API_BASE_URL=<deployed API URL>`. Keep Amplify password-protected during
+setup.
+
+### 2. Pass hosted smoke checks before rehearsal
+
+Confirm `/health`, `/openapi.json`, all four destination hubs, weather/source
+cards, direct refreshes, exact-origin CORS and CloudWatch health. Stop on any
+Lambda import, missing environment, IAM, DynamoDB, S3 or browser CORS error.
+
+### 3. Prepare honest demo data
+
+Use isolated staging. Prepare one original consented Goa photo/video, an
+authorized steward, a separate reviewer, an authorized collector when required,
+one permitted Goa mission, one pseudonymous participant and a valid schedule.
+Never invent permissions, people, weights, receipts or impact. Keep `Pending
+review`, `Verified`, `DEMO / SIMULATED`, `DEMO — NO CASH VALUE`, expired/static
+transit and AI-disabled labels visible where applicable.
+
+### 4. Rehearse the complete Goa journey
+
+From a clean browser, show the landing page and four destinations; open Goa;
+show zones, sources, weather, OSM context and honest transit status; submit the
+consented report; approve it from a separate reviewer; create and independently
+approve a mission; join as participant; capture check-in/evidence; record
+authorized handover; approve evidence; show wallet, impact dashboard and
+demo-only voucher; then show saved trip and the labelled simulated source-change
+alternative. Repeat this run once without errors before filming.
+
+### 5. Record the three-minute video
+
+1. **0:00–0:20:** landing page and four-destination promise.
+2. **0:20–0:45:** Gulmarg, Goa, Rann of Kutch and Kaziranga.
+3. **0:45–1:15:** Goa sources, weather, OSM scope and expired/static transit.
+4. **1:15–2:25:** report → review → mission → check-in → evidence → handover → independent approval → rewards/dashboard.
+5. **2:25–2:50:** saved trip and clearly labelled simulated Trip Impact change.
+6. **2:50–3:00:** return to all four destinations and distinguish live, verified and simulated information.
+
+### 6. Final release gate
+
+Do not publish until AWS is stable, all four destinations load, the Goa flow is
+repeatable, API/UI/S3/DynamoDB records reconcile, consent is documented,
+steward and reviewer identities are separate, no fabricated evidence is shown,
+public writes remain disabled or isolated, and a fallback recording exists.
+The remaining external gates are AWS deployment, hosted validation, consented
+Goa data, one complete staging run and the recording.
+
 ## 1. Strategic decision
 
 **Build VAAYA for all four destination clusters: Gulmarg, Goa, Rann of Kutch and Kaziranga.** Do not rename the product to a destination. Goa is the primary end-to-end video demonstration location because the community/coastal mission story is visually clear and has a useful mix of public sources. All four destination pages, data packs and shared community features must be present in the deployed MVP.
