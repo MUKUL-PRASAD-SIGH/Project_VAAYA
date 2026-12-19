@@ -14,7 +14,8 @@ class MissionCheckinRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     member_id: str
-    participant_token: str = Field(min_length=24, max_length=128)
+    participant_id: str = Field(min_length=30, max_length=40)
+    participant_profile_token: str = Field(min_length=24, max_length=128)
     checkpoint: Literal["arrival", "departure"]
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
@@ -37,7 +38,8 @@ class MissionEvidenceUploadRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     member_id: str
-    participant_token: str = Field(min_length=24, max_length=128)
+    participant_id: str = Field(min_length=30, max_length=40)
+    participant_profile_token: str = Field(min_length=24, max_length=128)
     stage: EvidenceStage
     content_type: EvidenceMediaType
     size_bytes: int = Field(gt=0, le=25 * 1024 * 1024)
@@ -80,7 +82,8 @@ class CreateMissionEvidenceRequest(BaseModel):
 
     upload_id: str
     member_id: str
-    participant_token: str = Field(min_length=24, max_length=128)
+    participant_id: str = Field(min_length=30, max_length=40)
+    participant_profile_token: str = Field(min_length=24, max_length=128)
     headline: str = Field(min_length=6, max_length=120)
     notes: str = Field(default="", max_length=1200)
 

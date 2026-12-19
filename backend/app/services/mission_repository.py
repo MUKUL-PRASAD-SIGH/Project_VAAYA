@@ -1,10 +1,8 @@
 import os
 from datetime import datetime, timezone
 from decimal import Decimal
-from hashlib import sha256
-from secrets import token_urlsafe
 from typing import Any
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import boto3
 from boto3.dynamodb.conditions import Attr, Key
@@ -13,6 +11,7 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from app.schemas.mission import MissionCreateRequest, MissionTemplate
+from app.services.participant_profiles import get_participant_profile
 
 
 class MissionStorageNotConfiguredError(RuntimeError):
@@ -232,25 +231,40 @@ def start_mission(mission_id: str, organizer_id: str) -> dict[str, Any]:
     return _update_status(mission_id, "recruiting", "active", {})
 
 
-def join_mission(mission_id: str, display_name: str | None) -> dict[str, str]:
+def join_mission(
+    mission_id: str,
+    display_name: str | None,
+    participant_id: str,
+    participant_profile_token: str,
+) -> dict[str, Any]:
     missions, members, missions_name, members_name = _tables()
+    profile = get_participant_profile(participant_id, participant_profile_token)
     mission = get_mission(mission_id)
     if mission is None:
         raise KeyError(mission_id)
+    member_id = str(uuid5(NAMESPACE_URL, f"vaaya:mission:{mission_id}:participant:{profile['participant_id']}"))
+    existing = get_member(member_id)
+    if existing is not None:
+        if existing.get("participant_id") != profile["participant_id"] or existing.get("mission_id") != mission_id:
+            raise MissionConflictError("This participant profile already has a different mission membership.")
+        return {
+            "member_id": member_id,
+            "display_name": existing["display_name"],
+            "joined_at": existing["joined_at"],
+            "already_joined": True,
+        }
     if mission["status"] != "recruiting":
         raise MissionConflictError("This mission is not accepting participants.")
     ends_at = datetime.fromisoformat(mission["ends_at"])
     if ends_at.tzinfo is None or ends_at < datetime.now(timezone.utc):
         raise MissionConflictError("This mission's approved participation window has ended.")
 
-    member_id = str(uuid4())
-    participant_token = token_urlsafe(32)
     joined_at = datetime.now(timezone.utc).isoformat()
     member = {
         "member_id": member_id,
         "mission_id": mission_id,
+        "participant_id": profile["participant_id"],
         "display_name": display_name.strip() if display_name else f"Participant {member_id[:6]}",
-        "participant_token_hash": sha256(participant_token.encode("utf-8")).hexdigest(),
         "joined_at": joined_at,
     }
     serializer = TypeSerializer()
@@ -278,13 +292,21 @@ def join_mission(mission_id: str, display_name: str | None) -> dict[str, str]:
         )
     except ClientError as error:
         if error.response.get("Error", {}).get("Code") == "TransactionCanceledException":
+            existing = get_member(member_id)
+            if existing is not None and existing.get("participant_id") == profile["participant_id"]:
+                return {
+                    "member_id": member_id,
+                    "display_name": existing["display_name"],
+                    "joined_at": existing["joined_at"],
+                    "already_joined": True,
+                }
             raise MissionConflictError("This mission has closed to new participants.") from error
         raise
     return {
         "member_id": member_id,
         "display_name": member["display_name"],
         "joined_at": joined_at,
-        "participant_token": participant_token,
+        "already_joined": False,
     }
 
 

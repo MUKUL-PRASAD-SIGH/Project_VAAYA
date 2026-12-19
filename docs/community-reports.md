@@ -4,7 +4,7 @@ The report flow is destination and zone scoped. A report is not public until rev
 
 ## AWS setup
 
-The resource template at [infra/aws/community-reports.yaml](../infra/aws/community-reports.yaml) creates a private S3 bucket, a reports table with feed and moderation indexes, an expiring upload-session table, mission, participant-roster and mission-record tables, and a managed API access policy. It blocks public bucket access, enables S3 encryption and DynamoDB point-in-time recovery, and expires unfinished upload objects after one day.
+The resource template at [infra/aws/community-reports.yaml](../infra/aws/community-reports.yaml) creates a private S3 bucket, a reports table with feed and moderation indexes, an expiring upload-session table, mission, participant-roster, pseudonymous participant-profile and mission-record tables, and a managed API access policy. It blocks public bucket access, enables S3 encryption and DynamoDB point-in-time recovery, and expires unfinished upload objects after one day.
 
 Deploy it from an AWS account where the backend will run:
 
@@ -16,11 +16,11 @@ aws cloudformation deploy `
   --parameter-overrides AllowedFrontendOrigin=http://localhost:5173
 ```
 
-Attach the stack's `ApiAccessPolicyArn` to the backend execution role. Set the output bucket/table names as `VAAYA_MEDIA_BUCKET`, `VAAYA_REPORTS_TABLE` and `VAAYA_UPLOADS_TABLE`; set `AWS_REGION` and provide credentials through the AWS role or standard credential chain. Set `VAAYA_MISSIONS_TABLE` and `VAAYA_MISSION_MEMBERS_TABLE` for the mission workflow. Set `VAAYA_REVIEWER_TOKEN`, `VAAYA_REVIEWER_ID`, `VAAYA_STEWARD_TOKEN` and `VAAYA_STEWARD_ID` through the backend secret manager or deployment secret store; steward and reviewer identities must differ. Never commit tokens. The S3 CORS origin must exactly match the frontend origin.
+Attach the stack's `ApiAccessPolicyArn` to the backend execution role. Set the output bucket/table names as `VAAYA_MEDIA_BUCKET`, `VAAYA_REPORTS_TABLE` and `VAAYA_UPLOADS_TABLE`; set `AWS_REGION` and provide credentials through the AWS role or standard credential chain. Set `VAAYA_MISSIONS_TABLE`, `VAAYA_MISSION_MEMBERS_TABLE`, and `VAAYA_PARTICIPANTS_TABLE` for the mission workflow and anonymous participant profiles. Set `VAAYA_REVIEWER_TOKEN`, `VAAYA_REVIEWER_ID`, `VAAYA_STEWARD_TOKEN` and `VAAYA_STEWARD_ID` through the backend secret manager or deployment secret store; steward and reviewer identities must differ. Never commit tokens. The S3 CORS origin must exactly match the frontend origin.
 
 Until all three resource names are configured, upload and feed endpoints return an unavailable response. The project does not create reports or sample media automatically.
 
-Mission table names (`MissionsTableName`, `MissionMembersTableName`, `MissionRecordsTableName`) and steward/reviewer credentials configure the mission workflow described in [mission-operations.md](mission-operations.md). The CloudFormation stack provisions the mission tables even if the mission API is not configured yet.
+Mission table names (`MissionsTableName`, `MissionMembersTableName`, `MissionRecordsTableName`, `ParticipantProfilesTableName`) and steward/reviewer credentials configure the mission workflow described in [mission-operations.md](mission-operations.md). The CloudFormation stack provisions the mission tables even if the mission API is not configured yet.
 
 ## Upload and review
 

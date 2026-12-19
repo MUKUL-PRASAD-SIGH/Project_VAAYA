@@ -30,8 +30,10 @@ API endpoints:
 - `POST /api/v1/missions/{mission_id}/submit` with `X-VAAYA-Steward-Token`
 - `POST /api/v1/missions/{mission_id}/start` with `X-VAAYA-Steward-Token`
 - `GET /api/v1/missions/{mission_id}/roster` with `X-VAAYA-Steward-Token`
-- `POST /api/v1/missions/{mission_id}/join` after participant acknowledgement
-- `POST /api/v1/missions/{mission_id}/checkins` with a participant bearer token
+- `POST /api/v1/participants/profile` creates an anonymous profile and returns its credential once; the browser keeps it locally
+- `GET /api/v1/participants/profile` validates the profile with `X-VAAYA-Participant-ID` and `X-VAAYA-Participant-Profile-Token`
+- `POST /api/v1/missions/{mission_id}/join` after participant acknowledgement, using the stable pseudonymous profile
+- `POST /api/v1/missions/{mission_id}/checkins` with the profile ID and credential
 - `POST /api/v1/missions/{mission_id}/evidence/upload-url` and `POST /api/v1/missions/{mission_id}/evidence` for private, checksum-verified media
 - `GET /api/v1/missions/{mission_id}/participant-records` with participant headers
 - `POST /api/v1/missions/{mission_id}/batches` and `POST /api/v1/missions/{mission_id}/handover` with `X-VAAYA-Steward-Token`
@@ -54,11 +56,11 @@ Check-in coordinates are sent to the API only to calculate distance from the ste
 
 Cleanup and other handover templates require multiple baseline and after views, at least one during view, and arrival/departure check-ins for every registered participant before completion review. A steward can register up to 20 unique non-hazardous batch labels after baseline evidence, then record one handover to the partner approved on the mission. The manifest must include every batch. Receipt reference and measured total weight are optional when unavailable; weight is an audit detail and never a per-kilogram reward input.
 
-The independent evidence queue is at `/review/missions/evidence`. A reviewer can approve a mission as `approved_complete` or request changes with a reason. Stewards and reviewers can view private evidence through short-lived signed media URLs. Completion approval does not yet issue rewards or update destination impact totals; those are the next feature.
+The independent evidence queue is at `/review/missions/evidence`. A reviewer can approve a mission as `approved_complete` or request changes with a reason. Stewards and reviewers can view private evidence through short-lived signed media URLs. A stable anonymous profile links the same participant across missions; the browser-held credential is the only way to recover that profile, and there is no account recovery.
 
 ## Operational limits
 
-- Joining creates a pseudonymous roster entry. Individual accounts, join rate limits and duplicate prevention across devices are not implemented.
+- Joining creates one pseudonymous roster entry per profile and mission. Profile creation is not identity verification; multiple profiles and cross-device duplication remain possible without sign-in and abuse throttling.
 - AWS DynamoDB tables must be configured before the API can save or display missions. The UI reports unavailability instead of showing seeded or fabricated activity.
 - Review approval applies to the submitted scope and schedule; the steward still checks local conditions on the day.
 - Templates are generic starting points, not permission grants or destination-specific operational guidance.

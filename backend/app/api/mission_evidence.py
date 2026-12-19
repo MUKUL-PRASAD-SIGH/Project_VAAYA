@@ -49,6 +49,10 @@ from app.services.mission_evidence_repository import (
     validate_participant,
 )
 from app.services.mission_repository import get_mission
+from app.services.participant_profiles import (
+    ParticipantProfilePermissionError,
+    ParticipantProfileStorageNotConfiguredError,
+)
 from app.services.report_repository import create_upload_session, get_upload_session
 
 router = APIRouter(tags=["mission evidence and handover"])
@@ -126,6 +130,10 @@ def _private_records(mission_id: str) -> dict[str, Any]:
 def _raise_evidence_error(error: Exception) -> NoReturn:
     if isinstance(error, MissionStorageNotConfiguredError):
         raise HTTPException(status_code=503, detail=str(error)) from error
+    if isinstance(error, ParticipantProfileStorageNotConfiguredError):
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    if isinstance(error, ParticipantProfilePermissionError):
+        raise HTTPException(status_code=403, detail=str(error)) from error
     if isinstance(error, StorageNotConfiguredError):
         raise HTTPException(status_code=503, detail=str(error)) from error
     if isinstance(error, MissionPermissionError):
@@ -152,6 +160,7 @@ def _create_evidence_upload(mission_id: str, payload: MissionEvidenceUploadReque
         "upload_type": "mission_evidence",
         "mission_id": mission_id,
         "member_id": payload.member_id,
+        "participant_id": payload.participant_id,
         "stage": payload.stage,
         "content_type": payload.content_type,
         "size_bytes": payload.size_bytes,
@@ -182,10 +191,13 @@ def _complete_evidence(payload: CreateMissionEvidenceRequest) -> MissionEvidence
         raise MissionConflictError("This evidence upload expired or has already been used.")
     if upload["member_id"] != payload.member_id:
         raise MissionPermissionError("This upload belongs to another participant.")
-    validate_participant(upload["mission_id"], payload.member_id, payload.participant_token)
+    if upload.get("participant_id") != payload.participant_id:
+        raise MissionPermissionError("This upload belongs to another participant profile.")
+    validate_participant(upload["mission_id"], payload.member_id, payload.participant_id, payload.participant_profile_token)
     evidence_payload = MissionEvidenceUploadRequest(
         member_id=payload.member_id,
-        participant_token=payload.participant_token,
+        participant_id=payload.participant_id,
+        participant_profile_token=payload.participant_profile_token,
         stage=upload["stage"],
         content_type=upload["content_type"],
         size_bytes=int(upload["size_bytes"]),
@@ -315,12 +327,13 @@ async def steward_mission_records(
 async def participant_mission_records(
     mission_id: str,
     member_id: str | None = Header(default=None, alias="X-VAAYA-Member-ID"),
-    participant_token: str | None = Header(default=None, alias="X-VAAYA-Member-Token"),
+    participant_id: str | None = Header(default=None, alias="X-VAAYA-Participant-ID"),
+    participant_profile_token: str | None = Header(default=None, alias="X-VAAYA-Participant-Profile-Token"),
 ) -> dict[str, Any]:
-    if not member_id or not participant_token:
+    if not member_id or not participant_id or not participant_profile_token:
         raise HTTPException(status_code=403, detail="Participant access was not accepted.")
     try:
-        await asyncio.to_thread(validate_participant, mission_id, member_id, participant_token)
+        await asyncio.to_thread(validate_participant, mission_id, member_id, participant_id, participant_profile_token)
         records = await asyncio.to_thread(list_mission_records, mission_id)
         return {
             "checkins": [_checkin_view(record) for record in records if record.get("record_type") == "checkin" and record.get("member_id") == member_id],

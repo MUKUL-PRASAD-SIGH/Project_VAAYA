@@ -12,6 +12,8 @@
 - Require explicit permission before a community mission is listed as approved.
 - Keep mission evidence private to its participant, steward and independent reviewer until a separate public-media consent workflow exists.
 - Use participant coordinates only for a one-time geofence check; retain the server time, rounded distance and reported accuracy rather than raw GPS.
+- Participant wallets use a random pseudonymous ID and a high-entropy browser-held credential. The server stores only a hash of the credential and the profile creation time; no name, email, phone number or device identifier is required. The browser stores this credential locally, so clearing browser data loses access to that anonymous profile and there is no account recovery.
+- Pseudonymous profiles are not identity verification. A person can create multiple profiles or use different devices, so capped demo points do not prevent duplicate-account abuse and must not be exchanged for cash or promised benefits.
 - Do not claim an environmental outcome until its evidence has been reviewed.
 
 This document records product safeguards; it is not legal advice or a substitute for destination-specific permissions.

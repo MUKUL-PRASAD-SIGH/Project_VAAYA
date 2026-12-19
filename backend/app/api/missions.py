@@ -36,6 +36,10 @@ from app.services.mission_repository import (
 )
 from app.services.report_repository import reviewer_identity, reviewer_token
 from app.services.zone_catalog import list_zones
+from app.services.participant_profiles import (
+    ParticipantProfilePermissionError,
+    ParticipantProfileStorageNotConfiguredError,
+)
 
 router = APIRouter(tags=["community missions"])
 
@@ -113,6 +117,10 @@ def _raise_mission_error(error: Exception) -> NoReturn:
         raise HTTPException(status_code=503, detail=str(error)) from error
     if isinstance(error, MissionPermissionError):
         raise HTTPException(status_code=403, detail=str(error)) from error
+    if isinstance(error, ParticipantProfilePermissionError):
+        raise HTTPException(status_code=403, detail=str(error)) from error
+    if isinstance(error, ParticipantProfileStorageNotConfiguredError):
+        raise HTTPException(status_code=503, detail=str(error)) from error
     if isinstance(error, MissionConflictError):
         raise HTTPException(status_code=409, detail=str(error)) from error
     if isinstance(error, KeyError):
@@ -241,7 +249,13 @@ async def activate_mission(
 @router.post("/missions/{mission_id}/join", response_model=MissionMemberJoinResponse, status_code=201)
 async def join_destination_mission(mission_id: str, payload: MissionMemberJoinRequest) -> MissionMemberJoinResponse:
     try:
-        record = await asyncio.to_thread(join_mission, mission_id, payload.display_name)
+        record = await asyncio.to_thread(
+            join_mission,
+            mission_id,
+            payload.display_name,
+            payload.participant_id,
+            payload.participant_profile_token,
+        )
         return MissionMemberJoinResponse(**record)
     except Exception as error:
         _raise_mission_error(error)

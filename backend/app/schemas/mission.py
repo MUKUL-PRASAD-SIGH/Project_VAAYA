@@ -147,6 +147,8 @@ class MissionReviewView(MissionView):
 class MissionMemberJoinRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    participant_id: str = Field(min_length=30, max_length=40)
+    participant_profile_token: str = Field(min_length=24, max_length=128)
     display_name: str | None = Field(default=None, min_length=2, max_length=50)
     safety_acknowledged: bool
 
@@ -170,4 +172,15 @@ class MissionMemberView(BaseModel):
 
 
 class MissionMemberJoinResponse(MissionMemberView):
-    participant_token: str
+    already_joined: bool = False
+
+
+class ParticipantProfileView(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    participant_id: str
+    created_at: datetime
+
+
+class ParticipantProfileCreateResponse(ParticipantProfileView):
+    participant_profile_token: str

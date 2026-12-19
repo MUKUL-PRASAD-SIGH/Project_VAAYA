@@ -200,6 +200,21 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  ParticipantProfilesTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: participant_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: participant_id
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
   MissionRecordsTable:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -281,6 +296,12 @@ Resources:
               - !Sub "${MissionMembersTable.Arn}/index/*"
               - !GetAtt MissionRecordsTable.Arn
               - !Sub "${MissionRecordsTable.Arn}/index/*"
+          - Sid: PseudonymousParticipantProfiles
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+            Resource: !GetAtt ParticipantProfilesTable.Arn
 
 Outputs:
   MediaBucketName:
@@ -295,5 +316,7 @@ Outputs:
     Value: !Ref MissionMembersTable
   MissionRecordsTableName:
     Value: !Ref MissionRecordsTable
+  ParticipantProfilesTableName:
+    Value: !Ref ParticipantProfilesTable
   ApiAccessPolicyArn:
     Value: !Ref CommunityReportsAccessPolicy

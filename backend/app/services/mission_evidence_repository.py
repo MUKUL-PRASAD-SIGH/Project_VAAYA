@@ -1,4 +1,3 @@
-import hmac
 import math
 import os
 from base64 import b64decode
@@ -24,6 +23,7 @@ from app.services.mission_repository import (
     list_mission_roster,
     transition_mission,
 )
+from app.services.participant_profiles import get_participant_profile
 
 
 def _record_table() -> tuple[Any, str]:
@@ -48,15 +48,16 @@ def _require_steward(mission_id: str, organizer_id: str) -> dict[str, Any]:
     return mission
 
 
-def _require_member(mission_id: str, member_id: str, participant_token: str) -> dict[str, Any]:
+def _require_member(
+    mission_id: str,
+    member_id: str,
+    participant_id: str,
+    participant_profile_token: str,
+) -> dict[str, Any]:
     member = get_member(member_id)
-    token_hash = sha256(participant_token.encode("utf-8")).hexdigest()
-    if (
-        member is None
-        or member.get("mission_id") != mission_id
-        or not hmac.compare_digest(member.get("participant_token_hash", ""), token_hash)
-    ):
+    if member is None or member.get("mission_id") != mission_id or member.get("participant_id") != participant_id:
         raise MissionPermissionError("Participant access was not accepted for this mission.")
+    get_participant_profile(participant_id, participant_profile_token)
     return member
 
 
@@ -107,7 +108,7 @@ def _has_checkin(mission_id: str, member_id: str, checkpoint: str) -> bool:
 
 def record_checkin(mission_id: str, payload: MissionCheckinRequest) -> dict[str, Any]:
     mission = _require_mission(mission_id)
-    _require_member(mission_id, payload.member_id, payload.participant_token)
+    _require_member(mission_id, payload.member_id, payload.participant_id, payload.participant_profile_token)
     if mission["status"] not in {"active", "handover_pending"}:
         raise MissionConflictError("Check-in is available only for an active mission.")
     starts_at, ends_at = _mission_window(mission)
@@ -156,7 +157,7 @@ def record_checkin(mission_id: str, payload: MissionCheckinRequest) -> dict[str,
 
 def validate_evidence_upload(mission_id: str, payload: MissionEvidenceUploadRequest) -> dict[str, Any]:
     mission = _require_mission(mission_id)
-    _require_member(mission_id, payload.member_id, payload.participant_token)
+    _require_member(mission_id, payload.member_id, payload.participant_id, payload.participant_profile_token)
     if mission["status"] not in {"active", "handover_pending", "evidence_changes_requested"}:
         raise MissionConflictError("Evidence upload is closed for this mission.")
     starts_at, ends_at = _mission_window(mission)
@@ -525,5 +526,10 @@ def review_mission_evidence(mission_id: str, decision: str, reviewer_id: str, re
     return transition_mission(mission_id, "independent_review", status, fields)
 
 
-def validate_participant(mission_id: str, member_id: str, participant_token: str) -> dict[str, Any]:
-    return _require_member(mission_id, member_id, participant_token)
+def validate_participant(
+    mission_id: str,
+    member_id: str,
+    participant_id: str,
+    participant_profile_token: str,
+) -> dict[str, Any]:
+    return _require_member(mission_id, member_id, participant_id, participant_profile_token)

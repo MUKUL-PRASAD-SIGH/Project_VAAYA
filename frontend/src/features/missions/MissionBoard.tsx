@@ -53,9 +53,11 @@ export function MissionBoard({ destinationId, destinationName }: MissionBoardPro
       const membership = await joinMission(missionId, true);
       saveMissionMembership(missionId, membership);
       setJoined((current) => ({ ...current, [missionId]: true }));
-      setMissions((current) => current.map((mission) => mission.mission_id === missionId
-        ? { ...mission, participant_count: mission.participant_count + 1 }
-        : mission));
+      if (!membership.already_joined) {
+        setMissions((current) => current.map((mission) => mission.mission_id === missionId
+          ? { ...mission, participant_count: mission.participant_count + 1 }
+          : mission));
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "You could not join this mission.");
     } finally {

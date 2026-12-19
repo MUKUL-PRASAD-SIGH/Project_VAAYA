@@ -74,7 +74,18 @@ export interface MissionMemberJoin {
   member_id: string;
   display_name: string;
   joined_at: string;
-  participant_token: string;
+  already_joined: boolean;
+}
+
+export interface ParticipantProfileCredential {
+  participantId: string;
+  participantProfileToken: string;
+}
+
+interface ParticipantProfileResponse {
+  participant_id: string;
+  created_at: string;
+  participant_profile_token?: string;
 }
 
 export interface MissionMemberView {
@@ -174,26 +185,67 @@ export async function getMission(missionId: string, signal?: AbortSignal): Promi
   return responseOrError<Mission>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}`, { signal }));
 }
 
+const participantProfileStorageKey = "vaaya:participant-profile";
+
+export async function getOrCreateParticipantProfile(): Promise<ParticipantProfileCredential> {
+  let stored: ParticipantProfileCredential | null = null;
+  try {
+    const serialized = localStorage.getItem(participantProfileStorageKey);
+    if (serialized) stored = JSON.parse(serialized) as ParticipantProfileCredential;
+  } catch {
+    localStorage.removeItem(participantProfileStorageKey);
+  }
+
+  if (stored?.participantId && stored.participantProfileToken) {
+    const validation = await fetch(`${apiBaseUrl}/api/v1/participants/profile`, {
+      headers: {
+        "X-VAAYA-Participant-ID": stored.participantId,
+        "X-VAAYA-Participant-Profile-Token": stored.participantProfileToken,
+      },
+    });
+    if (validation.ok) return stored;
+    if (validation.status !== 403) throw new Error(await detailFrom(validation));
+    localStorage.removeItem(participantProfileStorageKey);
+  }
+
+  const created = await responseOrError<ParticipantProfileResponse>(await fetch(`${apiBaseUrl}/api/v1/participants/profile`, { method: "POST" }));
+  if (!created.participant_profile_token) throw new Error("A participant profile credential was not returned.");
+  const credential = {
+    participantId: created.participant_id,
+    participantProfileToken: created.participant_profile_token,
+  };
+  localStorage.setItem(participantProfileStorageKey, JSON.stringify(credential));
+  return credential;
+}
+
 export async function joinMission(missionId: string, safetyAcknowledged: boolean, displayName?: string): Promise<MissionMemberJoin> {
+  const profile = await getOrCreateParticipantProfile();
   return responseOrError<MissionMemberJoin>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/join`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ display_name: displayName ?? null, safety_acknowledged: safetyAcknowledged }),
+    body: JSON.stringify({
+      participant_id: profile.participantId,
+      participant_profile_token: profile.participantProfileToken,
+      display_name: displayName ?? null,
+      safety_acknowledged: safetyAcknowledged,
+    }),
   }));
 }
 
 export async function createMissionCheckin(
   missionId: string,
-  membership: { memberId: string; token: string },
+  membership: { memberId: string },
   checkpoint: "arrival" | "departure",
   position: { latitude: number; longitude: number; accuracy: number },
 ): Promise<MissionCheckin> {
+  const profile = await getOrCreateParticipantProfile();
   return responseOrError<MissionCheckin>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/checkins`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       member_id: membership.memberId,
-      participant_token: membership.token,
+      participant_id: profile.participantId,
+      participant_profile_token: profile.participantProfileToken,
       checkpoint,
       latitude: position.latitude,
       longitude: position.longitude,
@@ -204,16 +256,21 @@ export async function createMissionCheckin(
 
 export async function getParticipantMissionRecords(
   missionId: string,
-  membership: { memberId: string; token: string },
+  membership: { memberId: string },
 ): Promise<ParticipantMissionRecords> {
+  const profile = await getOrCreateParticipantProfile();
   return responseOrError<ParticipantMissionRecords>(await fetch(`${apiBaseUrl}/api/v1/missions/${encodeURIComponent(missionId)}/participant-records`, {
-    headers: { "X-VAAYA-Member-ID": membership.memberId, "X-VAAYA-Member-Token": membership.token },
+    headers: {
+      "X-VAAYA-Member-ID": membership.memberId,
+      "X-VAAYA-Participant-ID": profile.participantId,
+      "X-VAAYA-Participant-Profile-Token": profile.participantProfileToken,
+    },
   }));
 }
 
 export async function uploadMissionEvidence(input: {
   missionId: string;
-  membership: { memberId: string; token: string };
+  membership: { memberId: string };
   stage: MissionEvidenceStage;
   file: File;
   checksum: string;
@@ -221,13 +278,15 @@ export async function uploadMissionEvidence(input: {
   notes: string;
   consent: boolean;
 }): Promise<MissionEvidence> {
+  const profile = await getOrCreateParticipantProfile();
   const path = `/api/v1/missions/${encodeURIComponent(input.missionId)}/evidence`;
   const intent = await responseOrError<{ upload_id: string; put_url: string; required_headers: Record<string, string> }>(await fetch(`${apiBaseUrl}${path}/upload-url`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       member_id: input.membership.memberId,
-      participant_token: input.membership.token,
+      participant_id: profile.participantId,
+      participant_profile_token: profile.participantProfileToken,
       stage: input.stage,
       content_type: input.file.type,
       size_bytes: input.file.size,
@@ -243,7 +302,8 @@ export async function uploadMissionEvidence(input: {
     body: JSON.stringify({
       upload_id: intent.upload_id,
       member_id: input.membership.memberId,
-      participant_token: input.membership.token,
+      participant_id: profile.participantId,
+      participant_profile_token: profile.participantProfileToken,
       headline: input.headline,
       notes: input.notes,
     }),
@@ -372,11 +432,17 @@ export async function reviewMission(
   }));
 }
 
-export function missionMembership(missionId: string): { memberId: string; token: string } | null {
+export function missionMembership(missionId: string): { memberId: string } | null {
   try {
     const value = sessionStorage.getItem(`vaaya:mission:${missionId}`);
     if (!value) return null;
-    return JSON.parse(value) as { memberId: string; token: string };
+    const membership = JSON.parse(value) as { memberId?: string; token?: string };
+    if (!membership.memberId) return null;
+    if (membership.token) {
+      sessionStorage.removeItem(`vaaya:mission:${missionId}`);
+      return null;
+    }
+    return { memberId: membership.memberId };
   } catch {
     return null;
   }
@@ -385,6 +451,5 @@ export function missionMembership(missionId: string): { memberId: string; token:
 export function saveMissionMembership(missionId: string, membership: MissionMemberJoin): void {
   sessionStorage.setItem(`vaaya:mission:${missionId}`, JSON.stringify({
     memberId: membership.member_id,
-    token: membership.participant_token,
   }));
 }
