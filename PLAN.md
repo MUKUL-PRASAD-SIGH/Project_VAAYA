@@ -41,9 +41,15 @@ This section is the current source of truth for what is implemented and what sti
 5. **Run acceptance and security review:** verify all four destinations and the full Goa report → review → mission → evidence/handover → independent review → reward/dashboard journey against deployed resources. Check privacy, CORS, permissions, failure states and retention before public traffic.
 6. **Record the demo:** record the three-minute walkthrough and a fallback only after the deployed demo journey can be repeated from a clean session.
 
-**Launch blockers:** AWS account access and an approved deployment window; reviewed OSM matches; a renewed GTFS feed if transit predictions are in scope; consented demo media and authorized mission/collector details; completion of deployed acceptance checks. The code repository alone does not satisfy the plan's “deployed and working” P0 gate.
+**Launch blockers:** AWS account access and an approved deployment window; reviewed OSM matches; a renewed GTFS feed if transit predictions are in scope; consented demo media and authorized mission/collector details; completion of deployed acceptance checks; and abuse controls plus completed-media retention before broad public write access. The code repository alone does not satisfy the plan's “deployed and working” P0 gate.
 
 **Latest pushed feature commits:** `11cae5b` (destination context maps), `bd9d548` (Lambda and Amplify deployment setup). Earlier feature history includes reviewed source observations and grounded Trip Impact explanations.
+
+### Execution handoffs
+
+- [`docs/CODE_OWNER_HANDOFF.md`](docs/CODE_OWNER_HANDOFF.md) — agent/code tasks, automated checks, data review and safe handoff to AWS.
+- [`docs/AWS_OWNER_RUNBOOK.md`](docs/AWS_OWNER_RUNBOOK.md) — detailed manual Amplify, CloudFormation, Secrets Manager and SAM deployment procedure.
+- [`docs/INTEGRATION_AND_DEMO_RUNBOOK.md`](docs/INTEGRATION_AND_DEMO_RUNBOOK.md) — automation-first integration, complete endpoint inventory, AWS/UI data-sync checks and the live demo walkthrough.
 
 ## 1. Strategic decision
 
