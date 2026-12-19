@@ -4,4 +4,6 @@ The place schema supports multiple OSM feature IDs because one visitor experienc
 
 The Gulmarg Gondola record links two candidate way IDs listed on the [Wikidata item for Gulmarg Gondola](https://www.wikidata.org/wiki/Q1554360), labelled there as the G1–G2 and G3–G4 lines. The destination hub links those OSM objects and the cross-reference. Their geometries still need direct OSM review before they can be called exact matches.
 
+Each destination hub also embeds an OSM context map around its disclosed representative forecast coordinate. This gives visitors geographic context, not an official destination boundary or a verified attraction pin. The map deliberately has no place markers while exact place geometries remain unchecked.
+
 All other place records retain the OSM name search and the `official_name_reference_pending_osm_match` state. Match each record only after checking its exact feature, geography and extent. Attribution is shown as `© OpenStreetMap contributors`; OSM data is available under the ODbL. A name search result alone is not a match.

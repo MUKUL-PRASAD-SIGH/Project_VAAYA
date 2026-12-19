@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Destination } from "../../lib/destinations";
 import { WeatherPanel } from "../weather/WeatherPanel";
+import { DestinationContextMap } from "./DestinationContextMap";
 import { CommunityReports } from "../reports/CommunityReports";
 import { MissionBoard } from "../missions/MissionBoard";
 import { ImpactDashboard } from "../rewards/ImpactDashboard";
@@ -105,6 +106,10 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
       </div>
 
       <WeatherPanel destinationId={destination.id} />
+      <DestinationContextMap
+        coordinateSource={sources.find((source) => source.id === destination.weather_location.coordinate_source_id)}
+        destination={destination}
+      />
       {destination.id === "goa" && <TransitFeedPanel destinationId={destination.id} />}
 
       <section aria-labelledby="zones-title" className="hub-section section" id="zones">

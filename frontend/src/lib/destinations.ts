@@ -7,6 +7,14 @@ export interface Destination {
   focus: string[];
   demo_focus: boolean;
   order: number;
+  weather_location: {
+    label: string;
+    latitude: number;
+    longitude: number;
+    timezone: string;
+    scope_note: string;
+    coordinate_source_id: string;
+  };
 }
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");

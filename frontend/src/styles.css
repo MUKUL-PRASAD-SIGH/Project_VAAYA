@@ -288,6 +288,16 @@ h1 em, h2 em { color: #bc684c; font-weight: 400; }
 .weather-panel__footnote p { margin: 0; }
 .weather-panel__footnote p:first-child { max-width: 630px; }
 .weather-panel__footnote a { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
+.destination-map { padding-top: 0; padding-bottom: 48px; }
+.destination-map__heading { display: flex; align-items: end; justify-content: space-between; gap: 25px; margin-bottom: 18px; }
+.destination-map__heading h2 { margin: 0; color: var(--green-dark); font-size: clamp(33px, 4vw, 46px); line-height: 1; }
+.destination-map__heading > p { max-width: 390px; margin: 0 0 3px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.destination-map__frame { height: clamp(250px, 34vw, 410px); overflow: hidden; border: 1px solid rgba(24, 55, 51, .16); background: #e9e6dc; }
+.destination-map__frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.destination-map__footnote { display: flex; justify-content: space-between; gap: 18px; margin-top: 10px; color: #7a877e; font-size: 8px; line-height: 1.6; }
+.destination-map__footnote p { margin: 0; }
+.destination-map__footnote p:first-child { max-width: 720px; }
+.destination-map__footnote a { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
 .community-reports { padding-top: 20px; padding-bottom: 93px; }
 .community-reports__heading, .review-section__heading { display: flex; align-items: end; justify-content: space-between; gap: 35px; margin-bottom: 29px; }
 .community-reports__heading h2, .review-section__heading h1 { margin: 0; color: var(--green-dark); font-size: clamp(38px, 4.7vw, 57px); line-height: 1.02; }
@@ -510,6 +520,9 @@ h1 em, h2 em { color: #bc684c; font-weight: 400; }
   .weather-panel__heading { align-items: flex-start; flex-direction: column; }
   .weather-panel__content { padding: 20px; }
   .weather-panel__footnote { flex-direction: column; }
+  .destination-map.section { width: calc(100% - 36px); }
+  .destination-map__heading { align-items: flex-start; flex-direction: column; }
+  .destination-map__footnote { flex-direction: column; }
   .community-reports { padding: 11px 0 63px; }
   .community-reports__heading, .review-section__heading { display: block; }
   .community-reports__heading > p, .review-section__heading > p { margin-top: 14px; }
