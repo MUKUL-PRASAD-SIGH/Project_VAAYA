@@ -346,6 +346,13 @@ h1 em, h2 em { color: #bc684c; font-weight: 400; }
 .review-card__body > p { margin: 0; color: #68766d; font-size: 11px; line-height: 1.7; }
 .review-card__body .review-card__received { color: #858f86; font-size: 9px; }
 .review-card__body label { display: grid; gap: 7px; color: #65746b; font-size: 10px; font-weight: 650; }
+.moderation-assist { display: grid; gap: 8px; padding: 13px; border-left: 2px solid #b98151; background: #f3eee4; }
+.moderation-assist > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; }
+.moderation-assist strong { color: #70543f; font-size: 10px; }
+.moderation-assist span, .moderation-assist small, .moderation-assist > p { margin: 0; color: #78847c; font-size: 9px; line-height: 1.6; }
+.moderation-assist ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.moderation-assist li { padding: 5px 7px; background: #fff; color: #52645a; font-size: 9px; }
+.moderation-assist .text-button { justify-self: start; }
 .review-card__actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 2px; }
 .review-card__actions .button { min-width: 142px; padding: 12px 14px; }
 .review-page .site-footer { min-height: 110px; }

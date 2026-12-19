@@ -30,6 +30,7 @@ Mission, reward and demo voucher table names (`MissionsTableName`, `MissionMembe
 4. The completion API checks the S3 object length, type, checksum and leading file signature. It promotes the object to the report prefix and atomically stores the report, content-hash lock and consumed upload session in DynamoDB.
 5. The report enters `pending_review` with a server receipt time, destination, zone and `community_reported` trust label. The public feed queries approved records only.
 6. A reviewer using the access token on `/review` can approve or reject a report. A rejected report requires a reason. Approved reports receive `steward_verified` and appear in the destination feed with a short-lived signed media URL.
+7. A contributor may separately opt in to AWS Rekognition content-label suggestions. When enabled on the API, JPEG/PNG images are checked synchronously and MP4 videos are checked asynchronously. Suggestions are visible only in the private reviewer queue and never publish, reject or alter a report automatically.
 
 Endpoints:
 
@@ -37,9 +38,10 @@ Endpoints:
 - `POST /api/v1/reports`
 - `GET /api/v1/reports?destination_id=goa`
 - `GET /api/v1/review/reports` with `X-VAAYA-Reviewer-Token`
+- `POST /api/v1/review/reports/{report_id}/moderation-assist/refresh` with `X-VAAYA-Reviewer-Token` for an opted-in video job
 - `POST /api/v1/review/reports/{report_id}` with the same reviewer header
 
-Allowed media: JPEG, PNG and WebP up to 15 MB; MP4 up to 25 MB. The API checks MIME declarations and file signatures, but this first slice does not enforce video duration or perform automated content moderation. A later moderation service/reviewer must handle those steps.
+Allowed media: JPEG, PNG and WebP up to 15 MB; MP4 up to 25 MB. The API checks MIME declarations and file signatures, but does not enforce video duration. Automated moderation is optional: the contributor has to check a separate consent box and the operator must set `VAAYA_ENABLE_REKOGNITION_MODERATION=true` and deploy the policy permissions. Rekognition image assistance supports JPEG/PNG; opted-in WebP reports show an unavailable state. MP4 analysis starts an asynchronous Rekognition Video job; a reviewer can refresh its status from the queue. AWS usage may incur charges. The API continues to accept and retain a report for human review if assistance is disabled or unavailable. A model label is only a reviewer aid, can be wrong or miss content, and is never a safety assessment or approval decision. AI suggestion fields are omitted from the public feed.
 
 ## Deployment limits to resolve
 

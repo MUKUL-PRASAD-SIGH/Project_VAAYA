@@ -4,6 +4,7 @@
 - Keep precise contributor coordinates private. Public views use a coarse destination zone unless a person has clearly chosen otherwise.
 - Report submission associates the selected destination and zone; it does not collect precise device GPS.
 - Require explicit consent before submitted report media can appear publicly after review. Keep S3 objects private and serve approved media through expiring signed URLs.
+- Keep AWS Rekognition assistance separately opt-in. When selected and enabled by the operator, the report image or video is processed by Rekognition for content-label suggestions; show these only to reviewers. Never let model output decide publication, rejection, safety or operational status.
 - Record server receipt time separately from optional device capture time. Do not treat a client timestamp as proof of when or where media was captured.
 - Keep duplicate-detection hashes and report media only as long as the documented retention policy requires; set that policy before a public launch.
 - Show when a statement came from an official source, a partner, a steward, a community report or a curated demo record.

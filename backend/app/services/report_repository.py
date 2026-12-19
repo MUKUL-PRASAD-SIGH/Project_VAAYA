@@ -1,6 +1,7 @@
 import os
 from base64 import b64decode
 from datetime import datetime, timezone
+from decimal import Decimal
 from hashlib import sha256
 from typing import Any
 
@@ -105,6 +106,35 @@ def complete_report_transaction(upload: dict[str, Any], report: dict[str, Any]) 
 def get_report(report_id: str) -> dict[str, Any] | None:
     reports, _, _, _ = _tables()
     return reports.get_item(Key={"report_id": report_id}, ConsistentRead=True).get("Item")
+
+
+def update_moderation_assist(report_id: str, assist: dict[str, Any]) -> dict[str, Any] | None:
+    reports, _, _, _ = _tables()
+    labels = [
+        {
+            **label,
+            "confidence": Decimal(str(label.get("confidence", 0))),
+        }
+        for label in assist.get("labels", [])
+    ]
+    response = reports.update_item(
+        Key={"report_id": report_id},
+        UpdateExpression=(
+            "SET moderation_assist_status = :status, moderation_assist_labels = :labels, "
+            "moderation_assist_updated_at = :updated_at"
+            + (", moderation_assist_model_version = :model_version" if assist.get("model_version") else "")
+            + (", moderation_job_id = :job_id" if assist.get("job_id") else "")
+        ),
+        ExpressionAttributeValues={
+            ":status": assist["status"],
+            ":labels": labels,
+            ":updated_at": datetime.now(timezone.utc).isoformat(),
+            **({":model_version": assist["model_version"]} if assist.get("model_version") else {}),
+            **({":job_id": assist["job_id"]} if assist.get("job_id") else {}),
+        },
+        ReturnValues="ALL_NEW",
+    )
+    return response.get("Attributes")
 
 
 def list_public_reports(destination_id: str, zone_id: str | None, limit: int) -> list[dict[str, Any]]:

@@ -422,6 +422,13 @@ Resources:
             Resource:
               - !GetAtt DemoVoucherRecordsTable.Arn
               - !Sub "${DemoVoucherRecordsTable.Arn}/index/*"
+          - Sid: OptionalReviewerModerationAssistance
+            Effect: Allow
+            Action:
+              - rekognition:DetectModerationLabels
+              - rekognition:StartContentModeration
+              - rekognition:GetContentModeration
+            Resource: "*"
 
 Outputs:
   MediaBucketName:

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { decideCommunityReport, getReviewQueue, type CommunityReport } from "../../lib/community";
+import { decideCommunityReport, getReviewQueue, refreshReportModerationAssist, type CommunityReport } from "../../lib/community";
 
 interface ReviewQueueProps {
   onHome: () => void;
@@ -14,6 +14,7 @@ export function ReviewQueue({ onHome }: ReviewQueueProps) {
   const [error, setError] = useState<string | null>(null);
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [decidingId, setDecidingId] = useState<string | null>(null);
+  const [refreshingAssistId, setRefreshingAssistId] = useState<string | null>(null);
 
   async function openQueue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,6 +61,20 @@ export function ReviewQueue({ onHome }: ReviewQueueProps) {
       setError(cause instanceof Error ? cause.message : "The review decision could not be saved.");
     } finally {
       setDecidingId(null);
+    }
+  }
+
+  async function refreshAssist(reportId: string) {
+    if (!reviewerToken) return;
+    setRefreshingAssistId(reportId);
+    setError(null);
+    try {
+      const updated = await refreshReportModerationAssist(reviewerToken, reportId);
+      setReports((current) => current.map((report) => report.report_id === reportId ? updated : report));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The moderation assistance status could not be refreshed.");
+    } finally {
+      setRefreshingAssistId(null);
     }
   }
 
@@ -127,6 +142,31 @@ export function ReviewQueue({ onHome }: ReviewQueueProps) {
                   <h2>{report.headline}</h2>
                   <p>{report.description}</p>
                   <p className="review-card__received">Server received {new Date(report.received_at).toLocaleString()} · capture session {report.capture_session_id.slice(0, 8)}</p>
+                  {report.moderation_assist_status && report.moderation_assist_status !== "not_requested" && (
+                    <section aria-label="Automated moderation assistance" className="moderation-assist">
+                      <div>
+                        <strong>Automated content labels</strong>
+                        <span>Status: {report.moderation_assist_status.replaceAll("_", " ")}</span>
+                      </div>
+                      {report.moderation_assist_labels.length > 0 ? (
+                        <ul>
+                          {report.moderation_assist_labels.map((label, index) => (
+                            <li key={`${label.name}-${label.timestamp_ms ?? "image"}-${index}`}>
+                              {label.name}{label.parent_name ? ` · ${label.parent_name}` : ""} · {label.confidence.toFixed(1)}%
+                              {label.timestamp_ms !== null ? ` · ${Math.floor(label.timestamp_ms / 1000)}s` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : <p>No labels returned so far.</p>}
+                      {report.moderation_assist_model_version && <small>Model {report.moderation_assist_model_version}</small>}
+                      {report.moderation_assist_status === "in_progress" && (
+                        <button className="text-button" disabled={refreshingAssistId !== null} onClick={() => void refreshAssist(report.report_id)} type="button">
+                          {refreshingAssistId === report.report_id ? "Checking…" : "Check video analysis ↻"}
+                        </button>
+                      )}
+                      <p>Suggestions only. Review the original media and make the decision yourself.</p>
+                    </section>
+                  )}
                   <label>
                     Review note {" "}<span>{report.review_reason ?? ""}</span>
                     <textarea

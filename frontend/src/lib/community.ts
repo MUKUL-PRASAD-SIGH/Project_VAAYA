@@ -27,6 +27,9 @@ export interface CommunityReport {
   reviewed_at: string | null;
   review_reason: string | null;
   media_url: string;
+  moderation_assist_status: "not_requested" | "disabled" | "in_progress" | "completed" | "unavailable" | "failed" | null;
+  moderation_assist_labels: { name: string; parent_name: string | null; confidence: number; timestamp_ms: number | null }[];
+  moderation_assist_model_version: string | null;
 }
 
 interface UploadIntent {
@@ -99,6 +102,7 @@ export async function submitCommunityReport(input: {
   category: ReportCategory;
   headline: string;
   description: string;
+  automatedModerationConsent: boolean;
 }): Promise<CommunityReport> {
   const intent = await requestUpload(input.destinationId, input.zoneId, input.file, input.checksum);
   await putPrivateMedia(intent, input.file);
@@ -112,6 +116,7 @@ export async function submitCommunityReport(input: {
       headline: input.headline,
       description: input.description,
       media_public_consent: true,
+      automated_moderation_consent: input.automatedModerationConsent,
     }),
   });
   if (!response.ok) throw new Error(await detailFrom(response));
@@ -136,6 +141,15 @@ export async function decideCommunityReport(
     method: "POST",
     headers: { "Content-Type": "application/json", "X-VAAYA-Reviewer-Token": token },
     body: JSON.stringify({ decision, ...(reason ? { reason } : {}) }),
+  });
+  if (!response.ok) throw new Error(await detailFrom(response));
+  return (await response.json()) as CommunityReport;
+}
+
+export async function refreshReportModerationAssist(token: string, reportId: string): Promise<CommunityReport> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/review/reports/${encodeURIComponent(reportId)}/moderation-assist/refresh`, {
+    method: "POST",
+    headers: { "X-VAAYA-Reviewer-Token": token },
   });
   if (!response.ok) throw new Error(await detailFrom(response));
   return (await response.json()) as CommunityReport;

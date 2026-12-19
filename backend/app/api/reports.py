@@ -18,6 +18,7 @@ from app.schemas.report import (
     UploadIntentResponse,
 )
 from app.services.aws_storage import StorageNotConfiguredError
+from app.services.aws_storage import media_bucket
 from app.services.destination_catalog import get_destination
 from app.services.media_storage import (
     InvalidUploadedMediaError,
@@ -28,6 +29,7 @@ from app.services.media_storage import (
     promote_uploaded_media,
     verify_uploaded_media,
 )
+from app.services.moderation_assist import begin_assist, refresh_video_assist
 from app.services.report_repository import (
     DuplicateReportError,
     UploadSessionConflictError,
@@ -38,6 +40,7 @@ from app.services.report_repository import (
     list_pending_reports,
     list_public_reports,
     review_report,
+    update_moderation_assist,
     reviewer_identity,
     reviewer_token,
 )
@@ -53,7 +56,7 @@ def _get_zone(destination_id: str, zone_id: str) -> None:
         raise HTTPException(status_code=404, detail="Zone not found for this destination")
 
 
-def _report_view(item: dict[str, Any]) -> ReportView:
+def _report_view(item: dict[str, Any], *, include_moderation_assist: bool = False) -> ReportView:
     zone = next((zone for zone in list_zones(item["destination_id"]) if zone.id == item["zone_id"]), None)
     return ReportView(
         report_id=item["report_id"],
@@ -73,6 +76,9 @@ def _report_view(item: dict[str, Any]) -> ReportView:
         reviewed_at=item.get("reviewed_at"),
         review_reason=item.get("review_reason"),
         media_url=create_media_view_url(item["object_key"]),
+        moderation_assist_status=item.get("moderation_assist_status") if include_moderation_assist else None,
+        moderation_assist_labels=item.get("moderation_assist_labels", []) if include_moderation_assist else [],
+        moderation_assist_model_version=item.get("moderation_assist_model_version") if include_moderation_assist else None,
     )
 
 
@@ -142,6 +148,9 @@ def _complete_report(payload: CreateReportRequest) -> ReportView:
         "device_capture_time": payload.device_capture_time.isoformat() if payload.device_capture_time else None,
         "moderation_status": "pending_review",
         "trust_status": "community_reported",
+        "moderation_assist_status": "not_requested",
+        "moderation_assist_labels": [],
+        "automated_moderation_consent": payload.automated_moderation_consent,
         "destination_status_time": f"pending_review#{received_at}",
     }
     try:
@@ -157,6 +166,18 @@ def _complete_report(payload: CreateReportRequest) -> ReportView:
     except (BotoCoreError, ClientError):
         # Incoming objects are covered by the one-day S3 lifecycle rule.
         pass
+    if payload.automated_moderation_consent:
+        assist = begin_assist(
+            bucket=media_bucket(),
+            object_key=permanent_object_key,
+            content_type=upload["content_type"],
+            report_id=report_id,
+            opted_in=True,
+        )
+        try:
+            report = update_moderation_assist(report_id, assist) or {**report, **assist}
+        except (BotoCoreError, ClientError):
+            report = {**report, "moderation_assist_status": "unavailable", "moderation_assist_labels": []}
     return _report_view(report)
 
 
@@ -228,7 +249,7 @@ async def reviewer_report_queue(
     _require_reviewer(reviewer_access)
     try:
         items = await asyncio.to_thread(list_pending_reports, limit)
-        return [_report_view(item) for item in items]
+        return [_report_view(item, include_moderation_assist=True) for item in items]
     except StorageNotConfiguredError as error:
         raise HTTPException(status_code=503, detail="Community reports are not configured on this API.") from error
     except (BotoCoreError, ClientError) as error:
@@ -261,3 +282,28 @@ async def decide_report(
         raise HTTPException(status_code=503, detail="Community reports are not configured on this API.") from error
     except (BotoCoreError, ClientError) as error:
         raise HTTPException(status_code=503, detail="The review action could not be saved.") from error
+
+
+@router.post("/review/reports/{report_id}/moderation-assist/refresh", response_model=ReportView)
+async def refresh_report_moderation_assist(
+    report_id: str,
+    reviewer_access: str | None = Header(default=None, alias="X-VAAYA-Reviewer-Token"),
+) -> ReportView:
+    _require_reviewer(reviewer_access)
+    try:
+        item = await asyncio.to_thread(get_report, report_id)
+        if item is None:
+            raise HTTPException(status_code=404, detail="Report not found")
+        if item.get("moderation_status") != "pending_review":
+            raise HTTPException(status_code=409, detail="Only pending reports can refresh moderation assistance.")
+        job_id = item.get("moderation_job_id")
+        if job_id and item.get("moderation_assist_status") == "in_progress":
+            assist = await asyncio.to_thread(refresh_video_assist, job_id)
+            item = await asyncio.to_thread(update_moderation_assist, report_id, assist) or {**item, **assist}
+        return _report_view(item, include_moderation_assist=True)
+    except HTTPException:
+        raise
+    except StorageNotConfiguredError as error:
+        raise HTTPException(status_code=503, detail="Community reports are not configured on this API.") from error
+    except (BotoCoreError, ClientError) as error:
+        raise HTTPException(status_code=503, detail="The moderation assistance status is temporarily unavailable.") from error

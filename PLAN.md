@@ -45,6 +45,8 @@ Core promise: **See destinations as they are now. Join the people making them be
 - Video moderation/label assistance using Rekognition; Bedrock-grounded summary with source context.
 - Merchant voucher redemption replay and local partner console.
 
+**P1 status:** the saved trip workflow is implemented with an explicitly simulated source-change event. Optional Rekognition content-label assistance is implemented for separately opted-in JPEG/PNG and MP4 uploads; it is reviewer-only and does not make moderation decisions. Official-page polling remains manual because permitted access for the selected sites could not be confirmed. Bedrock summaries remain to be implemented.
+
 ### P2 — future work
 
 - Deeper government/operator integrations if public documentation and access are available.

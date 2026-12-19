@@ -67,6 +67,7 @@ export function CommunityReports({ destinationId, destinationName, zones }: Comm
   const [headline, setHeadline] = useState("");
   const [description, setDescription] = useState("");
   const [consent, setConsent] = useState(false);
+  const [automatedModerationConsent, setAutomatedModerationConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -133,11 +134,13 @@ export function CommunityReports({ destinationId, destinationName, zones }: Comm
         category,
         headline,
         description,
+        automatedModerationConsent,
       });
       setSubmitMessage(`Received ${new Date(report.received_at).toLocaleString()}. Your report is waiting for review.`);
       setHeadline("");
       setDescription("");
       setConsent(false);
+      setAutomatedModerationConsent(false);
       formRef.current?.reset();
       await loadFeed();
     } catch (cause) {
@@ -192,6 +195,10 @@ export function CommunityReports({ destinationId, destinationName, zones }: Comm
           <label className="report-form__consent">
             <input checked={consent} onChange={(event) => setConsent(event.target.checked)} type="checkbox" />
             I have permission to share this media publicly if the report is approved.
+          </label>
+          <label className="report-form__consent">
+            <input checked={automatedModerationConsent} onChange={(event) => setAutomatedModerationConsent(event.target.checked)} type="checkbox" />
+            If available, allow AWS Rekognition to suggest content labels for reviewer assistance. This will not decide approval or rejection.
           </label>
           <p className="report-form__privacy">Your precise device location is not collected by this form. The selected zone and server receipt time are recorded.</p>
           <button className="button button--dark" disabled={submitting || zones.length === 0 || storageUnavailable} type="submit">

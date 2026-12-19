@@ -63,6 +63,7 @@ class CreateReportRequest(BaseModel):
     headline: str = Field(min_length=6, max_length=120)
     description: str = Field(min_length=10, max_length=2000)
     media_public_consent: bool
+    automated_moderation_consent: bool = False
     device_capture_time: datetime | None = None
 
     @field_validator("headline", "description")
@@ -95,6 +96,15 @@ class ReviewDecision(BaseModel):
         return self
 
 
+class ModerationAssistLabel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    parent_name: str | None = None
+    confidence: float = Field(ge=0, le=100)
+    timestamp_ms: int | None = Field(default=None, ge=0)
+
+
 class ReportView(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -115,3 +125,6 @@ class ReportView(BaseModel):
     reviewed_at: datetime | None = None
     review_reason: str | None = None
     media_url: str
+    moderation_assist_status: Literal["not_requested", "disabled", "in_progress", "completed", "unavailable", "failed"] | None = None
+    moderation_assist_labels: list[ModerationAssistLabel] = Field(default_factory=list)
+    moderation_assist_model_version: str | None = None
