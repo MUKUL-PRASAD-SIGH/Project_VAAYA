@@ -128,6 +128,7 @@ class MissionView(BaseModel):
     permission_status: Literal["unknown", "pending", "confirmed"]
     requires_handover: bool
     participant_count: int
+    reward_issue_status: Literal["pending", "complete"] | None = None
     created_at: datetime
     updated_at: datetime
 

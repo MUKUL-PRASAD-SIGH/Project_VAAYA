@@ -1,14 +1,18 @@
 import asyncio
 
 from fastapi import APIRouter, HTTPException
+from botocore.exceptions import BotoCoreError, ClientError
 
 from app.schemas.destination import Destination
 from app.schemas.place import Place, Source
+from app.schemas.reward import DestinationImpact
 from app.schemas.weather import DestinationWeather
 from app.schemas.zone import Zone
 from app.services.destination_catalog import get_destination, list_destinations
 from app.services.place_catalog import list_places, list_sources
 from app.services.weather_connector import get_destination_weather
+from app.services.reward_repository import RewardConfigurationError, RewardStorageNotConfiguredError, get_destination_impact
+from app.services.mission_repository import MissionStorageNotConfiguredError
 from app.services.zone_catalog import list_zones
 
 router = APIRouter(tags=["destinations"])
@@ -54,3 +58,16 @@ async def destination_weather(destination_id: str) -> DestinationWeather:
     if destination is None:
         raise HTTPException(status_code=404, detail="Destination not found")
     return await asyncio.to_thread(get_destination_weather, destination)
+
+
+@router.get("/destinations/{destination_id}/impact", response_model=DestinationImpact)
+async def destination_impact(destination_id: str) -> DestinationImpact:
+    if get_destination(destination_id) is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    try:
+        record = await asyncio.to_thread(get_destination_impact, destination_id)
+        return DestinationImpact(**record)
+    except (RewardStorageNotConfiguredError, RewardConfigurationError, MissionStorageNotConfiguredError) as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except (BotoCoreError, ClientError) as error:
+        raise HTTPException(status_code=503, detail="Destination impact records are temporarily unavailable.") from error

@@ -9,6 +9,7 @@ import {
   getStewardMissions,
   recordMissionHandover,
   registerMissionBatch,
+  reconcileMissionRewards,
   submitMissionForEvidenceReview,
   startMission,
   submitMission,
@@ -220,9 +221,22 @@ export function StewardWorkspace({ destinations, onHome }: StewardWorkspaceProps
     try {
       await submitMissionForEvidenceReview(stewardToken, missionId);
       await refreshMissions();
-      setNotice("Mission evidence and handover records were sent to an independent reviewer. No points have been issued.");
+      setNotice("Mission evidence and handover records were sent to an independent reviewer. Rewards are issued only after approval.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Mission evidence could not be submitted for review.");
+    }
+  }
+
+  async function retryRewardIssuance(missionId: string) {
+    if (!stewardToken) return;
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await reconcileMissionRewards(stewardToken, missionId);
+      await refreshMissions();
+      setNotice(`Reward ledger is complete. ${result.participants_credited} participant wallet${result.participants_credited === 1 ? " was" : "s were"} credited in this retry.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Reward issuance remains pending.");
     }
   }
 
@@ -288,9 +302,11 @@ export function StewardWorkspace({ destinations, onHome }: StewardWorkspaceProps
                   <h3>{mission.title}</h3><p>{mission.description}</p>
                   <dl className="mission-facts"><div><dt>Permission</dt><dd>{mission.permission_status}{mission.permission_reference ? <> · <a href={mission.permission_reference} rel="noreferrer" target="_blank">reference ↗</a></> : " · no reference"}</dd></div><div><dt>Window</dt><dd>{schedule(mission.starts_at)} – {schedule(mission.ends_at)}</dd></div><div><dt>Private check-in</dt><dd>{mission.meeting_latitude != null && mission.meeting_longitude != null ? `${mission.meeting_latitude}, ${mission.meeting_longitude} · ${mission.checkin_radius_m} m radius` : "Not set"}</dd></div><div><dt>Handover partner</dt><dd>{mission.handover_partner ?? "Not required or not set"}</dd></div></dl>
                   <p className="mission-steward-card__private"><b>Private safety plan:</b> {mission.steward_safety_plan ?? "Available to the steward and reviewer."}</p>
+                  {mission.status === "approved_complete" && <p className={mission.reward_issue_status === "complete" ? "form-status" : "form-status form-status--error"}><b>Verified reward ledger:</b> {mission.reward_issue_status === "complete" ? "complete" : "pending; retries are safe and idempotent"}</p>}
                   {mission.review_reason && <p className="form-status form-status--error"><b>Reviewer feedback:</b> {mission.review_reason}</p>}
                   <div className="mission-steward-card__actions">
                     {mission.status === "draft" && <button className="button button--dark" onClick={() => void transition(mission.mission_id, "submit")} type="button">Submit for review</button>}
+                    {mission.status === "approved_complete" && mission.reward_issue_status !== "complete" && <button className="button button--dark" onClick={() => void retryRewardIssuance(mission.mission_id)} type="button">Retry reward ledger</button>}
                     {mission.status === "recruiting" && <button className="button button--dark" onClick={() => void transition(mission.mission_id, "start")} type="button">Start approved mission</button>}
                     {["recruiting", "active", "handover_pending"].includes(mission.status) && <button className="button button--quiet" onClick={() => void loadRoster(mission.mission_id)} type="button">View roster ({mission.participant_count})</button>}
                     {["active", "handover_pending", "evidence_submitted", "independent_review", "evidence_changes_requested", "approved_complete"].includes(mission.status) && <button className="button button--quiet" onClick={() => void loadMissionRecords(mission.mission_id)} type="button">View private activity records</button>}

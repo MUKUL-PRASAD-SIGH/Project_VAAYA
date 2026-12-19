@@ -3,6 +3,7 @@ import type { Destination } from "../../lib/destinations";
 import { WeatherPanel } from "../weather/WeatherPanel";
 import { CommunityReports } from "../reports/CommunityReports";
 import { MissionBoard } from "../missions/MissionBoard";
+import { ImpactDashboard } from "../rewards/ImpactDashboard";
 import {
   getDestinationPlaces,
   getDestinationSources,
@@ -61,6 +62,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           <a href="#places">Visitor places</a>
           <a href="#community">Community</a>
           <a href="#missions">Missions</a>
+          <a className="site-nav__wallet" href="/rewards">Wallet</a>
           <a href="/steward">Steward workspace</a>
           <a href="/review">Steward review</a>
           <button className="site-nav__cta" onClick={onHome} type="button">
@@ -188,13 +190,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           <p>Only activities with confirmed permission and independent review can recruit volunteers.</p>
           <a className="hub-panel__status" href="#missions">See open missions ↓</a>
         </article>
-        <article className="hub-panel" id="impact">
-          <span className="hub-panel__icon">03</span>
-          <p className="eyebrow">Verified impact</p>
-          <h3>Outcomes with evidence.</h3>
-          <p>Impact totals will include only reviewed activity and documented handovers.</p>
-          <span className="hub-panel__status">No totals claimed</span>
-        </article>
+        <ImpactDashboard destinationId={destination.id} />
       </section>
 
       <footer className="site-footer">

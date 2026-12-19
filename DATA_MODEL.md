@@ -95,24 +95,23 @@ Evidence requires: `evidence_id`, `mission_id`, `capture_session_id`, nonce hash
 
 ## 6. Reward ledger
 
-Use immutable entries:
+Use immutable entries keyed by a deterministic mission/profile idempotency key:
 
 ```json
 {
-  "ledger_id": "uuid",
-  "user_id": "user-123",
+  "ledger_id": "mission#<mission-id>#participant#<participant-id>",
+  "participant_id": "pseudonymous-profile-id",
   "destination_id": "goa",
-  "entry_type": "xp_credit | impact_credit | voucher_debit | reversal",
-  "amount": 100,
-  "unit": "XP | IMPACT_POINT",
-  "source_event_id": "approved-mission-id",
-  "idempotency_key": "mission:user:reward-policy",
+  "mission_id": "approved-mission-id",
+  "points_awarded": 10,
+  "xp_awarded": 25,
+  "reason": "verified_mission_completion",
   "created_at": "ISO-8601",
-  "status": "posted"
+  "month": "YYYY-MM"
 }
 ```
 
-Points are credited only after approval. The idempotency key prevents duplicate credits. Demo voucher is non-cash and must display `DEMO — NO CASH VALUE`.
+Points and XP are credited only after independent completion approval. The deterministic ledger ID prevents duplicate credits when review callbacks or retries repeat. A separate participant/month record atomically enforces both caps; no award is based on weight. The current demonstration does not implement voucher debits or redemption.
 
 ## 7. API endpoints
 
@@ -141,5 +140,7 @@ Points are credited only after approval. The idempotency key prevents duplicate 
 - `GET /api/rewards/ledger`
 - `GET /api/impact?destination_id=`
 - `POST /api/demo/replay-event` (demo-only protected)
+- `GET /api/v1/rewards/me`
+- `GET /api/v1/destinations/{destination_id}/impact`
 
 Avoid hard-coding `/api/goa` or destination-specific keys into shared application logic. Goa-specific connectors and zone data belong in configuration, not in the common API architecture.

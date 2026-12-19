@@ -62,6 +62,7 @@ def _public_view(item: dict[str, Any]) -> MissionView:
         permission_status=item["permission_status"],
         requires_handover=item["requires_handover"],
         participant_count=int(item.get("participant_count", 0)),
+        reward_issue_status=item.get("reward_issue_status"),
         created_at=item["created_at"],
         updated_at=item["updated_at"],
     )

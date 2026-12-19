@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Any, NoReturn
@@ -54,8 +55,12 @@ from app.services.participant_profiles import (
     ParticipantProfileStorageNotConfiguredError,
 )
 from app.services.report_repository import create_upload_session, get_upload_session
+from app.services.reward_repository import (
+    issue_mission_rewards,
+)
 
 router = APIRouter(tags=["mission evidence and handover"])
+logger = logging.getLogger(__name__)
 
 
 def _artifact_table_name() -> str:
@@ -384,6 +389,12 @@ async def decide_mission_evidence(
     reviewer_id = _require_reviewer(reviewer_access)
     try:
         record = await asyncio.to_thread(review_mission_evidence, mission_id, payload.decision, reviewer_id, payload.reason)
+        if payload.decision == "approve":
+            try:
+                await asyncio.to_thread(issue_mission_rewards, mission_id)
+                record = await asyncio.to_thread(get_mission, mission_id) or record
+            except Exception:
+                logger.exception("Reward issuance remains pending after mission approval: %s", mission_id)
         return _review_view(record)
     except Exception as error:
         _raise_evidence_error(error)

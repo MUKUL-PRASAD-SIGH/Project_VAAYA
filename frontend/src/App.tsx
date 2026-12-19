@@ -7,6 +7,7 @@ import { MissionReviewQueue } from "./features/missions/MissionReviewQueue";
 import { MissionEvidenceReviewQueue } from "./features/missions/MissionEvidenceReviewQueue";
 import { MissionCapture } from "./features/missions/MissionCapture";
 import { StewardWorkspace } from "./features/missions/StewardWorkspace";
+import { RewardsWallet } from "./features/rewards/RewardsWallet";
 import { getDestinations, type Destination } from "./lib/destinations";
 import { useAppNavigation } from "./lib/navigation";
 
@@ -70,6 +71,10 @@ export default function App() {
     return <MissionReviewQueue onHome={() => navigate("/")} />;
   }
 
+  if (pathname === "/rewards") {
+    return <RewardsWallet />;
+  }
+
   const missionCaptureRoute = pathname.match(/^\/missions\/([^/]+)\/capture\/?$/);
   if (missionCaptureRoute) {
     return <MissionCapture missionId={decodeURIComponent(missionCaptureRoute[1])} />;
@@ -130,6 +135,7 @@ export default function App() {
         <nav aria-label="Main navigation" className="site-nav">
           <a href="#destinations">Destinations</a>
           <a href="#approach">Our approach</a>
+          <a className="site-nav__wallet" href="/rewards">Rewards wallet</a>
           <a className="site-nav__cta" href="#destinations">
             Find your place <span aria-hidden="true">↗</span>
           </a>

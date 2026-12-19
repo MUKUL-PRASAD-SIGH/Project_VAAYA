@@ -38,6 +38,7 @@ export interface Mission {
   permission_status: "unknown" | "pending" | "confirmed";
   requires_handover: boolean;
   participant_count: number;
+  reward_issue_status?: "pending" | "complete" | null;
   created_at: string;
   updated_at: string;
   organizer_id?: string;
@@ -410,6 +411,13 @@ export async function decideMissionEvidence(
     method: "POST",
     headers: { "Content-Type": "application/json", "X-VAAYA-Reviewer-Token": token },
     body: JSON.stringify({ decision, ...(reason ? { reason } : {}) }),
+  }));
+}
+
+export async function reconcileMissionRewards(token: string, missionId: string): Promise<{ reward_issue_status: "complete"; participants_credited: number }> {
+  return responseOrError<{ reward_issue_status: "complete"; participants_credited: number }>(await fetch(`${apiBaseUrl}/api/v1/steward/missions/${encodeURIComponent(missionId)}/rewards/reconcile`, {
+    method: "POST",
+    headers: { "X-VAAYA-Steward-Token": token },
   }));
 }
 

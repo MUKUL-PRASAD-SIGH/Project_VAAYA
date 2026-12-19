@@ -519,6 +519,8 @@ def review_mission_evidence(mission_id: str, decision: str, reviewer_id: str, re
         "evidence_reviewed_by": reviewer_id,
         "evidence_reviewed_at": datetime.now(timezone.utc).isoformat(),
     }
+    if decision == "approve":
+        fields["reward_issue_status"] = "pending"
     if reason:
         fields["review_reason"] = reason
     else:

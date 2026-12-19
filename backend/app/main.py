@@ -8,6 +8,7 @@ from app.api.mission_evidence import router as mission_evidence_router
 from app.api.missions import router as missions_router
 from app.api.participants import router as participants_router
 from app.api.reports import router as reports_router
+from app.api.rewards import router as rewards_router
 
 app = FastAPI(
     title="VAAYA API",
@@ -34,6 +35,7 @@ app.include_router(destinations_router, prefix="/api/v1")
 app.include_router(missions_router, prefix="/api/v1")
 app.include_router(mission_evidence_router, prefix="/api/v1")
 app.include_router(participants_router, prefix="/api/v1")
+app.include_router(rewards_router, prefix="/api/v1")
 app.include_router(reports_router, prefix="/api/v1")
 
 

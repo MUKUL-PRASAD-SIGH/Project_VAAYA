@@ -215,6 +215,59 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  RewardLedgerTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: ledger_id
+          AttributeType: S
+        - AttributeName: participant_id
+          AttributeType: S
+        - AttributeName: destination_id
+          AttributeType: S
+        - AttributeName: ledger_created_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: ledger_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: participant-ledger-index
+          KeySchema:
+            - AttributeName: participant_id
+              KeyType: HASH
+            - AttributeName: ledger_created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: destination-ledger-index
+          KeySchema:
+            - AttributeName: destination_id
+              KeyType: HASH
+            - AttributeName: ledger_created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  RewardMonthlyCapsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: participant_month_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: participant_month_id
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
   MissionRecordsTable:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -302,6 +355,24 @@ Resources:
               - dynamodb:GetItem
               - dynamodb:PutItem
             Resource: !GetAtt ParticipantProfilesTable.Arn
+          - Sid: VerifiedRewardLedger
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:Query
+              - dynamodb:TransactWriteItems
+            Resource:
+              - !GetAtt RewardLedgerTable.Arn
+              - !Sub "${RewardLedgerTable.Arn}/index/*"
+          - Sid: MonthlyRewardCaps
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:UpdateItem
+              - dynamodb:TransactWriteItems
+            Resource:
+              - !GetAtt RewardMonthlyCapsTable.Arn
 
 Outputs:
   MediaBucketName:
@@ -318,5 +389,9 @@ Outputs:
     Value: !Ref MissionRecordsTable
   ParticipantProfilesTableName:
     Value: !Ref ParticipantProfilesTable
+  RewardLedgerTableName:
+    Value: !Ref RewardLedgerTable
+  RewardMonthlyCapsTableName:
+    Value: !Ref RewardMonthlyCapsTable
   ApiAccessPolicyArn:
     Value: !Ref CommunityReportsAccessPolicy
