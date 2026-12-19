@@ -51,6 +51,34 @@ This section is the current source of truth for what is implemented and what sti
 - [`docs/AWS_OWNER_RUNBOOK.md`](docs/AWS_OWNER_RUNBOOK.md) — detailed manual Amplify, CloudFormation, Secrets Manager and SAM deployment procedure.
 - [`docs/INTEGRATION_AND_DEMO_RUNBOOK.md`](docs/INTEGRATION_AND_DEMO_RUNBOOK.md) — automation-first integration, complete endpoint inventory, AWS/UI data-sync checks and the live demo walkthrough.
 
+### Local verification layer — 2026-12-19
+
+Code-owner handoff section 2 now has repeatable OpenAPI contract and mocked
+behavior tests, an offline source-data validator, a read-only deployed smoke
+script and an explicitly gated synthetic staging workflow (observation or
+cleanup). See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for commands, coverage
+and limits. Local tests and catalog validation pass; the deployed scripts have
+only been exercised with mocked responses, not against AWS. OSM candidates
+remain unverified. Public-write abuse/retention blockers, runtime/deployed
+acceptance and the remote push remain open. This does not change deployment
+or live acceptance status.
+
+### Remaining-local-work checkpoint — 2026-12-19
+
+The code-owner preparation now includes the 40-row human OSM worksheet, a
+recorded four-point upstream weather check and an actual published GTFS archive
+rejection. A staging-only server write gate defaults deployed writes to disabled
+and requires an exact approved API ID/IP list with a 24-hour expiry. Optional
+bounded logs use a new group only. Frontend cross-origin evidence completion,
+future GTFS validation and dependency CA-bundle packaging regressions are fixed.
+Both local Python versions pass 68 tests; the frontend regression/build and both
+template validations pass. See [`docs/CODE_RELEASE_HANDOFF.md`](docs/CODE_RELEASE_HANDOFF.md)
+for the artifact hash and explicit limits. Changes are committed locally on
+`codex/code-owner-readiness`; the remote push is pending. No AWS resources were
+accessed or deployed. Human OSM/permission/consent review,
+completed-media retention/public abuse policy, Git handoff and live acceptance
+remain gates. Do not interpret this local checkpoint as a deployed completion.
+
 ## 1. Strategic decision
 
 **Build VAAYA for all four destination clusters: Gulmarg, Goa, Rann of Kutch and Kaziranga.** Do not rename the product to a destination. Goa is the primary end-to-end video demonstration location because the community/coastal mission story is visually clear and has a useful mix of public sources. All four destination pages, data packs and shared community features must be present in the deployed MVP.

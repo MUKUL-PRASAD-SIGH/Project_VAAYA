@@ -2,6 +2,13 @@
 
 This repository contains deployment templates and packaging instructions for AWS Lambda, API Gateway HTTP API, DynamoDB, private S3 uploads, and Amplify Hosting. The templates do not create resources until an operator deploys them. AWS usage can incur charges.
 
+**Release gate:** the API template now defaults all deployed writes to disabled.
+Initial health/read-only checks still work. Before synthetic write tests, the
+AWS owner must approve the exact API ID, operator egress IPs and a 24-hour window
+as described in [STAGING_SECURITY.md](STAGING_SECURITY.md) and section E.1 of the
+[AWS owner runbook](AWS_OWNER_RUNBOOK.md). This is an isolated-staging fallback,
+not public abuse protection or a completed-media deletion policy.
+
 ## 1. Prepare the browser origin
 
 Create or select an Amplify Hosting app connected to this repository and the `main` branch. Because this is a monorepo, set `AMPLIFY_MONOREPO_APP_ROOT=frontend` in Amplify's build environment to match `appRoot` in the root `amplify.yml`. Record the default branch URL, for example `https://main.APP_ID.amplifyapp.com` (replace `APP_ID` with the assigned id). In Amplify, configure the build environment variable `VITE_API_BASE_URL` with the API URL produced in step 4. Rebuild the branch after setting it.

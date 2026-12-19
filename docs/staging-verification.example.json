@@ -1,0 +1,11 @@
+{
+  "environment": "isolated-staging",
+  "api_base_url": "https://replace-me.invalid",
+  "frontend_origin": "https://replace-me.invalid",
+  "allowed_api_hosts": [],
+  "production_api_hosts": [],
+  "allowed_media_hosts": [],
+  "test_permission_reference": "https://replace-me.invalid/test-approval",
+  "mission_template_id": "goa-community-observation",
+  "test_handover_partner": "TEST ONLY synthetic staging handover; no real collection"
+}
