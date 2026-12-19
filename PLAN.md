@@ -50,6 +50,7 @@ This section is the current source of truth for what is implemented and what sti
 - [`docs/CODE_OWNER_HANDOFF.md`](docs/CODE_OWNER_HANDOFF.md) — agent/code tasks, automated checks, data review and safe handoff to AWS.
 - [`docs/AWS_OWNER_RUNBOOK.md`](docs/AWS_OWNER_RUNBOOK.md) — detailed manual Amplify, CloudFormation, Secrets Manager and SAM deployment procedure.
 - [`docs/INTEGRATION_AND_DEMO_RUNBOOK.md`](docs/INTEGRATION_AND_DEMO_RUNBOOK.md) — automation-first integration, complete endpoint inventory, AWS/UI data-sync checks and the live demo walkthrough.
+- [`docs/PENDING_WORK_SEQUENCE.md`](docs/PENDING_WORK_SEQUENCE.md) — ordered remaining work, ownership and explicit manual-versus-automated gates.
 
 ### Local verification layer — 2026-12-19
 
