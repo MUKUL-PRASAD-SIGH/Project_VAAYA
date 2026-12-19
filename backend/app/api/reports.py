@@ -38,6 +38,7 @@ from app.services.report_repository import (
     list_pending_reports,
     list_public_reports,
     review_report,
+    reviewer_identity,
     reviewer_token,
 )
 from app.services.zone_catalog import list_zones
@@ -159,12 +160,14 @@ def _complete_report(payload: CreateReportRequest) -> ReportView:
     return _report_view(report)
 
 
-def _require_reviewer(provided_token: str | None) -> None:
+def _require_reviewer(provided_token: str | None) -> str:
     expected = reviewer_token()
-    if expected is None:
+    identity = reviewer_identity()
+    if expected is None or identity is None:
         raise HTTPException(status_code=503, detail="The reviewer queue is not configured on this API.")
     if provided_token is None or not hmac.compare_digest(expected, provided_token):
         raise HTTPException(status_code=403, detail="Reviewer access was not accepted.")
+    return identity
 
 
 @router.post("/media/upload-url", response_model=UploadIntentResponse, status_code=201)
@@ -238,13 +241,13 @@ async def decide_report(
     payload: ReviewDecision,
     reviewer_access: str | None = Header(default=None, alias="X-VAAYA-Reviewer-Token"),
 ) -> ReportView:
-    _require_reviewer(reviewer_access)
+    reviewer_id = _require_reviewer(reviewer_access)
     try:
         item = await asyncio.to_thread(
             review_report,
             report_id,
             payload.decision,
-            payload.reviewer_id,
+            reviewer_id,
             payload.reason,
         )
         if item is None:

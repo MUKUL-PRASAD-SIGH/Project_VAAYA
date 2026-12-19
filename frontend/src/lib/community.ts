@@ -130,13 +130,12 @@ export async function decideCommunityReport(
   token: string,
   reportId: string,
   decision: "approved" | "rejected",
-  reviewerId: string,
   reason?: string,
 ): Promise<CommunityReport> {
   const response = await fetch(`${apiBaseUrl}/api/v1/review/reports/${encodeURIComponent(reportId)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-VAAYA-Reviewer-Token": token },
-    body: JSON.stringify({ decision, reviewer_id: reviewerId, ...(reason ? { reason } : {}) }),
+    body: JSON.stringify({ decision, ...(reason ? { reason } : {}) }),
   });
   if (!response.ok) throw new Error(await detailFrom(response));
   return (await response.json()) as CommunityReport;

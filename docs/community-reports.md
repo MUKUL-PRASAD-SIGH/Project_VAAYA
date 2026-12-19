@@ -16,7 +16,7 @@ aws cloudformation deploy `
   --parameter-overrides AllowedFrontendOrigin=http://localhost:5173
 ```
 
-Attach the stack's `ApiAccessPolicyArn` to the backend execution role. Set the output bucket/table names as `VAAYA_MEDIA_BUCKET`, `VAAYA_REPORTS_TABLE` and `VAAYA_UPLOADS_TABLE`; set `AWS_REGION` and provide credentials through the AWS role or standard credential chain. Set `VAAYA_REVIEWER_TOKEN` through the backend secret manager or deployment secret store. Never commit its value. The S3 CORS origin must exactly match the frontend origin.
+Attach the stack's `ApiAccessPolicyArn` to the backend execution role. Set the output bucket/table names as `VAAYA_MEDIA_BUCKET`, `VAAYA_REPORTS_TABLE` and `VAAYA_UPLOADS_TABLE`; set `AWS_REGION` and provide credentials through the AWS role or standard credential chain. Set `VAAYA_REVIEWER_TOKEN` and `VAAYA_REVIEWER_ID` through the backend secret manager or deployment secret store. Never commit the token. The S3 CORS origin must exactly match the frontend origin.
 
 Until all three resource names are configured, upload and feed endpoints return an unavailable response. The project does not create reports or sample media automatically.
 
@@ -41,4 +41,4 @@ Allowed media: JPEG, PNG and WebP up to 15 MB; MP4 up to 25 MB. The API checks M
 
 ## Deployment limits to resolve
 
-Public submissions are anonymous in this implementation. Before opening the upload endpoint to public traffic, add abuse throttling and an account/session policy. The reviewer token gates one shared queue; it does not yet provide distinct steward roles or enforce that a reviewer is independent from a report author/mission organiser. Completed media has no automatic retention/deletion period yet; select and implement one before public launch. Precise contributor GPS is not accepted or stored by this report form.
+Public submissions are anonymous in this implementation. Before opening the upload endpoint to public traffic, add abuse throttling and an account/session policy. The reviewer token and identity are configured server-side; this does not provide per-person accounts. Completed media has no automatic retention/deletion period yet; select and implement one before public launch. Precise contributor GPS is not accepted or stored by this report form.

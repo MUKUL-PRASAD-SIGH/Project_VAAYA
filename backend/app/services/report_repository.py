@@ -178,3 +178,8 @@ def review_report(
 def reviewer_token() -> str | None:
     token = os.getenv("VAAYA_REVIEWER_TOKEN", "").strip()
     return token or None
+
+
+def reviewer_identity() -> str | None:
+    identity = os.getenv("VAAYA_REVIEWER_ID", "").strip()
+    return identity or None

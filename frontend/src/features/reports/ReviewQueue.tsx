@@ -9,7 +9,6 @@ interface ReviewQueueProps {
 export function ReviewQueue({ onHome }: ReviewQueueProps) {
   const [tokenInput, setTokenInput] = useState("");
   const [reviewerToken, setReviewerToken] = useState<string | null>(null);
-  const [reviewerId, setReviewerId] = useState("");
   const [reports, setReports] = useState<CommunityReport[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,15 +51,10 @@ export function ReviewQueue({ onHome }: ReviewQueueProps) {
       setError("Add a short reason before rejecting a report.");
       return;
     }
-    if (reviewerId.trim().length < 2) {
-      setError("Enter the reviewer name or ID before making a decision.");
-      return;
-    }
-
     setDecidingId(reportId);
     setError(null);
     try {
-      await decideCommunityReport(reviewerToken, reportId, decision, reviewerId.trim(), reason);
+      await decideCommunityReport(reviewerToken, reportId, decision, reason);
       setReports((current) => current.filter((report) => report.report_id !== reportId));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The review decision could not be saved.");
@@ -105,10 +99,7 @@ export function ReviewQueue({ onHome }: ReviewQueueProps) {
 
         {reviewerToken && (
           <div className="reviewer-controls">
-            <label>
-              Reviewer name or ID
-              <input onChange={(event) => setReviewerId(event.target.value)} required value={reviewerId} />
-            </label>
+            <p>Reviewer identity is assigned by the backend.</p>
             <button className="text-button" disabled={loading} onClick={() => void refreshQueue()} type="button">Refresh queue ↻</button>
           </div>
         )}

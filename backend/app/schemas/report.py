@@ -84,7 +84,6 @@ class ReviewDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     decision: Literal["approved", "rejected"]
-    reviewer_id: str = Field(min_length=2, max_length=80)
     reason: str | None = Field(default=None, max_length=1000)
 
     @model_validator(mode="after")
