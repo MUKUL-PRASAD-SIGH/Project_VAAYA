@@ -1,5 +1,50 @@
 # PLAN.md — VAAYA Four-Destination Hackathon Execution Plan
 
+## Delivery status — 2026-12-19
+
+This section is the current source of truth for what is implemented and what still needs live data, infrastructure, or acceptance work.
+
+**Status key:** **DONE** means implemented in the repository. **READY · NOT LIVE** means implementation or deployment files exist but have not been deployed and exercised against live AWS resources. **BLOCKED ON INPUT** means completion depends on an external source, permission, or consented material. **OPEN** means work remains.
+
+### At a glance
+
+| Workstream | Status | What is in the repository / what remains |
+|---|---|---|
+| Foundation and frontend | **DONE** | Responsive VAAYA landing page, four selectable destination hubs, shared destination-aware sections and route handling. |
+| Destination packs and source registry | **DONE · DATA REVIEW OPEN** | Four destination packs, zones and 40 source-linked visitor place references. Exact OSM place matches are still pending. |
+| Weather and source status | **DONE · LIVE RESPONSES NEED ACCEPTANCE PASS** | Shared Open-Meteo connector with source attribution, scope, fetch time, stale and unavailable states. Runtime responses still need a four-destination acceptance pass. |
+| OSM maps | **PARTIAL** | OSM context map is shown for each destination using its disclosed representative coordinate. No attraction pins are shown; exact feature matching remains open. |
+| Community reports and media | **READY · NOT LIVE** | Report form, checksums, private S3 presigned-upload flow, review queue and destination feed are implemented. AWS resources are not deployed; no consented demo reports or media are seeded. |
+| Missions, verification and rewards | **READY · NOT LIVE** | Steward and reviewer flows, private evidence, check-ins, batch/QR records, handover, idempotent capped ledger, wallet and impact dashboard are implemented. Live resources and a repeatable Goa mission are not configured. |
+| Saved trip and Trip Impact | **DONE · SIMULATED EVENT** | Browser-saved itinerary and deterministic impact workflow use an explicitly labelled simulated source change. Optional grounded Bedrock explanation is implemented and disabled by default. |
+| Optional media assistance | **DONE · DISABLED BY DEFAULT** | Opt-in Rekognition suggestions are reviewer-only. Infrastructure attaches optional AI permissions only when explicitly enabled. |
+| Official-page monitoring | **BLOCKED ON ACCESS TERMS** | Automated polling remains off. A steward-submitted, independently reviewed source observation workflow is available. |
+| Goa GTFS | **BLOCKED ON FRESH FEED** | Validator and expired-feed status are implemented. The checked feed is too old for route predictions; a refreshed operator feed is required. |
+| Deployment | **READY · NOT LIVE** | Lambda/API Gateway template, cross-platform package script, Amplify build config and deployment guide are in the repo. No AWS resources or Amplify site have been provisioned. |
+| QA and video | **OPEN** | Four-destination and Goa end-to-end acceptance pass, seeded consented demo journey and three-minute recording remain outstanding. |
+
+### Implemented feature inventory
+
+- **Destination experience:** four destination cards and hubs; zone, place and source APIs; shared weather panel; representative OSM context maps; Goa transit-feed status; saved trip planner.
+- **Community:** destination/zone-scoped report submission, media upload intents, private object storage design, duplicate and file checks, moderation status, reviewer queue and approved destination feed.
+- **Missions:** destination-scoped templates and steward creation/review; participant profiles and roster; geofenced check-ins; in-app evidence uploads; unique batch labels and scan records; authorised-handover records; independent evidence review.
+- **Impact and rewards:** capped and idempotent XP/Impact Points ledger, participant wallet and badges, destination-filtered evidence dashboard, demo vouchers and partner replay console. Demo vouchers have no cash value or real merchant benefit.
+- **Source and AI features:** reviewed manual source observations; deterministic simulated Trip Impact; optional context-grounded Bedrock explanation; consent-based, reviewer-only Rekognition labels. AI features are disabled unless configured.
+- **Operations:** Lambda packaging and handler, API Gateway/SAM template, least-scope community access policy, separately attachable optional AI policies, Amplify monorepo build configuration and deployment instructions.
+
+### Remaining work, in dependency order
+
+1. **Deploy and configure:** create the community AWS stack, package and deploy the API, configure operator secrets and exact CORS origins, connect Amplify, and set `VITE_API_BASE_URL`. Deployment is not complete until `/health` and all four hubs work on the hosted site.
+2. **Finish place geography:** directly review all 40 place references against OSM object geometry and extent. The two Gulmarg Gondola way IDs remain candidates only. Add verified IDs only after the review; keep unresolved entries unpinned.
+3. **Refresh transit data:** wait for a new Kadamba feed with a current published service period, validate it with `scripts/validate_ktcl_gtfs.py`, then import and label it as static schedule data.
+4. **Prepare an honest demo:** collect original media with contributor consent; configure authorized steward, reviewer and (if applicable) collector details; create a reproducible Goa mission and records. Do not invent participants, permissions, handover, measurements or impact.
+5. **Run acceptance and security review:** verify all four destinations and the full Goa report → review → mission → evidence/handover → independent review → reward/dashboard journey against deployed resources. Check privacy, CORS, permissions, failure states and retention before public traffic.
+6. **Record the demo:** record the three-minute walkthrough and a fallback only after the deployed demo journey can be repeated from a clean session.
+
+**Launch blockers:** AWS account access and an approved deployment window; reviewed OSM matches; a renewed GTFS feed if transit predictions are in scope; consented demo media and authorized mission/collector details; completion of deployed acceptance checks. The code repository alone does not satisfy the plan's “deployed and working” P0 gate.
+
+**Latest pushed feature commits:** `11cae5b` (destination context maps), `bd9d548` (Lambda and Amplify deployment setup). Earlier feature history includes reviewed source observations and grounded Trip Impact explanations.
+
 ## 1. Strategic decision
 
 **Build VAAYA for all four destination clusters: Gulmarg, Goa, Rann of Kutch and Kaziranga.** Do not rename the product to a destination. Goa is the primary end-to-end video demonstration location because the community/coastal mission story is visually clear and has a useful mix of public sources. All four destination pages, data packs and shared community features must be present in the deployed MVP.
@@ -45,7 +90,7 @@ Core promise: **See destinations as they are now. Join the people making them be
 - Video moderation/label assistance using Rekognition; Bedrock-grounded summary with source context.
 - Merchant voucher redemption replay and local partner console.
 
-**P1 status:** the saved trip workflow is implemented with an explicitly simulated source-change event. Optional Rekognition content-label assistance is implemented for separately opted-in JPEG/PNG and MP4 uploads; it is reviewer-only and does not make moderation decisions. An optional Bedrock trip explanation uses server-validated curated place/source context after deterministic impact selection and is disabled by default. Official-page polling remains off because permitted access for the selected sites could not be confirmed; a steward-reviewed manual observation workflow is available instead.
+**P1 status:** saved trips and Trip Impact are implemented with a clearly labelled simulated source-change event. Optional Rekognition label assistance is implemented for separately opted-in JPEG/PNG and MP4 uploads; it is reviewer-only and makes no moderation decisions. Optional Bedrock explanations use server-validated curated place/source context after deterministic impact selection and remain disabled by default. Merchant voucher replay is implemented as a zero-cash demo flow. Automated official-page polling remains off because permitted access for selected sites could not be confirmed; stewards can submit observations for independent review. Goa GTFS import remains open until the operator publishes a refreshed service period.
 
 ### P2 — future work
 
@@ -69,6 +114,7 @@ Everyone agrees on destination IDs, zone IDs, report schema, mission states and 
 ## 5. Build sequence (approximately 36–42 focused team-hours)
 
 ### Phase 0 — Lock the contract (Hour 0–1)
+**Status: IMPLEMENTED · deployment gate open.** Canonical IDs, shared schemas, `.env.example`, source/data labels and the health endpoint are present. A deployed frontend-to-API health check remains outstanding.
 
 - Create a new clean-room repository named `vaaya-destination-intelligence` or similar.
 - Fix four canonical destination IDs: `gulmarg`, `goa`, `rann_of_kutch`, `kaziranga`.
@@ -80,6 +126,7 @@ Everyone agrees on destination IDs, zone IDs, report schema, mission states and 
 **Gate:** deployed frontend calls deployed backend; four destination IDs are returned from the API.
 
 ### Phase 1 — Build the visual skeleton (Hour 1–4)
+**Status: IMPLEMENTED · acceptance pass open.** The responsive landing page, destination hubs and shared feature screens are in place; verify route and viewport behavior during Phase 7.
 
 - Create premium VAAYA hero and destination-selector section with all four places.
 - Build a destination hub template shared by all four destination IDs.
@@ -90,6 +137,7 @@ Everyone agrees on destination IDs, zone IDs, report schema, mission states and 
 **Gate:** all four destination cards open distinct pages; all shared components render for any destination ID.
 
 ### Phase 2 — Seed four destination packs and source data (Hour 3–9)
+**Status: PARTIAL.** Four packs, zones, source-linked places, weather integration, source status and OSM context maps are implemented. Direct OSM matching and a current Goa GTFS archive remain open.
 
 - Create Gulmarg, Goa, Rann of Kutch and Kaziranga destination JSON packs.
 - Curate 5–10 checked public places/activities for each; Goa has five zones and 15–25 places.
@@ -99,13 +147,14 @@ Everyone agrees on destination IDs, zone IDs, report schema, mission states and 
 - Add official source links for each destination; don't treat pages as APIs.
 - Optionally import Goa GTFS and label the feed's publication date/static nature.
 
-**OSM matching status:** the place schema now supports multiple OSM objects and cross-reference links. Gulmarg Gondola has two unverified candidate way IDs; the other seeded visitor places remain pending direct geometry checks. Do not render candidate IDs as verified pins.
+**OSM matching status:** the place schema supports multiple OSM objects and cross-reference links. Each destination now shows an OSM context map centered on its representative forecast coordinate, with source and scope disclosure. Of 40 visitor place references, 39 remain unmatched and Gulmarg Gondola has two unverified candidate way IDs. Do not render candidate IDs as verified pins. See [`docs/osm-place-matches.md`](docs/osm-place-matches.md).
 
 **Goa GTFS data check (2026-12-19):** Kadamba's [official feed page](https://ktclgoa.com/gtfs/) reports its file was last updated 2025-01-20. The [feed registry](https://mobilitydatabase.org/feeds/gtfs/mdb-3630) lists service through 2025-08-01. The checked-in implementation displays this expired status, links the operator page and withholds old route predictions. Import only after the operator publishes a refreshed service period and the archive passes `scripts/validate_ktcl_gtfs.py`.
 
 **Gate:** all four destination pages show populated place/experience cards and source-backed weather/context; source status is visible.
 
 ### Phase 3 — Community reports and media (Hour 8–14)
+**Status: IMPLEMENTED · NOT LIVE.** UI, API, private-upload design, validation, moderation and review/feed flows are in the repository. Deploy AWS resources and use consented media for the end-to-end gate.
 
 - Implement report categories shared across all destinations: crowd, cleanliness, access, facility issue, local event, activity update, local recommendation.
 - Add capture session, pre-signed S3 upload, server receipt timestamp and destination/zone association.
@@ -116,6 +165,7 @@ Everyone agrees on destination IDs, zone IDs, report schema, mission states and 
 **Gate:** report submitted in browser → private S3 object → destination-scoped DynamoDB record → review queue → approved feed on selected destination page.
 
 ### Phase 4 — Community mission lifecycle (Hour 13–21)
+**Status: IMPLEMENTED · DEMO INPUTS OPEN.** The shared steward, participant, evidence, handover and independent-review workflows are implemented. A permitted, repeatable Goa mission and live resources are not configured.
 
 - Local steward creates a mission in any supported destination using destination-specific mission templates.
 - Add steward approval with permission/safety fields.
@@ -129,6 +179,7 @@ Everyone agrees on destination IDs, zone IDs, report schema, mission states and 
 **Gate:** mission state transitions work; completion is blocked when required evidence/reviewer approval is missing.
 
 ### Phase 5 — Gamification, rewards and impact (Hour 19–25)
+**Status: IMPLEMENTED · LIVE DATA OPEN.** Capped idempotent rewards, wallet, demo vouchers and destination dashboard are implemented. Deployed persistence and real reviewed records are needed for acceptance.
 
 - Award XP for participation and accepted contributions under caps.
 - Award Impact Points only after approved mission evidence/handover.
@@ -139,6 +190,7 @@ Everyone agrees on destination IDs, zone IDs, report schema, mission states and 
 **Gate:** duplicate review events cannot duplicate points; rejected missions earn no Impact Points; dashboard filters by all four destination IDs.
 
 ### Phase 6 — Trip impact and intelligence polish (Hour 23–30)
+**Status: IMPLEMENTED WITH A SIMULATED EVENT.** Saved itineraries and deterministic impact results are browser-local and the source-change example is labelled simulated. Optional grounded Bedrock explanation is implemented but disabled by default.
 
 - Save an itinerary referencing destination/zone/place IDs.
 - Connect itinerary stops to source facts and activity dependencies.
@@ -149,6 +201,7 @@ Everyone agrees on destination IDs, zone IDs, report schema, mission states and 
 **Gate:** changing a fact produces a visible, explainable trip consequence without modifying unrelated destinations.
 
 ### Phase 7 — QA, security, polish and recording (Hour 29–36/42)
+**Status: OPEN.** No deployed acceptance run, repeatable seeded demo journey or video recording is recorded yet.
 
 - Run four-destination acceptance tests.
 - Test Goa's full community mission journey.
@@ -179,34 +232,38 @@ Do not delay the working community loop while trying to perfect a generic AI cha
 
 ## 8. Acceptance checklist
 
+The checklist below tracks repository implementation separately from live deployment. **DONE** items still need the Phase 7 acceptance pass before they count as accepted in a deployed MVP.
+
+Checklist key: `[x]` implemented in code; `[~]` partially complete or awaiting live verification/input; `[ ]` open.
+
 ### Four-destination coverage
-- [ ] Four destination cards are shown and selectable.
-- [ ] Each destination page has a populated data pack, zones, checked places/activities and source registry.
-- [ ] Each page uses the same community feed and mission components.
-- [ ] Weather connector returns actual responses for checked coordinates where available and shows attribution/time/scope.
-- [ ] Destination/source states show stale, unavailable and conflicting information honestly.
+- [x] Four destination cards are shown and selectable in the implemented frontend.
+- [~] Each destination page has a populated data pack, zones and source-linked visitor references. **Open:** direct OSM geometry matching for all 40 references; source names do not establish current access or operating status.
+- [x] Each page uses the shared community feed and mission components.
+- [~] The shared weather connector fetches runtime data and shows attribution, time and scope. **Open:** record a live acceptance result for each destination after deployment.
+- [x] Weather and source workflows expose stale, unavailable and review states. **Open:** validate these states against live sources during acceptance.
 
 ### Community
-- [ ] User submits a report with in-app media and destination/zone selection.
-- [ ] Upload goes to private S3 through a pre-signed URL.
-- [ ] Feed shows destination, zone, timestamp, trust/moderation state and attribution.
-- [ ] A steward can approve/reject; a user cannot self-verify a high-trust claim.
+- [x] The frontend and API implement report submission with in-app media and destination/zone selection.
+- [~] Private S3 upload uses presigned URLs in the implementation and is defined in CloudFormation. **Open:** deploy and verify the browser → S3 → DynamoDB path.
+- [x] Feed and review views carry destination, zone, server time and moderation/trust status.
+- [~] Token-gated review actions are implemented. **Open:** configure distinct operator secrets and confirm reviewer permissions in the deployed environment.
 
 ### Missions and rewards
-- [ ] Steward can create/approve a safe destination-appropriate mission.
-- [ ] Participant roster and capture session are recorded.
-- [ ] Cleanup mission requires handover evidence before environmental-impact completion.
-- [ ] Reviewer is independent from organiser.
-- [ ] Duplicate evidence/events do not create repeated points.
-- [ ] Rejected/incomplete mission earns no Impact Points.
-- [ ] Voucher is clearly demo-only unless there is a real partner agreement.
+- [~] Steward mission creation, safety/permission fields and approval are implemented. **Open:** configure an authorized steward and demonstrate a real permitted mission.
+- [x] Participant roster, geofenced check-ins and capture/evidence records are implemented.
+- [x] Cleanup completion requires recorded handover evidence and independent review.
+- [x] Independent reviewer workflow is implemented separately from mission organisation.
+- [x] Reward issuance uses idempotency keys and monthly caps.
+- [x] Rejected/incomplete missions do not earn Impact Points.
+- [x] Vouchers are clearly demo-only and carry no cash value or real merchant benefit.
 
 ### Demo/operations
-- [ ] All four destination pages and the full Goa walkthrough are deployed.
-- [ ] Logs and failure states are visible.
-- [ ] Test events and seeded records are labelled.
-- [ ] No secrets are committed.
-- [ ] Three-minute recording has a working fallback.
+- [ ] All four destination pages and the full Goa walkthrough are deployed. **Open:** AWS and Amplify resources have not been provisioned.
+- [~] Logging policy, health endpoint and frontend/API failure states are implemented. **Open:** inspect deployed logs and exercise failures.
+- [~] Simulated Trip Impact is visibly labelled. **Open:** no consented sample reports, mission evidence or repeatable seeded Goa records are present.
+- [x] Secrets are excluded from Git; operator credentials are supplied through deployment configuration.
+- [ ] Three-minute recording and fallback recording are not yet produced.
 
 ## 9. Three-minute video plan
 
@@ -220,6 +277,8 @@ See [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md). Start by showing all four destination ca
 - If no authorised collector can be represented in the demo, label handover flow as a test scenario and do not publish it as a real completed cleanup.
 - If video AI is slow, keep moderation status pending and show reviewer action; do not fake processing success.
 - If time is short, deliver four selectable destination packs and the Goa report→mission→review→rewards flow before Bedrock or Trip Impact polish.
+- AWS deployment may create billable resources; deploy only in an approved account and review the stack parameters before creating resources.
+- Do not mark the MVP “complete” from code status alone. The deployed four-destination and Goa end-to-end gates must pass, and all demo records must have truthful consent, permission, source and evidence labels.
 
 ## 11. Clean-room competition reminder
 
