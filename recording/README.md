@@ -45,6 +45,8 @@ The photo reel is a crop and zoom of the existing `frontend/src/images/goa.jpg`.
 
 ## Preflight results
 
+Run `python recording/design_test.py` with Playwright and Edge installed to check the redesign on the rehearsal server. The Rann of Kutch cover uses [Rudolph.A.furtado's CC0 photograph of Dhordo](https://commons.wikimedia.org/wiki/File%3A%27WHITE_DESERT%27_at_Dhordo_in_Great_Rann_of_Kutch.JPG).
+
 - [x] 68 Python tests passed with the isolated Python 3.12 dependencies above. Replace `-u recording/demo.py` with `-m unittest discover -s tests` to repeat.
 - [x] `npm --prefix frontend test`, `npm --prefix frontend run typecheck` and `npm --prefix frontend run build` passed. No frontend lint script is configured.
 - [x] Local API rehearsal reached independent approval and reconciled exactly one ledger entry.

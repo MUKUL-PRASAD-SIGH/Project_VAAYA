@@ -20,7 +20,7 @@ with sync_playwright() as p:
         print(name,flush=True)
     visit("/trips")
     page.locator(".trip-place-card").first.wait_for()
-    page.locator("label select").first.select_option("goa")
+    page.locator(".trip-controls select").first.select_option("goa")
     page.locator(".trip-place-card").first.wait_for()
     for i in range(2):
         page.get_by_text("Add stop",exact=True).first.click()
@@ -44,7 +44,7 @@ with sync_playwright() as p:
     shot("opening","main")
     shot("guides","#destinations")
     for destination in ("gulmarg","kaziranga","rann_of_kutch","goa"):
-        page.locator("header select").first.select_option(destination)
+        page.locator("header select[aria-label=Destination]").select_option(destination)
         page.wait_for_url("**/destinations/"+destination)
         page.locator("#places h3").first.wait_for()
         shot(destination,"main")
@@ -53,6 +53,7 @@ with sync_playwright() as p:
         page.set_viewport_size({"width":1440,"height":900})
     shot("zones","#zones")
     shot("reels","#reels")
+    page.locator("#reels video").first.evaluate("video=>video.play()")
     page.wait_for_function("document.querySelector('#reels video').currentTime>0")
     form=page.locator("#community form")
     form.locator("input[maxlength]").fill("Beach access walk · Demo")
