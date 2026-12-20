@@ -105,11 +105,6 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
         <a href="#community">Community</a>
         <a href="#missions">Missions</a>
       </nav>
-      <div className="hub-statusbar">
-        <span><i /> Official visitor references · {places.length} places</span>
-        <span>Place names are sourced; exact map matches are pending</span>
-      </div>
-
       <WeatherPanel destinationId={destination.id} />
       <div className="section chips areas"><button aria-pressed={!active} onClick={()=>choose("")}>All areas</button>{zones.map(z=><button key={z.id} aria-pressed={z.id===active} onClick={()=>choose(z.id)}>{z.name}</button>)}</div>
       <div className="atlas"><DestinationContextMap
