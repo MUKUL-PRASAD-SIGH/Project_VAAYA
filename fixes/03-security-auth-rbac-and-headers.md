@@ -129,8 +129,9 @@ class SecurityHeadersMiddleware:
                     (b"x-content-type-options", b"nosniff"),
                     (b"x-frame-options", b"DENY"),
                     (b"referrer-policy", b"strict-origin-when-cross-origin"),
-                    (b"cache-control", b"no-store") if scope["path"].startswith("/api/v1/review") or scope["path"].startswith("/api/v1/steward") else (b"x-vaaya-api", b"1"),
                 ])
+                if scope["path"].startswith(("/api/v1/review", "/api/v1/steward", "/api/v1/demo-voucher-partner")):
+                    headers.append((b"cache-control", b"no-store"))
                 message["headers"] = headers
             await send(message)
 

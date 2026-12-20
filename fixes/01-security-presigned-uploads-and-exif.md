@@ -144,7 +144,7 @@ from base64 import b64encode
 from io import BytesIO
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-MAX_IMAGE_PIXELS = 40_000_000  # Defend against decompression bombs
+MAX_IMAGE_PIXELS = 16_000_000  # Keep peak memory well within 1024 MB Lambda limit
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 _PIL_FORMATS = {
@@ -155,7 +155,7 @@ _PIL_FORMATS = {
 
 
 def sanitize_image_bytes(raw_bytes: bytes, content_type: str) -> bytes:
-    """Re-encode JPEG/PNG/WebP bytes to strip EXIF, GPS, XMP, and IPTC metadata."""
+    """Re-encode JPEG/PNG/WebP bytes in C without EXIF/GPS/XMP/IPTC metadata."""
     target_format, save_kwargs = _PIL_FORMATS[content_type]
     try:
         with Image.open(BytesIO(raw_bytes)) as img:
@@ -164,10 +164,12 @@ def sanitize_image_bytes(raw_bytes: bytes, content_type: str) -> bytes:
             transposed = ImageOps.exif_transpose(img)
             if target_format == "JPEG" and transposed.mode not in {"RGB", "L"}:
                 transposed = transposed.convert("RGB")
-            clean = Image.new(transposed.mode, transposed.size)
-            clean.putdata(list(transposed.getdata()))
+            elif target_format == "PNG" and transposed.mode == "P":
+                transposed = transposed.convert("RGBA")
+            transposed.info.clear()
             output = BytesIO()
-            clean.save(output, format=target_format, **save_kwargs)
+            # Omitting exif= and icc_profile= drops camera/GPS/XMP chunks without Python pixel-list copies.
+            transposed.save(output, format=target_format, **save_kwargs)
             return output.getvalue()
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as error:
         raise InvalidUploadedMediaError("The uploaded image could not be decoded safely.") from error
@@ -204,11 +206,21 @@ def _promote_media(record: dict[str, Any], permanent_key: str) -> tuple[str, int
         ContentType=content_type,
     )
     return permanent_key, int(record["size_bytes"]), record["checksum_sha256"]
+
+
+def promote_uploaded_media(record: dict[str, Any], report_id: str) -> tuple[str, int, str]:
+    permanent_key = f"community-reports/records/{record['destination_id']}/{report_id}"
+    return _promote_media(record, permanent_key)
+
+
+def promote_mission_evidence_media(record: dict[str, Any], evidence_id: str) -> tuple[str, int, str]:
+    permanent_key = f"mission-evidence/records/{record['mission_id']}/{evidence_id}"
+    return _promote_media(record, permanent_key)
 ```
 
-Update `promote_uploaded_media` and `promote_mission_evidence_media` to call `_promote_media`:
-- Keep `upload["checksum_sha256"]` for `hash-lock#...` deduplication (so duplicate raw uploads are still caught).
-- Store `cleaned_size_bytes` and `cleaned_checksum` (or keep `original_checksum_sha256` separately) on the DynamoDB report/evidence item.
+Update `promote_uploaded_media` (`backend/app/api/reports.py` line 133) and `promote_mission_evidence_media` (`backend/app/api/mission_evidence.py` line 232) to unpack `(permanent_object_key, clean_size_bytes, clean_checksum_sha256)`:
+- Keep `upload["checksum_sha256"]` for `hash-lock#...` deduplication (so duplicate raw uploads are still caught before processing).
+- Store `size_bytes: clean_size_bytes` and `cleaned_checksum_sha256: clean_checksum_sha256` on the DynamoDB report/evidence item (keeping `checksum_sha256` as the original uploaded digest or updating it consistently with `MissionEvidenceView`).
 - For `video/mp4`, use `MetadataDirective="REPLACE"` on `copy_object` (strips custom S3 user metadata) and optionally add a container-level `ffmpeg -map_metadata -1 -c copy` async step in an SQS worker if MP4 quicktime `udta`/`meta` atoms need stripping.
 
 ---

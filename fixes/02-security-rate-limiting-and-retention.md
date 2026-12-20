@@ -57,6 +57,7 @@ Export `RateLimitsTableName` in `Outputs` and wire `VAAYA_RATE_LIMITS_TABLE` int
 ```python
 import hashlib
 import os
+import re
 import time
 from dataclasses import dataclass
 
@@ -72,12 +73,29 @@ class RateRule:
     window_seconds: int
 
 
-ROUTE_RULES: dict[tuple[str, str], RateRule] = {
+EXACT_RULES: dict[tuple[str, str], RateRule] = {
     ("POST", "/api/v1/media/upload-url"): RateRule("upload-intent", limit=10, window_seconds=3600),
     ("POST", "/api/v1/reports"): RateRule("report-complete", limit=10, window_seconds=3600),
     ("POST", "/api/v1/participants/profile"): RateRule("profile-create", limit=5, window_seconds=3600),
     ("POST", "/api/v1/trip-impact/explanation"): RateRule("bedrock-explain", limit=10, window_seconds=3600),
 }
+
+PATTERN_RULES: tuple[tuple[str, re.Pattern[str], RateRule], ...] = (
+    ("POST", re.compile(r"^/api/v1/missions/[^/]+/join$"), RateRule("mission-join", limit=15, window_seconds=3600)),
+    ("POST", re.compile(r"^/api/v1/missions/[^/]+/checkins$"), RateRule("mission-checkin", limit=20, window_seconds=3600)),
+    ("POST", re.compile(r"^/api/v1/missions/[^/]+/evidence/upload-url$"), RateRule("evidence-intent", limit=30, window_seconds=3600)),
+    ("POST", re.compile(r"^/api/v1/missions/[^/]+/evidence$"), RateRule("evidence-complete", limit=30, window_seconds=3600)),
+    ("POST", re.compile(r"^/api/v1/missions/[^/]+/batch-scans$"), RateRule("batch-scan", limit=60, window_seconds=3600)),
+)
+
+
+def _match_rule(method: str, path: str) -> RateRule | None:
+    if (method, path) in EXACT_RULES:
+        return EXACT_RULES[(method, path)]
+    for rule_method, pattern, rule in PATTERN_RULES:
+        if method == rule_method and pattern.match(path):
+            return rule
+    return None
 
 
 def _client_ip(scope: dict) -> str | None:
@@ -129,7 +147,7 @@ class RateLimitMiddleware:
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":
-            rule = ROUTE_RULES.get((scope["method"], scope["path"]))
+            rule = _match_rule(scope["method"], scope["path"])
             if rule is not None:
                 ip = _client_ip(scope)
                 if not ip:
@@ -208,7 +226,7 @@ Under `CommunityMediaBucket.Properties.LifecycleConfiguration.Rules`:
             ExpirationInDays: !Ref MissionEvidenceRetentionDays
 ```
 
-Also grant `s3:PutObjectTagging` on `community-reports/records/*` and `s3:DeleteObject` on `community-reports/records/*` (for explicit deletion/withdrawal) in `CommunityReportsAccessPolicy`.
+Also grant `s3:PutObjectTagging` and `s3:DeleteObject` on `community-reports/records/*` (for explicit deletion/withdrawal) in `CommunityReportsAccessPolicy`, plus `dynamodb:DeleteItem` on `CommunityReportsTable` (or add a TTL attribute `expires_at` on `CommunityReportsTable` so purged `hash-lock#...` locks expire cleanly without granting `DeleteItem`).
 
 ### Suggested Cleanup on Report Rejection & Consent Withdrawal (`backend/app/services/report_repository.py` + `media_storage.py`)
 

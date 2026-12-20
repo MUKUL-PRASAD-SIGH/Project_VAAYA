@@ -22,40 +22,41 @@
 
 ### Suggested Fix (`list_public_missions` & `list_public_reports`)
 
-Paginate `LastEvaluatedKey` until the desired page size is reached (with a bounded page cap so one call never scans unbounded history):
+Notice that `destination-missions-index` has `RANGE` key `destination_start_time`, which `_update_status()` prefixes with `f"{status}#"`. Instead of scanning through drafts/rejected/completed records with a `FilterExpression`, query the 4 active statuses directly with `KeyConditionExpression` (`begins_with(f"{status}#")`), and paginate `LastEvaluatedKey` on `list_public_reports` when `zone_id` is supplied:
 
 ```python
 def list_public_missions(destination_id: str, limit: int = 100) -> list[dict[str, Any]]:
     missions, _, _, _ = _tables()
     now = datetime.now(timezone.utc)
     active_items: list[dict[str, Any]] = []
-    exclusive_start_key: dict[str, Any] | None = None
 
-    for _ in range(10):  # Bounded page guard
-        query: dict[str, Any] = {
-            "IndexName": "destination-missions-index",
-            "KeyConditionExpression": Key("destination_id").eq(destination_id),
-            "FilterExpression": Attr("status").is_in(
-                ["recruiting", "active", "evidence_submitted", "handover_pending"]
-            ),
-            "ScanIndexForward": True,
-            "Limit": 100,
-        }
-        if exclusive_start_key:
-            query["ExclusiveStartKey"] = exclusive_start_key
-        response = missions.query(**query)
-        for item in response.get("Items", []):
-            if not item.get("ends_at") or datetime.fromisoformat(item["ends_at"]) >= now:
-                active_items.append(item)
-                if len(active_items) >= limit:
-                    return active_items[:limit]
-        exclusive_start_key = response.get("LastEvaluatedKey")
-        if not exclusive_start_key:
-            break
+    for status in ("recruiting", "active", "evidence_submitted", "handover_pending"):
+        exclusive_start_key: dict[str, Any] | None = None
+        while True:
+            query: dict[str, Any] = {
+                "IndexName": "destination-missions-index",
+                "KeyConditionExpression": (
+                    Key("destination_id").eq(destination_id)
+                    & Key("destination_start_time").begins_with(f"{status}#")
+                ),
+                "ScanIndexForward": True,
+                "Limit": limit,
+            }
+            if exclusive_start_key:
+                query["ExclusiveStartKey"] = exclusive_start_key
+            response = missions.query(**query)
+            for item in response.get("Items", []):
+                if not item.get("ends_at") or datetime.fromisoformat(item["ends_at"]) >= now:
+                    active_items.append(item)
+                    if len(active_items) >= limit:
+                        return active_items[:limit]
+            exclusive_start_key = response.get("LastEvaluatedKey")
+            if not exclusive_start_key:
+                break
     return active_items
 ```
 
-Apply the same `LastEvaluatedKey` loop in `list_public_reports(destination_id, zone_id, limit)` when `zone_id` is supplied, stopping as soon as `len(results) >= limit`.
+Apply the `LastEvaluatedKey` loop in `list_public_reports(destination_id, zone_id, limit)` when `zone_id` is supplied, stopping as soon as `len(results) >= limit`.
 
 *(Longer-term index optimization: store `destination_zone_status_time = f"{zone_id}#approved#{received_at}"` in a GSI so zone-filtered feed queries do not need `FilterExpression` at all.)*
 
@@ -82,24 +83,31 @@ With 50 completed missions and 1,000 vouchers, a single public `GET /api/v1/dest
 
 ```python
 # Atomic increment snippet when mission completion is approved
-# Inside review_mission_evidence / impact counter update:
+# Only add reported_weight_kg when at least one handover reported weight,
+# so ImpactDashboard preserves "No handover weight has been recorded." (null) otherwise.
+add_parts = [
+    "approved_missions :one",
+    "verified_participations :parts",
+    "verified_evidence_items :ev",
+    "reviewed_handovers :ho",
+    "handed_over_batches :ba",
+]
+expr_values: dict[str, Any] = {
+    ":one": 1,
+    ":parts": len(members),
+    ":ev": evidence_count,
+    ":ho": len(handovers),
+    ":ba": handed_over_batch_count,
+    ":now": now,
+}
+if weights_reported:
+    add_parts.append("reported_weight_kg :wt")
+    expr_values[":wt"] = Decimal(str(round(total_weight_kg, 3)))
+
 caps_table.update_item(
     Key={"participant_month_id": f"impact#{mission['destination_id']}"},
-    UpdateExpression=(
-        "ADD approved_missions :one, verified_participations :parts, "
-        "verified_evidence_items :ev, reviewed_handovers :ho, "
-        "handed_over_batches :ba, reported_weight_kg :wt "
-        "SET updated_at = :now"
-    ),
-    ExpressionAttributeValues={
-        ":one": 1,
-        ":parts": len(members),
-        ":ev": evidence_count,
-        ":ho": len(handovers),
-        ":ba": handed_over_batch_count,
-        ":wt": Decimal(str(round(total_weight_kg, 3))),
-        ":now": now,
-    },
+    UpdateExpression="ADD " + ", ".join(add_parts) + " SET updated_at = :now",
+    ExpressionAttributeValues=expr_values,
 )
 ```
 

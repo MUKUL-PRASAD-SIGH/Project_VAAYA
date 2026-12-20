@@ -154,7 +154,17 @@ cd frontend; npm ci; npm test; npm run build
 
 ---
 
-## 5. Goa GTFS Refresh Workflow
+## 5. Use Client-Side SPA Navigation for Internal Links (`DestinationHub.tsx`, `MissionBoard.tsx`, `RewardsWallet.tsx`, `TripPlanner.tsx`)
+
+### Current Problem
+Many internal links (`<a href="/trips">`, `<a href="/rewards">`, `<a href="/steward">`, `<a href="/missions/...">`) omit an `onClick` handler wired to `useAppNavigation().navigate(...)`. Every click triggers a full browser reload, re-fetching `/api/v1/destinations` and hitting API Gateway's tight `5 req/s` rate limit (`ThrottlingRateLimit: 5`).
+
+### Suggested Fix (`frontend/src/components/AppLink.tsx` — new)
+Create a lightweight `<AppLink>` wrapper that intercepts left-clicks without modifier keys (`metaKey`, `ctrlKey`, `shiftKey`, `altKey`) and calls `navigate(to)` while keeping standard `<a href>` semantics for right-click / open-in-new-tab.
+
+---
+
+## 6. Goa GTFS Refresh Workflow
 
 When Kadamba Transport Corporation (`https://ktclgoa.com/gtfs/`) publishes an archive covering current dates:
 1. Download to a temporary path outside Git and run:
