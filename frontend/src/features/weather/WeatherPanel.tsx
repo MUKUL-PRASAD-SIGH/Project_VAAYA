@@ -72,12 +72,12 @@ export function WeatherPanel({ destinationId }: WeatherPanelProps) {
     <section aria-labelledby="weather-title" className="weather-panel section">
       <div className="weather-panel__heading">
         <div>
-          <p className="eyebrow">Conditions from a forecast model</p>
+          <p className="eyebrow">Local forecast</p>
           <h2 id="weather-title">Weather <em>context.</em></h2>
         </div>
         {weather && (
           <span className={`weather-status weather-status--${weather.status}`}>
-            {weather.status === "fresh" ? "Recently fetched" : weather.status === "stale" ? "Last response · stale" : "Unavailable"}
+            {weather.status === "fresh" ? "Updated" : weather.status === "stale" ? "Last response · stale" : "Unavailable"}
           </span>
         )}
       </div>
@@ -101,7 +101,6 @@ export function WeatherPanel({ destinationId }: WeatherPanelProps) {
             <div><dt>Humidity</dt><dd>{formatValue(weather.relative_humidity?.value)}{weather.relative_humidity?.unit ?? "%"}</dd></div>
             <div><dt>Precipitation</dt><dd>{formatValue(weather.precipitation?.value, 1)} {weather.precipitation?.unit ?? "mm"}</dd></div>
             <div><dt>Wind</dt><dd>{formatValue(weather.wind_speed?.value)} {weather.wind_speed?.unit ?? "km/h"}</dd></div>
-            <div><dt>Model time</dt><dd>{weather.observed_at ?? "—"} <span>{weather.timezone}</span></dd></div>
           </dl>
         </div>
       )}
@@ -109,8 +108,8 @@ export function WeatherPanel({ destinationId }: WeatherPanelProps) {
       {weather && (
         <div className="weather-panel__footnote">
           <p>
-            {weather.fetched_at && <>Fetched {new Date(weather.fetched_at).toLocaleString()} · </>}
-            <a href={weather.source_url} rel="noreferrer" target="_blank">{weather.attribution} ↗</a>
+            {weather.fetched_at && <>Updated on {new Date(weather.fetched_at).toLocaleString()} · </>}
+            {weather.attribution}
           </p>
         </div>
       )}

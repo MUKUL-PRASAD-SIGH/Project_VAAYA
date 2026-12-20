@@ -56,7 +56,7 @@ class Local:
             self.cover = (root / "frontend/src/images/goa.jpg").read_bytes()
             body = dict(body, content_type="image/jpeg", size_bytes=len(self.cover), checksum_sha256=checksum(self.cover))
         if path == "/api/v1/reports" and method == "POST":
-            body = dict(body, headline="North shore field note · Demo", description="A practice observation for the beach team. Illustrative Goa cover photo.")
+            body = dict(body, headline="North shore field note", description="A practice observation for the beach team. Illustrative Goa cover photo.")
         response = self.client.request(method,path,json=body,**kwargs)
         assert response.status_code == status, (path,response.status_code,response.text[:240])
         result = response.json()
@@ -93,9 +93,9 @@ def main():
                 stack.enter_context(patch.object(module,"uuid4",next_id))
         api = Local(client)
         workflow.run_workflow(api, dict(mission_template_id="goa-public-space-cleanup",
-            test_permission_reference="https://example.invalid/demo",test_handover_partner="Demo collection desk"),
-            sender=send,delay=3,title="North shore sweep · Demo")
-        proposal = dict(api.proposal,title="Baga beach circle · Demo", starts_at=(workflow.datetime.now(workflow.timezone.utc)+workflow.timedelta(hours=1)).isoformat(),
+            test_permission_reference="https://example.invalid/demo",test_handover_partner="Practice collection desk"),
+            sender=send,delay=3,title="North shore sweep")
+        proposal = dict(api.proposal,title="Baga beach circle", starts_at=(workflow.datetime.now(workflow.timezone.utc)+workflow.timedelta(hours=1)).isoformat(),
                         ends_at=(workflow.datetime.now(workflow.timezone.utc)+workflow.timedelta(hours=3)).isoformat())
         headers = {"X-VAAYA-Steward-Token":"practice-steward"}
         mid = api.request("POST","/api/v1/missions",body=proposal,headers=headers,status=201)["mission_id"]

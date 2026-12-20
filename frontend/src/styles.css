@@ -216,6 +216,27 @@ h1 em, h2 em { color: var(--teal); font-weight: 400; }
 .place-card__mapline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); color: #a4684c; font-size: 12px; font-weight: 650; }
 .place-card__mapline a { color: var(--teal); }
 .place-attribution { margin: 17px 0 0; color: #718077; font-size: 12px; line-height: 1.6; }
+.hub-places .place-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+.hub-places .place-card { display: block; min-width: 0; min-height: 142px; padding: 20px; border-radius: 8px; }
+.hub-places .place-card__eyebrow { margin-bottom: 12px; line-height: 1.5; letter-spacing: .055em; }
+.hub-places .place-card h3 { margin-bottom: 17px; font-size: clamp(20px, 2vw, 24px); }
+.hub-places .place-card a { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 13px; border-radius: 24px; background: var(--mint); color: var(--forest); font-size: 13px; font-weight: 700; text-decoration: none; }
+.hub-places .place-card a:hover { background: #d7e8dc; }
+.hub-places .place-attribution { margin-top: 18px; }
+.visitor-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 760px; }
+.visitor-controls label { display: grid; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 650; }
+.visitor-controls select { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink); font: inherit; }
+.visitor-guide { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px 14px; max-width: 760px; padding: 18px; border-radius: 8px; background: var(--paper-deep); }
+.visitor-guide label, .visitor-guide p { grid-column: 1 / -1; margin: 0; }
+.visitor-guide label { color: var(--ink); font-size: 14px; font-weight: 650; }
+.visitor-guide input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); font: inherit; }
+.visitor-guide button { min-height: 48px; }
+@media (max-width: 600px) {
+  .visitor-controls, .visitor-guide { grid-template-columns: 1fr; }
+  .visitor-guide label, .visitor-guide p { grid-column: auto; }
+  .visitor-guide button { justify-self: start; }
+  .hub-places .place-card { min-height: 0; }
+}
 .weather-panel { padding-top: 39px; padding-bottom: 48px; }
 .weather-panel__heading { display: flex; align-items: end; justify-content: space-between; gap: 25px; margin-bottom: 21px; }
 .weather-panel__heading h2 { margin: 0; color: var(--navy); font-size: clamp(33px, 4vw, 46px); line-height: 1; }
@@ -423,6 +444,16 @@ h1 em, h2 em { color: var(--teal); font-weight: 400; }
 .transit-feed-panel__copy dd { margin: 0; color: #526b5f; font-size: 12px; font-weight: 700; line-height: 1.5; }
 .transit-feed-panel__copy dd.transit-feed-panel__expired { color: #9b543d; }
 .transit-feed-panel__limitation { padding-left: 11px; border-left: 2px solid #b98151; }
+.transit-feed-panel__routes { display: grid; gap: 9px; margin: 18px 0; }
+.transit-feed-panel__routes-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--navy); font-size: 12px; font-weight: 700; }
+.transit-feed-panel__routes-heading small { color: var(--muted); font-size: 11px; font-weight: 400; }
+.transit-feed-panel__route { display: grid; grid-template-columns: 43px 1fr; gap: 11px; padding: 12px; border: 1px solid var(--line); background: #fffdfa; }
+.transit-feed-panel__route-code { display: grid; width: 39px; height: 32px; place-items: center; background: #e5eee7; color: #31594d; font-size: 11px; font-weight: 800; }
+.transit-feed-panel__route h3 { margin: 0 0 4px; color: var(--navy); font-size: 12px; line-height: 1.5; }
+.transit-feed-panel__route p { margin: 0 0 7px; color: var(--muted); font-size: 11px; }
+.transit-feed-panel__route strong { color: #526b5f; font-size: 11px; letter-spacing: .2px; }
+.transit-feed-panel__route-source { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.transit-feed-panel__route-source a { color: #526b5f; font-weight: 700; }
 .transit-feed-panel__links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0; }
 .transit-feed-panel__links a:not(.button) { color: #526b5f; font-size: 12px; }
 .transit-feed-panel__copy > small { color: var(--muted); font-size: 12px; line-height: 1.6; }
@@ -469,6 +500,9 @@ h1 em, h2 em { color: var(--teal); font-weight: 400; }
   .weather-panel__heading { align-items: flex-start; flex-direction: column; }
   .weather-panel__content { padding: 20px; }
   .weather-panel__footnote { flex-direction: column; }
+  .transit-feed-panel__card { grid-template-columns: 1fr; padding: 18px; }
+  .transit-feed-panel__copy dl { grid-template-columns: 1fr; }
+  .transit-feed-panel__routes-heading { align-items: flex-start; flex-direction: column; }
   .destination-map.section { width: calc(100% - 36px); }
   .destination-map__heading { align-items: flex-start; flex-direction: column; }
   .destination-map__footnote { flex-direction: column; }
@@ -755,3 +789,8 @@ button:not(:disabled):active, .button:active { transform: scale(.98); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+.visitor-controls, .visitor-guide { display:flex; flex-wrap:wrap; gap:1rem; align-items:end; margin:1.25rem 0; }
+.visitor-controls label { display:grid; gap:.4rem; }
+.visitor-controls select, .visitor-guide input { padding:.7rem; font:inherit; max-width:100%; color:var(--navy); background:var(--surface); border:1px solid var(--line); }
+.visitor-guide label, .visitor-guide p { flex-basis:100%; margin:0; }
+.visitor-guide input { flex:1 1 15rem; }

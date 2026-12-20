@@ -68,7 +68,7 @@
     "checked_at": "2026-12-19",
     "license": "Creative Commons Attribution 4.0 (CC BY 4.0)",
     "attribution": "Kadamba Transport Corporation Limited",
-    "limitations": "The page reports a 2025-01-20 update; the indexed service range ends 2025-08-01. The schedule is expired and is not used for current route or departure predictions. No GTFS-Realtime data is connected."
+    "limitations": "The page reports a 2025-01-20 update; the indexed service range ends 2025-08-01. VAAYA displays only a small, clearly labeled historical route/timetable preview for demonstration, not current departure predictions. No GTFS-Realtime data is connected."
   },
   {
     "id": "goa_heritage_places",

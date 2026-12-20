@@ -4,18 +4,16 @@ import { getCommunityReports, type CommunityReport } from "./lib/community";
 import { getDestinationImpact, type DestinationImpact } from "./lib/rewards";
 import { getDestinationMissions, type Mission } from "./lib/missions";
 import { getDestinationWeather } from "./lib/weather";
-import { getDestinationPlaces, getDestinationSources, type DestinationPlace } from "./lib/places";
+import { getDestinationPlaces, type DestinationPlace } from "./lib/places";
 
 export function Pulse({id}:{id:string}) {
   const [weather,setWeather]=useState("Checking weather…");
-  const [coverage,setCoverage]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
-    getDestinationWeather(id,controller.signal).then(w=>setWeather(w.temperature ? w.temperature.value+w.temperature.unit+" · "+w.status+" · Open-Meteo" : "Weather unavailable")).catch(()=>setWeather("Weather unavailable"));
-    getDestinationSources(id,controller.signal).then(s=>setCoverage(s.length+" sources")).catch(()=>setCoverage("Sources unavailable"));
+    getDestinationWeather(id,controller.signal).then(w=>setWeather(w.temperature ? w.temperature.value+w.temperature.unit+" · Open-Meteo" : "Weather unavailable")).catch(()=>setWeather("Weather unavailable"));
     return ()=>controller.abort();
   },[id]);
-  return <p className="pulse">{coverage} · {weather}</p>
+  return <p className="pulse">{weather}</p>
 }
 
 function Reel({post,id}:{post:CommunityReport,id:string}){
@@ -25,7 +23,6 @@ function Reel({post,id}:{post:CommunityReport,id:string}){
     {!broken && (post.content_type==="video/mp4"?<video src={post.media_url} controls playsInline loop onError={()=>fail(true)}/>:<img src={post.media_url} alt={post.headline} onError={()=>fail(true)}/>)}
     <div><small>{id.replaceAll("_"," ")} / {post.zone_name} · Anonymous contributor</small>
     <h3>{post.headline}</h3><p>{post.description}</p>
-    <small>{post.trust_status.replaceAll("_"," ")} · Received {new Date(post.received_at).toLocaleString()}</small>
     {broken && <a href={url}>Reload media ↗</a>}
     <Actions id={id} entry={post.report_id}/></div>
   </article>
@@ -48,6 +45,9 @@ export function Discover({id,area=""}:{id:string;area?:string}){
     getDestinationPlaces(id,c.signal).then(catalog).catch(unavailable);
     return ()=>c.abort();
   },[id]);
+  const uniquePosts = [...new Map((posts ?? []).map(post => [
+    [post.zone_id, post.headline.trim().toLowerCase(), post.media_url].join("|"), post,
+  ])).values()];
   const open=missions?.filter(m=>m.status==="recruiting"&&(!area||area===m.zone_id));
   const results=places.filter(p=>!area||area===p.zone_id).filter(p=>[p.name,p.category,p.zone_id.replaceAll("-"," "),p.summary].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="section discover" id="reels">
@@ -63,7 +63,7 @@ export function Discover({id,area=""}:{id:string;area?:string}){
     {impact && <div className="numbers">{[[impact.approved_missions,"Approved missions"],[impact.verified_evidence_items,"Evidence items"],[impact.reviewed_handovers,"Handovers"]].map(([n,label])=><div key={label}><strong>{n}</strong>{label}</div>)}</div>}
     {failed && <a href={guide+"#reels"}>Some records unavailable · Reload guide</a>}
     <label>Explore the guide by area or interest<input type="search" placeholder="Try beach, heritage or a zone" value={query} onChange={e=>ask(e.target.value)}/></label>
-    {results.slice(0,3).map(p=><p key={p.id}><a href={guide+"#places"}>{p.name} ↗</a> · {p.summary}</p>)}
+    {results.slice(0,3).map(p=><p key={p.id}><a href={guide+"#places"}>{p.name} ↗</a> · {p.category}</p>)}
     {!results.length && <p>No matching guide entries.</p>}
     <a href={guide+"#weather-title"}>Check the forecast and its source →</a></div>
   </section>

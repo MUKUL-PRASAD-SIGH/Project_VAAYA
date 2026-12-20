@@ -41,6 +41,7 @@ const principles = [
 ];
 
 export default function App() {
+  const [signed, sign] = useState(() => sessionStorage.getItem("visitor-demo") === "yes");
   const [ids,filter]=useState<string[]|null>(null);
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const matches=destinations.filter(d=>!ids||ids.includes(d.id));
@@ -69,6 +70,12 @@ export default function App() {
     return () => controller.abort();
   }, [loadDestinations]);
 
+  if (!signed && (pathname === "/" || pathname === "/index.html" || pathname.startsWith("/destinations/"))) {
+    return <main className="hero"><section className="hero__copy"><p className="eyebrow">VAAYA</p>
+      <h1>Welcome to <em>VAAYA.</em></h1><p className="hero__intro">Choose a destination and meet your local guide.</p>
+      <button className="button button--dark" onClick={() => { sessionStorage.setItem("visitor-demo", "yes"); sign(true); }}>Continue as guest →</button>
+    </section></main>;
+  }
   if (pathname === "/reels") return <Reels id={current()}/>;
   if (pathname === "/missions") {
     const id=current();

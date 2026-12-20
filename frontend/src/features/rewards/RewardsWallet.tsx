@@ -29,7 +29,7 @@ export function RewardsWallet() {
         <a href="/steward">Steward workspace</a>
       </SiteHeader>
       <section className="review-section section">
-        <div className="review-section__heading"><div><p className="eyebrow">Only after an independent review</p><h1>Your <em>field wallet.</em></h1></div><p>Points and XP come from reviewed mission completion. They are non-cash demo rewards, never calculated by kilograms collected.</p></div>
+        <div className="review-section__heading"><div><p className="eyebrow">Only after an independent review</p><h1>Your <em>field wallet.</em></h1></div><p>Points and XP come from reviewed mission completion. They are non-cash rewards, never calculated by kilograms collected.</p></div>
         {loading && <p className="service-message" role="status">Loading your private wallet…</p>}
         {error && <div className="service-message service-message--error" role="alert">
           <div><strong>Wallet unavailable</strong><p>{error}</p></div>
@@ -51,7 +51,7 @@ export function RewardsWallet() {
           <p className="wallet-privacy">Anonymous profile · {wallet.participant_id.slice(0, 8)}… · Your browser credential is needed to access this wallet. Clearing browser storage loses this profile.</p>
         </>}
       </section>
-      <footer className="site-footer section"><p>Reward values are provisional, configurable, capped and non-cash. Real vouchers, settlement and merchant benefits are not promised; demo codes carry no cash value.</p></footer>
+      <footer className="site-footer section"><p>Reward values are provisional, configurable, capped and non-cash. Real vouchers, settlement and merchant benefits are not promised; codes carry no cash value.</p></footer>
     </main>
   );
 }

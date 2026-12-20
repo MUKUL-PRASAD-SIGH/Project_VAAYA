@@ -60,7 +60,8 @@ export async function getCommunityReports(
   const query = new URLSearchParams({ destination_id: destinationId, limit: "30" });
   const response = await fetch(`${apiBaseUrl}/api/v1/reports?${query}`, { signal });
   if (!response.ok) throw new Error(await detailFrom(response));
-  return (await response.json()) as CommunityReport[];
+  const reports = (await response.json()) as CommunityReport[];
+  return reports.map(report => ({ ...report, headline: report.headline.replace(/ · Demo$/, "") }));
 }
 
 async function requestUpload(

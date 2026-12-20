@@ -54,10 +54,7 @@ function ReportCard({ report, zones }: { report: CommunityReport; zones: Destina
         <h3>{report.headline}</h3>
         <p>{report.description}</p>
         <div className="report-card__social"><Actions id={report.destination_id} entry={report.report_id}/><a className="report-card__mission-link" href="#missions">Explore missions <span aria-hidden="true">↗</span></a></div>
-        <div className="report-card__trust">
-          <span>{report.trust_status === "steward_verified" ? "Steward reviewed" : "Community reported"}</span>
-          <time dateTime={report.received_at}>Received {new Date(report.received_at).toLocaleString()}</time>
-        </div>
+
       </div>
     </article>
   );
@@ -167,7 +164,7 @@ export function CommunityReports({ destinationId, destinationName, zones, area }
           <p className="eyebrow">First-hand local context</p>
           <h2 id="community-reports-title">Community <em>notes.</em></h2>
         </div>
-        <p>Reports are private until a reviewer approves them. Each feed item shows its zone, server receipt time and trust state.</p>
+        <p>Reports are private until a reviewer approves them. </p>
       </div>
 
       <div className="community-reports__layout">
@@ -207,7 +204,7 @@ export function CommunityReports({ destinationId, destinationName, zones, area }
           </label>
           <label className="report-form__consent">
             <input checked={automatedModerationConsent} onChange={(event) => setAutomatedModerationConsent(event.target.checked)} type="checkbox" />
-            If available, allow AWS Rekognition to suggest content labels for reviewer assistance. This will not decide approval or rejection.
+            If available, allow automated review to suggest content labels for reviewer assistance. This will not decide approval or rejection.
           </label>
           <p className="report-form__privacy">Your precise device location is not collected by this form. The selected zone and server receipt time are recorded.</p>
           <button className="button button--dark" disabled={submitting || zones.length === 0 || storageUnavailable} type="submit">

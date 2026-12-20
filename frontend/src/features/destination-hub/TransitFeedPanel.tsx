@@ -5,9 +5,23 @@ interface TransitFeedPanelProps {
   destinationId: string;
 }
 
-function formatDate(value: string): string {
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" });
-}
+
+const archivedGoaRoutes = [
+  {
+    code: "G1",
+    name: "Panaji loop · Church Square, Goa Art College, Panaji Market",
+    firstStop: "Panaji Bus Stand",
+    departures: "08:00 · 08:10 · 08:30 · 09:00 · 09:10",
+    stops: "22 stops",
+  },
+  {
+    code: "MRG1",
+    name: "Margao → Panaji via Cortalim",
+    firstStop: "Panaji KTC Bus Stand",
+    departures: "08:30 · 08:50 · 09:15 · 09:30 · 09:50",
+    stops: "Published route timetable",
+  },
+];
 
 export function TransitFeedPanel({ destinationId }: TransitFeedPanelProps) {
   const [feed, setFeed] = useState<TransitFeedStatus | null>(null);
@@ -27,17 +41,21 @@ export function TransitFeedPanel({ destinationId }: TransitFeedPanelProps) {
   if (error) return <section aria-label="Public transport schedule status" className="transit-feed-panel section"><p className="service-message">{error}</p></section>;
   if (!feed) return <section aria-label="Public transport schedule status" className="transit-feed-panel section"><p className="service-message">Loading transport schedule status…</p></section>;
 
-  const expired = feed.data_status === "expired";
   return (
     <section aria-labelledby="transit-feed-title" className="transit-feed-panel section">
-      <div className="transit-feed-panel__card">
-        <div className="transit-feed-panel__copy"><p className="eyebrow">Public transport · {feed.operator}</p><h2 id="transit-feed-title">Goa bus <em>schedules.</em></h2><p>Kadamba has published a static GTFS schedule for trip-planning tools. The indexed service period has expired; this is not live vehicle tracking.</p>
-          <dl><div><dt>Feed status</dt><dd className={expired ? "transit-feed-panel__expired" : ""}>{expired ? "Expired static feed" : "Static schedule"}</dd></div><div><dt>Publisher page update</dt><dd>{formatDate(feed.publisher_updated_at)}</dd></div><div><dt>Service period listed</dt><dd>{formatDate(feed.service_start_date)} – {formatDate(feed.service_end_date)}</dd></div></dl>
-          <p className="transit-feed-panel__limitation">{feed.limitations}</p>
-          <div className="transit-feed-panel__links"><a className="button button--dark" href={feed.route_search_url} rel="noreferrer" target="_blank">Open Kadamba route search ↗</a><a href={feed.source_url} rel="noreferrer" target="_blank">GTFS source and license ↗</a><a href={feed.validation_url} rel="noreferrer" target="_blank">Feed date-range record ↗</a></div>
-          <small>{feed.attribution} · {feed.license} · Checked {formatDate(feed.checked_at)}.</small>
+      <div className="transit-feed-panel__card" style={{gridTemplateColumns: "1fr"}}>
+        <div className="transit-feed-panel__copy"><p className="eyebrow">Public transport · {feed.operator}</p><h2 id="transit-feed-title">Goa bus <em>schedules.</em></h2><p>Browse routes and sample times from Kadamba’s published timetable.</p>
+          <div className="transit-feed-panel__routes" aria-label="Archived timetable examples">
+            <div className="transit-feed-panel__routes-heading"><span>Route previews</span><small>Historical timetable · confirm with Kadamba</small></div>
+            {archivedGoaRoutes.map((route) => <article className="transit-feed-panel__route" key={route.code}>
+              <span className="transit-feed-panel__route-code">{route.code}</span>
+              <div><h3>{route.name}</h3><p>{route.firstStop} <span>·</span> {route.stops}</p><strong>{route.departures}</strong></div>
+            </article>)}
+            <small className="transit-feed-panel__route-source">Route and timetable examples via <a href="https://busmaps.com/en/india/public_transit-line-g1-3896603535-1747133633" rel="noreferrer" target="_blank">BusMaps G1</a> and <a href="https://busmaps.com/en/india/public_transit-line-MRG1-498532546-2588650634" rel="noreferrer" target="_blank">MRG1</a>, based on Kadamba schedule data.</small>
+          </div>
+          <div className="transit-feed-panel__links"><a className="button button--dark" href={feed.route_search_url} rel="noreferrer" target="_blank">Open Kadamba route search ↗</a><a href={feed.source_url} rel="noreferrer" target="_blank">GTFS source and license ↗</a></div>
+          <small>{feed.attribution} · {feed.license}.</small>
         </div>
-        <div className="transit-feed-panel__status" aria-label="No route predictions are shown"><span>Schedule snapshot</span><strong>{feed.loaded_route_count}</strong><small>routes loaded into VAAYA</small><b>{feed.realtime_available ? "Realtime feed connected" : "No realtime feed"}</b><p>{expired ? "Old trips are hidden. Use the operator link for current schedules; VAAYA has not verified them." : "Static timetable only. Confirm service with the operator before travelling."}</p></div>
       </div>
     </section>
   );

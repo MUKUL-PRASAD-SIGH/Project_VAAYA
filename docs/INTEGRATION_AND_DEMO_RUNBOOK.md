@@ -207,7 +207,7 @@ Use a fresh browser profile after automated checks pass. Keep operator credentia
 2. Select Gulmarg, Goa, Rann of Kutch and Kaziranga one at a time. Confirm each has its own zones, source-linked place references, source registry, weather state and community/mission sections.
 3. For each weather card, show source, representative coordinate/scope, fetched/observed time and fresh/stale/unavailable label. Do not state that weather confirms safety or access.
 4. Show each OSM context map and its scope text. Explain that visitor-place pins are withheld pending direct geometry checks; do not open unverified way IDs as confirmed attractions.
-5. On Goa, open the transit status. Show the official operator link and expired/static-feed explanation; do not show old route predictions.
+5. On Goa, show the archived route preview examples and the expired/static-feed explanation. Call out that these are historical timetable examples, not current departures or live tracking.
 
 ### Act 2 — Goa community and mission loop
 

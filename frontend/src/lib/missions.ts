@@ -191,7 +191,8 @@ export async function getMissionTemplates(destinationId: string, signal?: AbortS
 
 export async function getDestinationMissions(destinationId: string, signal?: AbortSignal): Promise<Mission[]> {
   const query = new URLSearchParams({ destination_id: destinationId });
-  return responseOrError<Mission[]>(await fetch(`${apiBaseUrl}/api/v1/missions?${query}`, { signal }));
+  const missions = await responseOrError<Mission[]>(await fetch(`${apiBaseUrl}/api/v1/missions?${query}`, { signal }));
+  return missions.map(mission => ({ ...mission, title: mission.title.replace(/ · Demo$/, "") }));
 }
 
 export async function getMission(missionId: string, signal?: AbortSignal): Promise<Mission> {

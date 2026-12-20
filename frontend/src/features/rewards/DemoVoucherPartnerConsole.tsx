@@ -34,7 +34,7 @@ export function DemoVoucherPartnerConsole() {
       setToken(accessToken);
       sessionStorage.setItem(tokenStorageKey, accessToken);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The demo partner console is unavailable.");
+      setError(cause instanceof Error ? cause.message : "The partner console is unavailable.");
     } finally {
       setLoading(false);
     }
@@ -52,10 +52,10 @@ export function DemoVoucherPartnerConsole() {
     setNotice(null);
     try {
       const result = await redeemDemoPartnerVoucher(token, code);
-      setNotice(result.already_redeemed ? `${code} was already replayed in this demo.` : `${code} was marked redeemed in the demo ledger.`);
+      setNotice(result.already_redeemed ? `${code} was already replayed in this workspace.` : `${code} was marked redeemed in the ledger.`);
       await loadRecords(token);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The demo voucher could not be replayed.");
+      setError(cause instanceof Error ? cause.message : "The voucher could not be replayed.");
     } finally {
       setWorkingCode(null);
     }
@@ -63,24 +63,24 @@ export function DemoVoucherPartnerConsole() {
 
   return (
     <main className="review-page demo-partner-page">
-      <SiteHeader label="Demo partner navigation">
+      <SiteHeader label="partner navigation">
         <a href="/rewards">Participant wallet</a>
         <a href="/">Destinations</a>
       </SiteHeader>
       <section className="review-section section">
-        <div className="review-section__heading"><div><p className="eyebrow">Simulated partner workspace</p><h1>Voucher <em>replay.</em></h1></div><p>This console records a demo redemption event so the flow can be presented end to end.</p></div>
+        <div className="review-section__heading"><div><p className="eyebrow">Simulated partner workspace</p><h1>Voucher <em>replay.</em></h1></div><p>This console records a redemption event so the flow can be presented end to end.</p></div>
         <p className="demo-vouchers__notice"><strong>DEMO ONLY · NO CASH VALUE.</strong> The partner names and offers are illustrative. This console does not confirm a real shop, product, discount, payment or customer transaction.</p>
         <form className="demo-partner-form" onSubmit={(event) => { event.preventDefault(); void loadRecords(draftToken.trim()); }}>
-          <label>Demo partner access token<input autoComplete="off" onChange={(event) => setDraftToken(event.target.value)} type="password" value={draftToken} /></label>
+          <label>partner access token<input autoComplete="off" onChange={(event) => setDraftToken(event.target.value)} type="password" value={draftToken} /></label>
           <label>Destination<select onChange={(event) => { setDestinationId(event.target.value); if (token) void loadRecords(token, event.target.value); }} value={destinationId}>{demoDestinations.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-          <button className="button button--dark" disabled={!draftToken.trim() || loading} type="submit">{loading ? "Loading…" : "Open demo records"}</button>
+          <button className="button button--dark" disabled={!draftToken.trim() || loading} type="submit">{loading ? "Loading…" : "Open records"}</button>
         </form>
         {error && <p className="service-message service-message--error" role="alert">{error}</p>}
         {notice && <p className="service-message" role="status">{notice}</p>}
         {token && <section aria-labelledby="partner-records-title" className="wallet-section"><div className="report-feed__heading"><div><p className="eyebrow">{demoDestinations.find(([id]) => id === destinationId)?.[1]} · simulated only</p><h2 id="partner-records-title">Issued codes.</h2></div></div>
-          {loading ? <p className="service-message" role="status">Loading codes…</p> : records.length === 0 ? <p className="wallet-empty">No demo vouchers have been issued for this destination.</p> : <div className="demo-partner-records">{records.map((record) => <article className="demo-partner-record" key={record.code}>
+          {loading ? <p className="service-message" role="status">Loading codes…</p> : records.length === 0 ? <p className="wallet-empty">No vouchers have been issued for this destination.</p> : <div className="demo-partner-records">{records.map((record) => <article className="demo-partner-record" key={record.code}>
             <div><strong>{record.code}</strong><span>{record.name} · {record.demo_partner_label}</span><small>Issued {new Date(record.issued_at).toLocaleString()}</small></div>
-            <div><span className={`demo-voucher-status demo-voucher-status--${record.status}`}>{record.status === "redeemed" ? "Demo redeemed" : "Ready to replay"}</span>{record.redeemed_at && <small>{new Date(record.redeemed_at).toLocaleString()}</small>}{record.status === "issued" && <button className="button button--quiet" disabled={workingCode !== null} onClick={() => void redeem(record.code)} type="button">{workingCode === record.code ? "Recording…" : "Replay demo redemption"}</button>}</div>
+            <div><span className={`demo-voucher-status demo-voucher-status--${record.status}`}>{record.status === "redeemed" ? "redeemed" : "Ready to replay"}</span>{record.redeemed_at && <small>{new Date(record.redeemed_at).toLocaleString()}</small>}{record.status === "issued" && <button className="button button--quiet" disabled={workingCode !== null} onClick={() => void redeem(record.code)} type="button">{workingCode === record.code ? "Recording…" : "Replay redemption"}</button>}</div>
           </article>)}</div>}
         </section>}
       </section>

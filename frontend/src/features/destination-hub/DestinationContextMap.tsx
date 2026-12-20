@@ -9,7 +9,7 @@ interface DestinationContextMapProps {
 
 export function DestinationContextMap({ destination, coordinateSource }: DestinationContextMapProps) {
   const [loadedGuide, setLoadedGuide] = useState<string>();
-  const { latitude, longitude, label, scope_note: scopeNote } = destination.weather_location;
+  const { latitude, longitude, label } = destination.weather_location;
   const latitudeDelta = 0.055;
   const longitudeDelta = 0.11;
   const bounds = [
@@ -27,10 +27,10 @@ export function DestinationContextMap({ destination, coordinateSource }: Destina
     <section aria-labelledby="context-map-title" className="destination-map section">
       <div className="destination-map__heading">
         <div>
-          <p className="eyebrow">OpenStreetMap context</p>
+          
           <h2 id="context-map-title">Find your <em>bearings.</em></h2>
         </div>
-        <p>This map is centered on the representative forecast point for {destination.name}; it is not a destination boundary or a confirmed visitor place.</p>
+        <p>Explore the area around {label}.</p>
       </div>
       <div className="destination-map__frame">
         {loadedGuide !== destination.id && <div className="map-loading" role="status">
@@ -47,7 +47,7 @@ export function DestinationContextMap({ destination, coordinateSource }: Destina
         />
       </div>
       <div className="destination-map__footnote">
-        <p><strong>{label}</strong> · {scopeNote} {coordinateSource ? <>Point source: <a href={coordinateSource.url} rel="noreferrer" target="_blank">{coordinateSource.name}</a>. </> : null}Place feature matches remain under review; no visitor-place pins are shown.</p>
+        
         <p><a href={mapUrl} rel="noreferrer" target="_blank">Open larger map ↗</a> · Map data © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap contributors</a></p>
       </div>
     </section>

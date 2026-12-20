@@ -60,7 +60,35 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
   }, [destination.id]);
 
   const active=zones.some(z=>z.id===area)?area:"";
-  const visible=places.filter(p=>!active||p.zone_id===active);
+  const nearby = places.filter(p => !active || p.zone_id === active);
+  const [placeId, selectPlace] = useState(new URLSearchParams(location.search).get("place") || "");
+  const selected = nearby.find(p => p.id === placeId);
+  const visible = selected ? [selected] : nearby;
+  const [question, ask] = useState("");
+  const [answer, reply] = useState("");
+  const areaName = zones.find(z => z.id === active)?.name ?? destination.name;
+  function selectLocation(zone: string, place: string) {
+    choose(zone);
+    selectPlace(place);
+    ask("");
+    reply("");
+    const url = new URL(location.href);
+    if (zone) url.searchParams.set("zone", zone); else url.searchParams.delete("zone");
+    if (place) url.searchParams.set("place", place); else url.searchParams.delete("place");
+    history.replaceState(history.state, "", url);
+  }
+  function answerQuestion() {
+    const q = question.trim().toLowerCase();
+    const match = nearby.find(p => q.includes(p.name.toLowerCase()));
+    if (/weather|rain|temperature/.test(q)) reply("Open Weather for the destination forecast.");
+    else if (/mission|volunteer|clean.?up/.test(q)) reply("Open Missions to see community activities in " + areaName + ".");
+    else if (/bus|transit|transport/.test(q) && destination.id === "goa") reply("Open Bus schedules for Kadamba route examples and times.");
+    else if (/near|else|visit|explore|beaches/.test(q)) reply("Places in " + areaName + ": " + (nearby.map(p => p.name).join(", ") || "No listings yet") + ".");
+    else if (match || (selected && /about|describe|tell|where/.test(q))) {
+      const place = match ?? selected!;
+      reply(place.name + " · " + areaName + ". " + place.summary);
+    } else reply("Try asking about a listed place, nearby beaches, the weather or local missions.");
+  }
   useEffect(()=>{
     if(!loading&&location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
   },[loading,places]);
@@ -81,7 +109,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
       <section className={`hub-hero hub-hero--${destination.id}`}>
         <div className="hub-hero__copy">
           <button className="hub-back" onClick={onHome} type="button">← All destinations</button>
-          <p className="eyebrow">Destination field guide · curated preview</p>
+          <p className="eyebrow">Destination guide</p>
           <p className="hub-hero__region">{destination.region}</p>
           <h1>{destination.name}<br /><em>{destination.tagline}</em></h1>
           <p className="hub-hero__summary">{destination.summary}</p>
@@ -91,22 +119,39 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           <Save id={destination.id}/> <a className="pill" href="#community">Community</a> <a className="button button--dark" href="#zones">Explore by area <span aria-hidden="true">↓</span></a>
         </div>
         <div className={`hub-art hub-art--${destination.id}`} aria-hidden="true">
-          <span>Field guide / 0{destination.order}</span>
+          
           <strong>{destination.region}</strong>
         </div>
       </section>
 
+      <section className="section hub-section" id="zones">
+        <p className="eyebrow">{destination.name} · Local guide</p><h2>Where are you visiting?</h2>
+        {error && <p role="alert">{error}</p>}
+        <div className="visitor-controls">
+          <label>Area<select value={active} disabled={loading} onChange={e => selectLocation(e.target.value, "")}>
+            <option value="">All areas</option>{zones.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
+          </select></label>
+          <label>Beach or place<select disabled={!active} value={selected?.id ?? ""} onChange={e => selectLocation(active, e.target.value)}>
+            <option value="">All places in area</option>{nearby.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select></label>
+        </div>
+        <form className="visitor-guide" onSubmit={e => { e.preventDefault(); answerQuestion(); }}>
+          <label htmlFor="visitor-question">Ask about {selected?.name ?? areaName}</label>
+          <input id="visitor-question" value={question} onChange={e => ask(e.target.value)} placeholder="What else can I visit nearby?" />
+          <button className="button button--dark" disabled={!question.trim()}>Ask guide</button>
+          <p role="status">{answer}</p>
+        </form>
+      </section>
       <nav className="guide-index section" aria-label="In this guide">
         <a href="#weather-title">Weather</a>
         <a href="#context-map-title">Map</a>
-        <a href="#zones">Explore zones</a>
+        <a href="#zones">Area guide</a><a href="#reels">Reels</a>{destination.id === "goa" && <a href="#transit-feed-title">Bus schedules</a>}<a href="#impact-preview">Impact</a>
         <a href="#places">Visitor places</a>
         <a href="#source-notes-title">Source notes</a>
         <a href="#community">Community</a>
         <a href="#missions">Missions</a>
       </nav>
       <WeatherPanel destinationId={destination.id} />
-      <div className="section chips areas"><button aria-pressed={!active} onClick={()=>choose("")}>All areas</button>{zones.map(z=><button key={z.id} aria-pressed={z.id===active} onClick={()=>choose(z.id)}>{z.name}</button>)}</div>
       <div className="atlas"><DestinationContextMap
         coordinateSource={sources.find((source) => source.id === destination.weather_location.coordinate_source_id)}
         destination={destination}
@@ -115,45 +160,13 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
       {destination.id === "goa" && <TransitFeedPanel destinationId={destination.id} />}
 
       <Discover area={active} key={destination.id} id={destination.id} />
-      <section aria-labelledby="zones-title" className="hub-section section" id="zones">
-        <div className="hub-section__heading">
-          <div>
-            <p className="eyebrow">Get to know the area</p>
-            <h2 id="zones-title">Explore by <em>zone.</em></h2>
-          </div>
-          <p>These starter areas follow the project’s public-visitor scope. Boundaries and place details still need source review.</p>
-        </div>
-
-        {loading && <p className="service-message" role="status">Loading starter areas…</p>}
-        {error && <p className="service-message service-message--error" role="alert">{error}</p>}
-        {!loading && !error && zones.length === 0 && (
-          <p className="service-message">No starter areas are available for this destination yet.</p>
-        )}
-        {!loading && !error && zones.length > 0 && (
-          <div className="zone-grid">
-            {zones.map((zone, index) => (
-              <article className="zone-card" key={zone.id}>
-                <span className="zone-card__number">{String(index + 1).padStart(2, "0")}</span>
-                <div>
-                  <p className="zone-card__eyebrow">{destination.name} · starter area</p>
-                  <h3>{zone.name}</h3>
-                  <p>{zone.summary}</p>
-                  <small>{zone.scope_note}</small>
-                  <button className="pill" aria-pressed={active===zone.id} onClick={()=>{choose(zone.id);document.querySelector(".areas")?.scrollIntoView()}}>View area ↑</button>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
       <section aria-labelledby="places-title" className="hub-section section hub-places" id="places">
         <div className="hub-section__heading">
           <div>
             <p className="eyebrow">Places to explore</p>
             <h2 id="places-title">Local <em>field notes.</em></h2>
           </div>
-          <p>Names come from the linked tourism sources. Opening, access, safety, and live service information are not implied.</p>
+          <p>{selected?.name ?? areaName}</p>
         </div>
 
         {!loading && !error && visible.length === 0 && (
@@ -161,38 +174,24 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
         )}
         {!loading && !error && visible.length > 0 && (
           <div className="place-grid">
-            {visible.map((place, index) => {
+            {visible.map((place) => {
               const zone = zones.find((candidate) => candidate.id === place.zone_id);
-              const placeSources = place.source_ids
-                .map((sourceId) => sources.find((source) => source.id === sourceId))
-                .filter((source): source is DestinationSource => source !== undefined);
               const osmSearchUrl = `https://www.openstreetmap.org/search?query=${encodeURIComponent(`${place.name}, ${destination.name}, India`)}`;
-              const linkedFeatures = place.osm_feature_ids?.filter((featureId) => /^(node|way|relation)\/\d+$/.test(featureId)) ?? [];
-              const osmFeatureIds = linkedFeatures.length > 0 ? linkedFeatures : place.osm_feature_id ? [place.osm_feature_id] : [];
 
               return (
                 <article id={"place-"+place.id} className="place-card" key={place.id}>
-                  <span className="place-card__number">{String(index + 1).padStart(2, "0")}</span>
+
                   <div className="place-card__main">
                     <p className="place-card__eyebrow">{place.category} · {zone?.name ?? destination.name}</p>
                     <h3>{place.name}</h3>
-                    <p>{place.summary}</p>
-                    <small>Curated reference · Checked {place.checked_at}</small>
-                    <div className="place-card__sources">
-                      {placeSources.map((source) => (
-                        <a href={source.url} key={source.id} rel="noreferrer" target="_blank">{source.name} ↗</a>
-                      ))}
-                    </div>
-                    <div className="place-card__mapline">
-                      {osmFeatureIds.length > 0 ? <><span>Candidate OSM references · geometry review pending</span>{osmFeatureIds.map((featureId) => <a href={`https://www.openstreetmap.org/${featureId}`} key={featureId} rel="noreferrer" target="_blank">{featureId.replace("/", " ")} ↗</a>)}{place.osm_reference_url && <a href={place.osm_reference_url} rel="noreferrer" target="_blank">ID cross-reference ↗</a>}</> : <><span>Map feature match pending</span><a href={osmSearchUrl} rel="noreferrer" target="_blank">Search OpenStreetMap ↗</a></>}
-                    </div>
+                    <a href={osmSearchUrl} target="_blank" rel="noreferrer">Find on map ↗</a>
                   </div>
                 </article>
               );
             })}
           </div>
         )}
-        <p className="place-attribution">Map search: © OpenStreetMap contributors, ODbL. Visitor names link to official tourism references; they are not operational status reports.</p>
+        <p className="place-attribution">© OpenStreetMap contributors</p>
       </section>
 
       <SourceNotesPanel destinationId={destination.id} destinationName={destination.name} />
@@ -201,7 +200,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
 
       <MissionBoard area={active} destinationId={destination.id} destinationName={destination.name} />
 
-      <section aria-label="Destination activity preview" className="hub-activity section">
+      <section id="impact-preview" aria-label="Destination activity preview" className="hub-activity section">
         <article className="hub-panel hub-panel--accent">
           <span className="hub-panel__icon">02</span>
           <p className="eyebrow">Community missions</p>
