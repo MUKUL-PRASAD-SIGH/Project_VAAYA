@@ -109,6 +109,11 @@ body .report-card__media :is(video,img){max-height:460px;object-fit:contain}
 .caption h2{margin-block:16px}
 .caption small{color:var(--muted);display:block;margin-top:12px;overflow-wrap:anywhere}
 .actions small{overflow-wrap:anywhere;max-width:100%}
+.reel-actions{align-items:center;gap:10px}
+.reel-icon-button{width:46px;height:46px;display:inline-grid;place-items:center;padding:0!important;border-radius:50%!important;background:var(--surface);color:var(--forest);border:1px solid var(--line);font-size:25px;line-height:1}
+.reel-icon-button[aria-pressed=true]{background:var(--forest);color:var(--surface)}
+.reel-icon-button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.reel-icon-button:hover{transform:translateY(-2px)}
 .caption a,.directory a{color:var(--forest);font-weight:bold}
 body .site-header,body .site-header nav{background-color:var(--paper)}
 body .hub-art span,body .hub-statusbar,body .approach-section,body .site-footer{background-color:var(--deep);color:var(--on-photo)}

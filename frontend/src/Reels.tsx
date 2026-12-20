@@ -20,7 +20,13 @@ export function Actions({id,entry}:{id:string;entry:string}){
     catch(e){if(e instanceof DOMException&&e.name==="AbortError")return}
     try{await navigator.clipboard.writeText(url);say("Link copied")}catch{say(url)}
   }
-  return <div className="actions">{["Appreciate","Save"].map(action=><button key={action} aria-pressed={marks.includes(action)} onClick={()=>toggle(action)}>{marks.includes(action)?"✓ ":""}{action}</button>)}<button onClick={share}>Share</button><small role="status">{note}</small></div>
+  const icons: Record<string, string> = { Like: "♡", Save: "♧" };
+  return <div className="actions reel-actions">
+    {["Like","Save"].map(action=><button className="reel-icon-button" key={action} aria-label={action} title={action} aria-pressed={marks.includes(action)} onClick={()=>toggle(action)}>
+      <span aria-hidden="true">{action==="Like"&&marks.includes(action)?"♥":action==="Save"&&marks.includes(action)?"▣":icons[action]}</span>
+    </button>)}
+    <button className="reel-icon-button" aria-label="Share" title="Share" onClick={share}><span aria-hidden="true">↗</span></button>
+    <small role="status">{note}</small></div>
 }
 
 function useRecords(id:string){
