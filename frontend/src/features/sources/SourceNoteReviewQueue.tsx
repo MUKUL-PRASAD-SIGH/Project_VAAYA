@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { decideSourceNote, getSourceNoteReviewQueue, type SourceNote } from "../../lib/sourceNotes";
@@ -46,7 +47,12 @@ export function SourceNoteReviewQueue({ onHome }: { onHome: () => void }) {
 
   return (
     <main className="review-page">
-      <header className="site-header"><button aria-label="Back to VAAYA home" className="brand brand-button" onClick={onHome} type="button"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></button><nav aria-label="Source review navigation" className="site-nav"><a href="/review">Report review</a><a href="/review/missions">Mission review</a><a href="/steward/sources">Source curator</a><button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button></nav></header>
+      <SiteHeader label="Source review navigation" onHome={onHome}>
+        <a href="/review">Report review</a>
+        <a href="/review/missions">Mission review</a>
+        <a href="/steward/sources">Source curator</a>
+        <button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button>
+      </SiteHeader>
       <section className="review-section section source-review-section">
         <div className="review-section__heading"><div><p className="eyebrow">Independent source check</p><h1>Review <em>source notes.</em></h1></div><p>Open the original official page, check the submitted paraphrase and approve it only when it is supported by that source.</p></div>
         {!reviewerToken && <form className="review-access" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void loadQueue(tokenInput); }}><label>Reviewer access token<input autoComplete="current-password" onChange={(event) => setTokenInput(event.target.value)} required type="password" value={tokenInput} /></label><button className="button button--dark" disabled={loading} type="submit">{loading ? "Checking…" : "Open queue"}</button></form>}

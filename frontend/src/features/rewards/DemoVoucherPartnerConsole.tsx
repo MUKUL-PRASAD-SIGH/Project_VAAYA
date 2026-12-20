@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useEffect, useState } from "react";
 import {
   getDemoPartnerVouchers,
@@ -62,7 +63,10 @@ export function DemoVoucherPartnerConsole() {
 
   return (
     <main className="review-page demo-partner-page">
-      <header className="site-header"><a aria-label="VAAYA home" className="brand" href="/"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></a><nav aria-label="Demo partner navigation" className="site-nav"><a href="/rewards">Participant wallet</a><a href="/">Destinations</a></nav></header>
+      <SiteHeader label="Demo partner navigation">
+        <a href="/rewards">Participant wallet</a>
+        <a href="/">Destinations</a>
+      </SiteHeader>
       <section className="review-section section">
         <div className="review-section__heading"><div><p className="eyebrow">Simulated partner workspace</p><h1>Voucher <em>replay.</em></h1></div><p>This console records a demo redemption event so the flow can be presented end to end.</p></div>
         <p className="demo-vouchers__notice"><strong>DEMO ONLY · NO CASH VALUE.</strong> The partner names and offers are illustrative. This console does not confirm a real shop, product, discount, payment or customer transaction.</p>

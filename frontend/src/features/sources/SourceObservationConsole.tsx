@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Destination } from "../../lib/destinations";
@@ -54,10 +55,11 @@ export function SourceObservationConsole({ destinations }: { destinations: Desti
 
   return (
     <main className="review-page">
-      <header className="site-header">
-        <a aria-label="VAAYA home" className="brand" href="/"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></a>
-        <nav aria-label="Source steward navigation" className="site-nav"><a href="/steward">Mission steward</a><a href="/review/sources">Source review</a><a className="site-nav__cta" href="/">All destinations ↗</a></nav>
-      </header>
+      <SiteHeader label="Source steward navigation">
+        <a href="/steward">Mission steward</a>
+        <a href="/review/sources">Source review</a>
+        <a className="site-nav__cta" href="/">All destinations ↗</a>
+      </SiteHeader>
       <section className="review-section section source-console-section">
         <div className="review-section__heading"><div><p className="eyebrow">Manual fallback · no scraping</p><h1>Source <em>observation.</em></h1></div><p>Open an official source yourself, record a concise paraphrase and submit it for an independent reviewer. This workflow does not fetch or monitor source pages automatically.</p></div>
         {!curatorToken && <form className="review-access" onSubmit={(event) => { event.preventDefault(); setCuratorToken(tokenInput); setTokenInput(""); setError(null); }}>

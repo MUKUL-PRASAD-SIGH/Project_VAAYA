@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useEffect, useState } from "react";
 import type { Destination } from "../../lib/destinations";
 import { WeatherPanel } from "../weather/WeatherPanel";
@@ -55,27 +56,17 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
 
   return (
     <main className="hub-page">
-      <header className="site-header">
-        <button aria-label="Back to VAAYA home" className="brand brand-button" onClick={onHome} type="button">
-          <span aria-hidden="true" className="brand__mark">v</span>
-          <span>vaaya</span>
-        </button>
-        <nav aria-label="Destination navigation" className="site-nav">
-          <a href="#zones">Explore zones</a>
-          <a href="#places">Visitor places</a>
-          <a href="#community">Community</a>
-          <a href="#missions">Missions</a>
-          <a href={`/trips?destination=${encodeURIComponent(destination.id)}`}>Plan a trip</a>
-          <a className="site-nav__wallet" href="/rewards">Wallet</a>
-          <a href="/steward">Steward workspace</a>
-          <a href="/review">Steward review</a>
-          <a href="/steward/sources">Update source notes</a>
-          <a href="/review/sources">Review source notes</a>
-          <button className="site-nav__cta" onClick={onHome} type="button">
+      <SiteHeader label="Destination navigation" onHome={onHome}>
+        <a href={`/trips?destination=${encodeURIComponent(destination.id)}`}>Plan a trip</a>
+        <a className="site-nav__wallet" href="/rewards">Wallet</a>
+        <a href="/steward">Steward workspace</a>
+        <a href="/review">Steward review</a>
+        <a href="/steward/sources">Update source notes</a>
+        <a href="/review/sources">Review source notes</a>
+        <button className="site-nav__cta" onClick={onHome} type="button">
             All destinations <span aria-hidden="true">↗</span>
           </button>
-        </nav>
-      </header>
+      </SiteHeader>
 
       <section className={`hub-hero hub-hero--${destination.id}`}>
         <div className="hub-hero__copy">
@@ -89,17 +80,21 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           </div>
           <a className="button button--dark" href="#zones">Explore by area <span aria-hidden="true">↓</span></a>
         </div>
-        <div aria-label={`Illustrated overview of ${destination.name}`} className={`hub-art hub-art--${destination.id}`} role="img">
-          <div className="hub-art__frame">
-            <span className="hub-art__index">FIELD GUIDE / 0{destination.order}</span>
-            <span className="hub-art__orbit hub-art__orbit--one" />
-            <span className="hub-art__orbit hub-art__orbit--two" />
-            <span className="hub-art__landmark"><span>{destination.name}</span></span>
-            <span className="hub-art__caption">A place, seen through local context</span>
-          </div>
+        <div className={`hub-art hub-art--${destination.id}`} aria-hidden="true">
+          <span>Field guide / 0{destination.order}</span>
+          <strong>{destination.region}</strong>
         </div>
       </section>
 
+      <nav className="guide-index section" aria-label="In this guide">
+        <a href="#weather-title">Weather</a>
+        <a href="#context-map-title">Map</a>
+        <a href="#zones">Explore zones</a>
+        <a href="#places">Visitor places</a>
+        <a href="#source-notes-title">Source notes</a>
+        <a href="#community">Community</a>
+        <a href="#missions">Missions</a>
+      </nav>
       <div className="hub-statusbar">
         <span><i /> Official visitor references · {places.length} places</span>
         <span>Place names are sourced; exact map matches are pending</span>

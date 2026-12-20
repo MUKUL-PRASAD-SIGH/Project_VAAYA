@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Destination } from "../../lib/destinations";
 import type { DestinationSource } from "../../lib/places";
 
@@ -7,6 +8,7 @@ interface DestinationContextMapProps {
 }
 
 export function DestinationContextMap({ destination, coordinateSource }: DestinationContextMapProps) {
+  const [loadedGuide, setLoadedGuide] = useState<string>();
   const { latitude, longitude, label, scope_note: scopeNote } = destination.weather_location;
   const latitudeDelta = 0.055;
   const longitudeDelta = 0.11;
@@ -31,7 +33,13 @@ export function DestinationContextMap({ destination, coordinateSource }: Destina
         <p>This map is centered on the representative forecast point for {destination.name}; it is not a destination boundary or a confirmed visitor place.</p>
       </div>
       <div className="destination-map__frame">
+        {loadedGuide !== destination.id && <div className="map-loading" role="status">
+          <strong>Loading map around {label}…</strong>
+          <a href={mapUrl} rel="noreferrer" target="_blank">Open in OpenStreetMap ↗</a>
+        </div>}
         <iframe
+          key={destination.id}
+          onLoad={() => setLoadedGuide(destination.id)}
           loading="lazy"
           referrerPolicy="no-referrer"
           src={embedUrl.toString()}

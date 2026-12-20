@@ -8,15 +8,12 @@ interface DestinationGridProps {
 export function DestinationGrid({ destinations, onOpen }: DestinationGridProps) {
   return (
     <div className="destination-grid">
-      {destinations.map((destination, index) => (
+      {destinations.map((destination) => (
         <article
           className={`destination-card destination-card--${destination.id}`}
           key={destination.id}
         >
           <div className="destination-card__art" aria-hidden="true">
-            <span className="destination-card__number">0{index + 1}</span>
-            <span className="destination-card__terrain" />
-            <span className="destination-card__sun" />
             <span className="destination-card__map-label">{destination.region}</span>
           </div>
           <div className="destination-card__body">
