@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Destination } from "../../lib/destinations";
@@ -245,10 +246,12 @@ export function StewardWorkspace({ destinations, onHome }: StewardWorkspaceProps
 
   return (
     <main className="review-page">
-      <header className="site-header">
-        <button aria-label="Back to VAAYA home" className="brand brand-button" onClick={onHome} type="button"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></button>
-        <nav aria-label="Steward navigation" className="site-nav"><a href="/steward/sources">Source curator</a><a href="/review/missions">Mission review</a><a href="/review/missions/evidence">Evidence review</a><button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button></nav>
-      </header>
+      <SiteHeader label="Steward navigation" onHome={onHome}>
+        <a href="/steward/sources">Source curator</a>
+        <a href="/review/missions">Mission review</a>
+        <a href="/review/missions/evidence">Evidence review</a>
+        <button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button>
+      </SiteHeader>
 
       <section className="review-section section">
         <div className="review-section__heading">

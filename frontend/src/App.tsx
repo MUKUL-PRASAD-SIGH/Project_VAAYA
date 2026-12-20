@@ -1,3 +1,4 @@
+import { SiteHeader } from "./SiteHeader";
 import { useCallback, useEffect, useState } from "react";
 import { DestinationHub } from "./features/destination-hub/DestinationHub";
 import { DestinationGrid } from "./features/destinations/DestinationGrid";
@@ -37,7 +38,11 @@ const principles = [
 ];
 
 export default function App() {
+  const [query, setQuery] = useState("");
   const [destinations, setDestinations] = useState<Destination[]>([]);
+  const matches = destinations.filter(({ name, region, focus }) =>
+    [name, region, ...focus].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { pathname, navigate } = useAppNavigation();
@@ -149,75 +154,51 @@ export default function App() {
 
   return (
     <main>
-      <header className="site-header">
-        <a aria-label="VAAYA home" className="brand" href="#top">
-          <span className="brand__mark" aria-hidden="true">v</span>
-          <span>vaaya</span>
-        </a>
-        <nav aria-label="Main navigation" className="site-nav">
-          <a href="#destinations">Destinations</a>
-          <a href="#approach">Our approach</a>
-          <a href="/trips">Trip planner</a>
-          <a className="site-nav__wallet" href="/rewards">Rewards wallet</a>
-          <a className="site-nav__cta" href="#destinations">
+      <SiteHeader label="Main navigation" homeHref="#top">
+        <a href="#destinations">Destinations</a>
+        <a href="#approach">Our approach</a>
+        <a href="/trips">Trip planner</a>
+        <a className="site-nav__wallet" href="/rewards">Rewards wallet</a>
+        <a className="site-nav__cta" href="#destinations">
             Find your place <span aria-hidden="true">↗</span>
           </a>
-        </nav>
-      </header>
+      </SiteHeader>
 
       <section aria-labelledby="hero-title" className="hero" id="top">
         <div className="hero__copy">
-          <p className="eyebrow"><span /> A more thoughtful way to travel</p>
+          <p className="eyebrow">Travel intelligence / India</p>
           <h1 id="hero-title">Go farther.<br /><em>Arrive with context.</em></h1>
-          <p className="hero__intro">
-            Find the local stories, useful context and community experiences that make a place
-            feel like more than a stop on the map.
-          </p>
-          <div className="hero__actions">
-            <a className="button button--dark" href="#destinations">
-              Explore destinations <span aria-hidden="true">→</span>
-            </a>
-            <a className="button button--quiet" href="#approach">How VAAYA works</a>
-          </div>
-          <div className="hero__proof">
-            <div className="avatar-stack" aria-hidden="true"><i>G</i><i>G</i><i>R</i><i>K</i></div>
-            <span>One shared platform.<br /><strong>Four distinct places.</strong></span>
-          </div>
-        </div>
-
-        <div className="hero-art" aria-label="Illustration of a connected destination map" role="img">
-          <div className="hero-art__topline"><span>VAAYA FIELD NOTES</span><span>01 — 04</span></div>
-          <div className="hero-art__map">
-            <svg aria-hidden="true" className="route-lines" viewBox="0 0 520 430">
-              <path d="M63 345C130 307 125 224 207 236s84 72 151 31 58-137 126-167" />
-              <path d="M64 345c49-91 8-143 93-188s116 68 180 25 68-96 147-83" />
-              <path d="M114 108c45 40 38 105 112 128s101-22 123 38" />
-            </svg>
-            <span className="map-pin map-pin--one"><b>G</b><small>Gulmarg</small></span>
-            <span className="map-pin map-pin--two"><b>G</b><small>Goa</small></span>
-            <span className="map-pin map-pin--three"><b>R</b><small>Rann</small></span>
-            <span className="map-pin map-pin--four"><b>K</b><small>Kaziranga</small></span>
-            <div className="map-note"><span className="map-note__dot" /> Local context, in the right place</div>
-          </div>
-          <div className="hero-art__bottomline"><span>See the place through local eyes.</span><span>IN · INDIA</span></div>
+          <p className="hero__intro">Check local forecasts, reviewed source notes and visitor guides before you set out.</p>
+          <form className="guide-search" role="search" onSubmit={(event) => {
+            event.preventDefault();
+            document.getElementById("destinations-title")?.focus();
+          }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" aria-label="Search destinations, regions or themes" placeholder="Place or region" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <button className="button button--dark">Search</button>
+          </form>
+          <div className="guide-shortcuts">{destinations.map((place) => <a key={place.id} href={`/destinations/${place.id}`}>{place.name}</a>)}</div>
         </div>
       </section>
-
-      <div aria-label="Four VAAYA destinations" className="destination-ribbon">
-        <span>GULMARG</span><b>✳</b><span>GOA</span><b>✳</b><span>RANN OF KUTCH</span><b>✳</b><span>KAZIRANGA</span>
-      </div>
 
       <section aria-labelledby="destinations-title" className="section destinations-section" id="destinations">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Four places, one point of view</p>
-            <h2 id="destinations-title">Where will the road<br /><em>take you?</em></h2>
+            <p className="eyebrow">Destination guides</p>
+            <h2 id="destinations-title" tabIndex={-1}>{query.trim() ? "Search results" : "Explore India"}</h2>
           </div>
-          <p className="section-heading__aside">
-            Every destination has its own rhythm. Start with a place and explore it through
-            people who know it best.
-          </p>
+          <a className="button button--quiet" href="/trips">Plan a trip →</a>
         </div>
+        {!loading && !error && <div role="status">
+          {query.trim() && <div className="search-summary">
+            <span>{matches.length} {matches.length === 1 ? "guide" : "guides"} for “{query.trim()}”</span>
+            <button type="button" onClick={() => {
+              setQuery("");
+              document.querySelector<HTMLInputElement>(".guide-search input")?.focus();
+            }}>Clear search ×</button>
+          </div>}
+          {!matches.length && <p className="service-message">No guides found. Try another place or region.</p>}
+        </div>}
 
         {loading && <p className="service-message" role="status">Loading destination guides…</p>}
         {error && (
@@ -226,8 +207,8 @@ export default function App() {
             <button onClick={() => void loadDestinations()} type="button">Try again</button>
           </div>
         )}
-        {!loading && !error && destinations.length > 0 && (
-          <DestinationGrid destinations={destinations} onOpen={(destination) => navigate(`/destinations/${destination.id}`)} />
+        {!loading && !error && matches.length > 0 && (
+          <DestinationGrid destinations={matches} onOpen={(destination) => navigate(`/destinations/${destination.id}`)} />
         )}
       </section>
 

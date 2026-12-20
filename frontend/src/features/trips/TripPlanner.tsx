@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useEffect, useMemo, useState } from "react";
 import { getDestinations, type Destination } from "../../lib/destinations";
 import { getDestinationPlaces, getDestinationSources, type DestinationPlace, type DestinationSource } from "../../lib/places";
@@ -169,7 +170,11 @@ export function TripPlanner() {
 
   return (
     <main className="trip-page">
-      <header className="site-header"><a aria-label="VAAYA home" className="brand" href="/"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></a><nav aria-label="Trip planner navigation" className="site-nav"><a href="/">Destinations</a><a href="/rewards">Rewards wallet</a><a href="/steward">Steward workspace</a></nav></header>
+      <SiteHeader label="Trip planner navigation">
+        <a href="/">Destinations</a>
+        <a href="/rewards">Rewards wallet</a>
+        <a href="/steward">Steward workspace</a>
+      </SiteHeader>
       <section className="review-section section trip-section">
         <div className="review-section__heading"><div><p className="eyebrow">Source-aware itinerary</p><h1>Plan with <em>context.</em></h1></div><p>Save a short itinerary using VAAYA place and source references. Trip details stay in this browser.</p></div>
         <div className="trip-controls">

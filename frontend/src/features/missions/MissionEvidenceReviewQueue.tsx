@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -84,7 +85,11 @@ export function MissionEvidenceReviewQueue({ onHome }: MissionEvidenceReviewQueu
 
   return (
     <main className="review-page">
-      <header className="site-header"><button aria-label="Back to VAAYA home" className="brand brand-button" onClick={onHome} type="button"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></button><nav aria-label="Evidence review navigation" className="site-nav"><a href="/review/missions">Mission proposals</a><a href="/steward">Steward workspace</a><button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button></nav></header>
+      <SiteHeader label="Evidence review navigation" onHome={onHome}>
+        <a href="/review/missions">Mission proposals</a>
+        <a href="/steward">Steward workspace</a>
+        <button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button>
+      </SiteHeader>
       <section className="review-section section">
         <div className="review-section__heading"><div><p className="eyebrow">Independent completion review</p><h1>Evidence <em>ledger.</em></h1></div><p>Review private before, during and after media, time-bounded check-ins, batch IDs and handover records. Only an approved completion can issue capped, non-cash points and update the destination totals.</p></div>
         {!reviewerToken && <form className="review-access" onSubmit={(event) => void openQueue(event)}><label>Reviewer access token<input autoComplete="current-password" onChange={(event) => setTokenInput(event.target.value)} required type="password" value={tokenInput} /></label><button className="button button--dark" disabled={loading} type="submit">{loading ? "Checking…" : "Open evidence queue"}</button></form>}
