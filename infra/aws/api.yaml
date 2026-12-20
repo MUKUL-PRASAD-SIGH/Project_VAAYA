@@ -78,6 +78,37 @@ Parameters:
   RateLimitSalt:
     Type: String
     Default: vaaya-rate-limit
+  RawEvidenceBucketName:
+    Type: String
+    Default: ""
+  DestinationStatusTableName:
+    Type: String
+    Default: ""
+  StatusEventsTableName:
+    Type: String
+    Default: ""
+  AlertSubscriptionsTableName:
+    Type: String
+    Default: ""
+  SourceMonitorStateTableName:
+    Type: String
+    Default: ""
+  IngestionQueueUrl:
+    Type: String
+    Default: ""
+  IngestionQueueArn:
+    Type: String
+    Default: ""
+  StatusAlertsTopicArn:
+    Type: String
+    Default: ""
+  IngestionAccessPolicyArn:
+    Type: String
+    Default: ""
+  EnableStatusIngestion:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
   ReviewerId:
     Type: String
     Default: vaaya-reviewer
@@ -111,6 +142,14 @@ Conditions:
       - !Not [!Equals [!Ref BedrockModelId, ""]]
       - !Not [!Equals [!Ref BedrockAccessPolicyArn, ""]]
   OperatorSecretsConfigured: !Not [!Equals [!Ref OperatorSecretsArn, ""]]
+  IngestionPipelineConfigured: !Not [!Equals [!Ref IngestionAccessPolicyArn, ""]]
+  IngestionWorkersEnabled:
+    !And
+      - !Equals [!Ref EnableStatusIngestion, "true"]
+      - !Not [!Equals [!Ref IngestionAccessPolicyArn, ""]]
+      - !Not [!Equals [!Ref RawEvidenceBucketName, ""]]
+      - !Not [!Equals [!Ref IngestionQueueUrl, ""]]
+      - !Not [!Equals [!Ref IngestionQueueArn, ""]]
 
 Resources:
   ApiLogGroup:
@@ -160,6 +199,7 @@ Resources:
         - !Ref ApiAccessPolicyArn
         - !If [RekognitionModerationEnabled, !Ref RekognitionAccessPolicyArn, !Ref "AWS::NoValue"]
         - !If [BedrockTripExplanationsEnabled, !Ref BedrockAccessPolicyArn, !Ref "AWS::NoValue"]
+        - !If [IngestionPipelineConfigured, !Ref IngestionAccessPolicyArn, !Ref "AWS::NoValue"]
 
   VaayaApiFunction:
     Type: AWS::Serverless::Function
@@ -211,6 +251,14 @@ Resources:
           VAAYA_DEMO_VOUCHER_RECORDS_TABLE: !Ref DemoVoucherRecordsTableName
           VAAYA_RATE_LIMITS_TABLE: !Ref RateLimitsTableName
           VAAYA_RATE_LIMIT_SALT: !Ref RateLimitSalt
+          VAAYA_WEATHER_CACHE_TABLE: !Ref DestinationStatusTableName
+          VAAYA_RAW_EVIDENCE_BUCKET: !Ref RawEvidenceBucketName
+          VAAYA_DESTINATION_STATUS_TABLE: !Ref DestinationStatusTableName
+          VAAYA_STATUS_EVENTS_TABLE: !Ref StatusEventsTableName
+          VAAYA_ALERT_SUBSCRIPTIONS_TABLE: !Ref AlertSubscriptionsTableName
+          VAAYA_SOURCE_MONITOR_STATE_TABLE: !Ref SourceMonitorStateTableName
+          VAAYA_INGESTION_QUEUE_URL: !Ref IngestionQueueUrl
+          VAAYA_STATUS_ALERTS_TOPIC_ARN: !Ref StatusAlertsTopicArn
           VAAYA_REVIEWER_ID: !Ref ReviewerId
           VAAYA_STEWARD_ID: !Ref StewardId
           VAAYA_SOURCE_CURATOR_ID: !Ref SourceCuratorId
@@ -225,6 +273,74 @@ Resources:
           VAAYA_REWARD_MONTHLY_CAP: "50"
           VAAYA_REWARD_XP_PER_MISSION: "25"
           VAAYA_REWARD_XP_MONTHLY_CAP: "250"
+
+  IngestionWorkerRole:
+    Type: AWS::IAM::Role
+    Condition: IngestionWorkersEnabled
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaSQSQueueExecutionRole
+        - !Ref IngestionAccessPolicyArn
+
+  StatusPollerFunction:
+    Type: AWS::Serverless::Function
+    Condition: IngestionWorkersEnabled
+    Properties:
+      CodeUri: ../../dist/vaaya-api.zip
+      Handler: app.workers.ingestion_worker.poller_handler
+      Runtime: python3.12
+      Architectures: [x86_64]
+      MemorySize: 512
+      Timeout: 30
+      ReservedConcurrentExecutions: 1
+      Role: !GetAtt IngestionWorkerRole.Arn
+      Events:
+        PeriodicPoll:
+          Type: Schedule
+          Properties:
+            Schedule: rate(10 minutes)
+            Enabled: true
+      Environment:
+        Variables:
+          VAAYA_RAW_EVIDENCE_BUCKET: !Ref RawEvidenceBucketName
+          VAAYA_INGESTION_QUEUE_URL: !Ref IngestionQueueUrl
+          VAAYA_SOURCE_MONITOR_STATE_TABLE: !Ref SourceMonitorStateTableName
+
+  StatusWorkerFunction:
+    Type: AWS::Serverless::Function
+    Condition: IngestionWorkersEnabled
+    Properties:
+      CodeUri: ../../dist/vaaya-api.zip
+      Handler: app.workers.ingestion_worker.sqs_worker_handler
+      Runtime: python3.12
+      Architectures: [x86_64]
+      MemorySize: 512
+      Timeout: 60
+      ReservedConcurrentExecutions: 5
+      Role: !GetAtt IngestionWorkerRole.Arn
+      Events:
+        IngestionQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: !Ref IngestionQueueArn
+            BatchSize: 5
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+      Environment:
+        Variables:
+          VAAYA_RAW_EVIDENCE_BUCKET: !Ref RawEvidenceBucketName
+          VAAYA_DESTINATION_STATUS_TABLE: !Ref DestinationStatusTableName
+          VAAYA_STATUS_EVENTS_TABLE: !Ref StatusEventsTableName
+          VAAYA_ALERT_SUBSCRIPTIONS_TABLE: !Ref AlertSubscriptionsTableName
+          VAAYA_STATUS_ALERTS_TOPIC_ARN: !Ref StatusAlertsTopicArn
 
 Outputs:
   ApiBaseUrl:

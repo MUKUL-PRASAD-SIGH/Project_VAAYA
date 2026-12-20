@@ -1,5 +1,58 @@
 {
   "operations": {
+    "GET /api/v1/alerts": {
+      "parameters": [
+        {
+          "name": "destination_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Destination Id"
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 50,
+            "minimum": 1,
+            "default": 20,
+            "title": "Limit"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StatusEventSummary"
+                },
+                "title": "Response Destination Alerts Api V1 Alerts Get"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
     "GET /api/v1/demo-voucher-partner/vouchers": {
       "parameters": [
         {
@@ -390,6 +443,42 @@
         }
       }
     },
+    "GET /api/v1/destinations/{destination_id}/status": {
+      "parameters": [
+        {
+          "name": "destination_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Destination Id"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationOperationalStatus"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
     "GET /api/v1/destinations/{destination_id}/transit-feed": {
       "parameters": [
         {
@@ -499,6 +588,42 @@
             }
           },
           "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/evidence/{status_event_id}": {
+      "parameters": [
+        {
+          "name": "status_event_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Status Event Id"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusEvidenceDetail"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
         }
       }
     },
@@ -1236,6 +1361,42 @@
             }
           },
           "description": "Validation Error"
+        }
+      }
+    },
+    "GET /api/v1/routes/{route_id}/status": {
+      "parameters": [
+        {
+          "name": "route_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Route Id"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationOperationalStatus"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
         }
       }
     },
@@ -2543,6 +2704,41 @@
         }
       }
     },
+    "POST /api/v1/subscriptions": {
+      "parameters": [],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AlertSubscriptionRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertSubscriptionView"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      }
+    },
     "POST /api/v1/trip-impact/explanation": {
       "parameters": [],
       "requestBody": {
@@ -2580,6 +2776,90 @@
     }
   },
   "schemas": {
+    "AlertSubscriptionRequest": {
+      "properties": {
+        "entity_key": {
+          "type": "string",
+          "maxLength": 120,
+          "minLength": 3,
+          "title": "Entity Key"
+        },
+        "destination_id": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 2,
+          "title": "Destination Id"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "sns_email",
+            "sns_sms",
+            "webhook_digest"
+          ],
+          "title": "Channel"
+        },
+        "endpoint_label": {
+          "type": "string",
+          "maxLength": 120,
+          "minLength": 3,
+          "title": "Endpoint Label"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "entity_key",
+        "destination_id",
+        "channel",
+        "endpoint_label"
+      ],
+      "title": "AlertSubscriptionRequest"
+    },
+    "AlertSubscriptionView": {
+      "properties": {
+        "subscription_id": {
+          "type": "string",
+          "title": "Subscription Id"
+        },
+        "entity_key": {
+          "type": "string",
+          "title": "Entity Key"
+        },
+        "destination_id": {
+          "type": "string",
+          "title": "Destination Id"
+        },
+        "channel": {
+          "type": "string",
+          "title": "Channel"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending_confirmation",
+            "active"
+          ],
+          "title": "Status"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "subscription_id",
+        "entity_key",
+        "destination_id",
+        "channel",
+        "status",
+        "created_at"
+      ],
+      "title": "AlertSubscriptionView"
+    },
     "CreateMissionEvidenceRequest": {
       "additionalProperties": false,
       "properties": {
@@ -3031,6 +3311,142 @@
       ],
       "title": "DestinationImpact",
       "type": "object"
+    },
+    "DestinationOperationalStatus": {
+      "properties": {
+        "entity_key": {
+          "type": "string",
+          "title": "Entity Key"
+        },
+        "destination_id": {
+          "type": "string",
+          "title": "Destination Id"
+        },
+        "label": {
+          "type": "string",
+          "title": "Label"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "restricted",
+            "at_risk",
+            "unknown"
+          ],
+          "title": "Status"
+        },
+        "evidence_class": {
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "restricted",
+            "risk_alert",
+            "unverified_report",
+            "unknown_stale"
+          ],
+          "title": "Evidence Class"
+        },
+        "reason": {
+          "type": "string",
+          "title": "Reason"
+        },
+        "confidence_score": {
+          "anyOf": [
+            {
+              "type": "number",
+              "maximum": 1.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence Score"
+        },
+        "last_checked_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Checked At"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective To"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Url"
+        },
+        "source_authority": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Authority"
+        },
+        "active_alerts_count": {
+          "type": "integer",
+          "title": "Active Alerts Count",
+          "default": 0
+        },
+        "recent_events": {
+          "items": {
+            "$ref": "#/components/schemas/StatusEventSummary"
+          },
+          "type": "array",
+          "title": "Recent Events"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "entity_key",
+        "destination_id",
+        "label",
+        "status",
+        "evidence_class",
+        "reason"
+      ],
+      "title": "DestinationOperationalStatus"
     },
     "DestinationWeather": {
       "additionalProperties": false,
@@ -5322,6 +5738,315 @@
       ],
       "title": "SourceNoteView",
       "type": "object"
+    },
+    "StatusEventSummary": {
+      "properties": {
+        "status_event_id": {
+          "type": "string",
+          "title": "Status Event Id"
+        },
+        "entity_key": {
+          "type": "string",
+          "title": "Entity Key"
+        },
+        "destination_id": {
+          "type": "string",
+          "title": "Destination Id"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "restricted",
+            "at_risk",
+            "unknown"
+          ],
+          "title": "Status"
+        },
+        "evidence_class": {
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "restricted",
+            "risk_alert",
+            "unverified_report",
+            "unknown_stale"
+          ],
+          "title": "Evidence Class"
+        },
+        "affected_segment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Affected Segment"
+        },
+        "reason": {
+          "type": "string",
+          "title": "Reason"
+        },
+        "source_url": {
+          "type": "string",
+          "title": "Source Url"
+        },
+        "source_authority": {
+          "type": "string",
+          "title": "Source Authority"
+        },
+        "confidence_score": {
+          "type": "number",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence Score"
+        },
+        "extraction_method": {
+          "type": "string",
+          "enum": [
+            "cap_xml",
+            "json_api",
+            "html_notice",
+            "pdf_notice",
+            "ocr_image",
+            "manual_review"
+          ],
+          "title": "Extraction Method"
+        },
+        "parser_version": {
+          "type": "string",
+          "title": "Parser Version"
+        },
+        "ingested_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Ingested At"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective To"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "status_event_id",
+        "entity_key",
+        "destination_id",
+        "status",
+        "evidence_class",
+        "reason",
+        "source_url",
+        "source_authority",
+        "confidence_score",
+        "extraction_method",
+        "parser_version",
+        "ingested_at"
+      ],
+      "title": "StatusEventSummary"
+    },
+    "StatusEvidenceDetail": {
+      "properties": {
+        "status_event_id": {
+          "type": "string",
+          "title": "Status Event Id"
+        },
+        "entity_key": {
+          "type": "string",
+          "title": "Entity Key"
+        },
+        "destination_id": {
+          "type": "string",
+          "title": "Destination Id"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "restricted",
+            "at_risk",
+            "unknown"
+          ],
+          "title": "Status"
+        },
+        "evidence_class": {
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "restricted",
+            "risk_alert",
+            "unverified_report",
+            "unknown_stale"
+          ],
+          "title": "Evidence Class"
+        },
+        "affected_segment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Affected Segment"
+        },
+        "reason": {
+          "type": "string",
+          "title": "Reason"
+        },
+        "source_url": {
+          "type": "string",
+          "title": "Source Url"
+        },
+        "source_authority": {
+          "type": "string",
+          "title": "Source Authority"
+        },
+        "confidence_score": {
+          "type": "number",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence Score"
+        },
+        "extraction_method": {
+          "type": "string",
+          "enum": [
+            "cap_xml",
+            "json_api",
+            "html_notice",
+            "pdf_notice",
+            "ocr_image",
+            "manual_review"
+          ],
+          "title": "Extraction Method"
+        },
+        "parser_version": {
+          "type": "string",
+          "title": "Parser Version"
+        },
+        "ingested_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Ingested At"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effective To"
+        },
+        "raw_evidence_reference": {
+          "type": "string",
+          "title": "Raw Evidence Reference"
+        },
+        "presigned_evidence_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Presigned Evidence Url"
+        },
+        "source_published_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Published At"
+        },
+        "last_checked_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Checked At"
+        },
+        "payload_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Payload Sha256"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "status_event_id",
+        "entity_key",
+        "destination_id",
+        "status",
+        "evidence_class",
+        "reason",
+        "source_url",
+        "source_authority",
+        "confidence_score",
+        "extraction_method",
+        "parser_version",
+        "ingested_at",
+        "raw_evidence_reference"
+      ],
+      "title": "StatusEvidenceDetail"
     },
     "TransitFeedStatus": {
       "additionalProperties": false,

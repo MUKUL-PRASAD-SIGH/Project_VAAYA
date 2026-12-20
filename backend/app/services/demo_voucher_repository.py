@@ -4,7 +4,7 @@ from secrets import token_hex
 from typing import Any
 
 import boto3
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr, Key
 from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 
@@ -234,6 +234,9 @@ def redeem_demo_voucher(code: str) -> dict[str, Any]:
             if latest and latest.get("status") == "redeemed":
                 return {"code": normalized, "status": "redeemed", "redeemed_at": latest["redeemed_at"], "already_redeemed": True, "is_demo": True}
         raise
+    from app.services.reward_repository import increment_demo_voucher_redemption_impact
+
+    increment_demo_voucher_redemption_impact(issue["destination_id"])
     return {"code": normalized, "status": "redeemed", "redeemed_at": redeemed_at, "already_redeemed": False, "is_demo": True}
 
 
@@ -255,10 +258,20 @@ def list_demo_partner_vouchers(destination_id: str) -> list[dict[str, Any]]:
 
 def count_demo_voucher_redemptions(destination_id: str) -> int:
     table, _ = _records_table()
-    records = _query_all(
-        table,
-        IndexName="destination-voucher-index",
-        KeyConditionExpression=Key("destination_id").eq(destination_id),
-        ScanIndexForward=False,
-    )
-    return sum(record.get("record_type") == "redemption" for record in records)
+    total = 0
+    exclusive_start_key: dict[str, Any] | None = None
+    while True:
+        query: dict[str, Any] = {
+            "IndexName": "destination-voucher-index",
+            "KeyConditionExpression": Key("destination_id").eq(destination_id),
+            "FilterExpression": Attr("record_type").eq("redemption"),
+            "Select": "COUNT",
+        }
+        if exclusive_start_key:
+            query["ExclusiveStartKey"] = exclusive_start_key
+        response = table.query(**query)
+        total += int(response.get("Count", 0))
+        exclusive_start_key = response.get("LastEvaluatedKey")
+        if not exclusive_start_key:
+            break
+    return total

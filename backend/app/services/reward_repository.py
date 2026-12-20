@@ -1,16 +1,20 @@
+import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Any
 
 import boto3
-from boto3.dynamodb.conditions import Attr, Key
+from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeSerializer
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 from app.services.mission_evidence_repository import list_mission_records
 from app.services.mission_repository import get_mission, list_mission_roster
 from app.services.demo_voucher_repository import count_demo_voucher_redemptions
+
+logger = logging.getLogger(__name__)
 
 
 class RewardStorageNotConfiguredError(RuntimeError):
@@ -148,6 +152,7 @@ def _issue_participant_reward(
         })
         try:
             ledger_table.meta.client.transact_write_items(TransactItems=items)
+            _increment_impact_points(caps_table, mission["destination_id"], points_awarded)
             return True
         except ClientError as error:
             if error.response.get("Error", {}).get("Code") == "TransactionCanceledException":
@@ -164,6 +169,10 @@ def issue_mission_rewards(mission_id: str) -> dict[str, Any]:
         raise KeyError(mission_id)
     if mission.get("status") != "approved_complete":
         raise RewardIssuanceConflictError("Rewards can be issued only after independent completion approval.")
+    try:
+        record_mission_impact(mission_id, mission=mission)
+    except (BotoCoreError, ClientError, RewardStorageNotConfiguredError):
+        logger.warning("Impact counter update skipped during reward issuance for mission %s", mission_id)
     ledger_table, caps_table, ledger_name, caps_name = _reward_tables()
     policy = reward_policy()
     members = list_mission_roster(mission_id)
@@ -250,41 +259,190 @@ def get_reward_wallet(participant_id: str) -> dict[str, Any]:
     }
 
 
-def get_destination_impact(destination_id: str) -> dict[str, Any]:
-    ledger_table, _, _, _ = _reward_tables()
-    mission_name = os.getenv("VAAYA_MISSIONS_TABLE", "").strip()
-    if not mission_name:
-        raise RewardStorageNotConfiguredError("The mission table is not configured for destination impact totals.")
+def _impact_key(destination_id: str) -> str:
+    return f"impact#{destination_id}"
+
+
+def _collect_mission_counts(mission: dict[str, Any]) -> tuple[int, int, int, int, float, bool]:
+    mission_id = mission["mission_id"]
+    roster = list_mission_roster(mission_id)
+    records = list_mission_records(mission_id)
+    ev_items = 0
+    handovers = 0
+    batches = 0
+    weight_sum = 0.0
+    has_weight = False
+    for record in records:
+        if record.get("record_type") == "evidence":
+            ev_items += 1
+        elif record.get("record_type") == "batch" and record.get("status") == "handed_over":
+            batches += 1
+        elif record.get("record_type") == "handover":
+            handovers += 1
+            weight = record.get("measured_weight_kg")
+            if weight is not None:
+                weight_sum += float(weight)
+                has_weight = True
+    return len(roster), ev_items, handovers, batches, weight_sum, has_weight
+
+
+def _increment_impact_points(caps_table: Any, destination_id: str, points_awarded: int) -> None:
+    if points_awarded <= 0:
+        return
+    try:
+        caps_table.update_item(
+            Key={"participant_month_id": _impact_key(destination_id)},
+            UpdateExpression="SET updated_at = :now ADD impact_points_awarded :pts",
+            ConditionExpression="attribute_exists(counter_version)",
+            ExpressionAttributeValues={
+                ":now": datetime.now(timezone.utc).isoformat(),
+                ":pts": int(points_awarded),
+            },
+        )
+    except (BotoCoreError, ClientError):
+        pass
+
+
+def increment_demo_voucher_redemption_impact(destination_id: str) -> None:
+    caps_name = os.getenv("VAAYA_REWARD_MONTHLY_CAPS_TABLE", "").strip()
+    if not caps_name:
+        return
+    try:
+        caps_table = boto3.resource("dynamodb", region_name=_region()).Table(caps_name)
+        caps_table.update_item(
+            Key={"participant_month_id": _impact_key(destination_id)},
+            UpdateExpression="SET updated_at = :now ADD demo_voucher_redemptions :one",
+            ConditionExpression="attribute_exists(counter_version)",
+            ExpressionAttributeValues={
+                ":now": datetime.now(timezone.utc).isoformat(),
+                ":one": 1,
+            },
+        )
+    except (BotoCoreError, ClientError):
+        pass
+
+
+def record_mission_impact(mission_id: str, *, mission: dict[str, Any] | None = None) -> bool:
+    current = mission or get_mission(mission_id)
+    if current is None or current.get("status") != "approved_complete" or current.get("impact_counted"):
+        return False
+    _, caps_table, _, caps_name = _reward_tables()
+    missions_name = os.getenv("VAAYA_MISSIONS_TABLE", "").strip()
+    if not missions_name:
+        raise RewardStorageNotConfiguredError("The mission table is not configured for impact counter updates.")
+
+    destination_id = current["destination_id"]
+    counter = caps_table.get_item(Key={"participant_month_id": _impact_key(destination_id)}).get("Item")
+    if not isinstance(counter, dict) or int(counter.get("counter_version", 0)) < 1:
+        return False
+
+    parts, ev_items, handovers, batches, weight_sum, has_weight = _collect_mission_counts(current)
+    now = datetime.now(timezone.utc).isoformat()
+    add_parts = [
+        "approved_missions :one",
+        "verified_participations :parts",
+        "verified_evidence_items :ev",
+        "reviewed_handovers :ho",
+        "handed_over_batches :ba",
+    ]
+    expr_values: dict[str, Any] = {
+        ":one": {"N": "1"},
+        ":parts": {"N": str(parts)},
+        ":ev": {"N": str(ev_items)},
+        ":ho": {"N": str(handovers)},
+        ":ba": {"N": str(batches)},
+        ":now": {"S": now},
+    }
+    if has_weight:
+        add_parts.append("reported_weight_kg :wt")
+        expr_values[":wt"] = {"N": str(round(weight_sum, 3))}
+
+    try:
+        caps_table.meta.client.transact_write_items(
+            TransactItems=[
+                {
+                    "Update": {
+                        "TableName": missions_name,
+                        "Key": {"mission_id": {"S": mission_id}},
+                        "UpdateExpression": "SET impact_counted = :counted, updated_at = :now",
+                        "ConditionExpression": "#status = :approved AND attribute_not_exists(impact_counted)",
+                        "ExpressionAttributeNames": {"#status": "status"},
+                        "ExpressionAttributeValues": {
+                            ":counted": {"BOOL": True},
+                            ":approved": {"S": "approved_complete"},
+                            ":now": {"S": now},
+                        },
+                    }
+                },
+                {
+                    "Update": {
+                        "TableName": caps_name,
+                        "Key": {"participant_month_id": {"S": _impact_key(destination_id)}},
+                        "UpdateExpression": "ADD " + ", ".join(add_parts) + " SET updated_at = :now",
+                        "ConditionExpression": "attribute_exists(counter_version)",
+                        "ExpressionAttributeValues": expr_values,
+                    }
+                },
+            ]
+        )
+        return True
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") == "TransactionCanceledException":
+            return False
+        raise
+
+
+def _seed_destination_impact_counter(caps_table: Any, summary: dict[str, Any]) -> None:
+    assignments = [
+        "counter_version = :version",
+        "destination_id = :dest",
+        "approved_missions = :am",
+        "verified_participations = :vp",
+        "verified_evidence_items = :ve",
+        "reviewed_handovers = :rh",
+        "handed_over_batches = :hb",
+        "impact_points_awarded = :pts",
+        "demo_voucher_redemptions = :dvr",
+        "updated_at = :now",
+    ]
+    values: dict[str, Any] = {
+        ":version": 1,
+        ":dest": summary["destination_id"],
+        ":am": int(summary["approved_missions"]),
+        ":vp": int(summary["verified_participations"]),
+        ":ve": int(summary["verified_evidence_items"]),
+        ":rh": int(summary["reviewed_handovers"]),
+        ":hb": int(summary["handed_over_batches"]),
+        ":pts": int(summary["impact_points_awarded"]),
+        ":dvr": int(summary["demo_voucher_redemptions"]),
+        ":now": summary["as_of"],
+    }
+    if summary["reported_weight_kg"] is not None:
+        assignments.append("reported_weight_kg = :wt")
+        values[":wt"] = Decimal(str(summary["reported_weight_kg"]))
+    try:
+        caps_table.update_item(
+            Key={"participant_month_id": _impact_key(summary["destination_id"])},
+            UpdateExpression="SET " + ", ".join(assignments),
+            ConditionExpression="attribute_not_exists(counter_version)",
+            ExpressionAttributeValues=values,
+        )
+    except (BotoCoreError, ClientError):
+        pass
+
+
+def _recompute_destination_impact(destination_id: str, ledger_table: Any, mission_name: str) -> dict[str, Any]:
     missions_table = boto3.resource("dynamodb", region_name=_region()).Table(mission_name)
     approved_missions = _query_all(
         missions_table,
         IndexName="destination-missions-index",
-        KeyConditionExpression=Key("destination_id").eq(destination_id),
-        FilterExpression=Attr("status").eq("approved_complete"),
+        KeyConditionExpression=(
+            Key("destination_id").eq(destination_id)
+            & Key("destination_start_time").begins_with("approved_complete#")
+        ),
         ScanIndexForward=False,
         Limit=100,
     )
-    def _collect_mission(mission: dict[str, Any]) -> tuple[int, int, int, int, float, bool]:
-        mission_id = mission["mission_id"]
-        roster = list_mission_roster(mission_id)
-        records = list_mission_records(mission_id)
-        ev_items = 0
-        handovers = 0
-        batches = 0
-        weight_sum = 0.0
-        has_weight = False
-        for record in records:
-            if record.get("record_type") == "evidence":
-                ev_items += 1
-            elif record.get("record_type") == "batch" and record.get("status") == "handed_over":
-                batches += 1
-            elif record.get("record_type") == "handover":
-                handovers += 1
-                weight = record.get("measured_weight_kg")
-                if weight is not None:
-                    weight_sum += float(weight)
-                    has_weight = True
-        return len(roster), ev_items, handovers, batches, weight_sum, has_weight
 
     verified_participations = 0
     verified_evidence_items = 0
@@ -294,7 +452,9 @@ def get_destination_impact(destination_id: str) -> dict[str, Any]:
     weights_reported = False
     if approved_missions:
         with ThreadPoolExecutor(max_workers=min(8, len(approved_missions))) as pool:
-            for parts, ev_items, handovers, batches, weight_sum, has_weight in pool.map(_collect_mission, approved_missions):
+            for parts, ev_items, handovers, batches, weight_sum, has_weight in pool.map(
+                _collect_mission_counts, approved_missions
+            ):
                 verified_participations += parts
                 verified_evidence_items += ev_items
                 reviewed_handovers += handovers
@@ -321,3 +481,30 @@ def get_destination_impact(destination_id: str) -> dict[str, Any]:
         "impact_points_awarded": sum(int(item.get("points_awarded", 0)) for item in ledger),
         "demo_voucher_redemptions": count_demo_voucher_redemptions(destination_id),
     }
+
+
+def get_destination_impact(destination_id: str) -> dict[str, Any]:
+    ledger_table, caps_table, _, _ = _reward_tables()
+    mission_name = os.getenv("VAAYA_MISSIONS_TABLE", "").strip()
+    if not mission_name:
+        raise RewardStorageNotConfiguredError("The mission table is not configured for destination impact totals.")
+
+    counter = caps_table.get_item(Key={"participant_month_id": _impact_key(destination_id)}).get("Item")
+    if isinstance(counter, dict) and int(counter.get("counter_version", 0)) >= 1:
+        raw_weight = counter.get("reported_weight_kg")
+        return {
+            "destination_id": destination_id,
+            "as_of": datetime.now(timezone.utc).isoformat(),
+            "approved_missions": int(counter.get("approved_missions", 0)),
+            "verified_participations": int(counter.get("verified_participations", 0)),
+            "verified_evidence_items": int(counter.get("verified_evidence_items", 0)),
+            "reviewed_handovers": int(counter.get("reviewed_handovers", 0)),
+            "handed_over_batches": int(counter.get("handed_over_batches", 0)),
+            "reported_weight_kg": round(float(raw_weight), 3) if raw_weight is not None else None,
+            "impact_points_awarded": int(counter.get("impact_points_awarded", 0)),
+            "demo_voucher_redemptions": int(counter.get("demo_voucher_redemptions", 0)),
+        }
+
+    summary = _recompute_destination_impact(destination_id, ledger_table, mission_name)
+    _seed_destination_impact_counter(caps_table, summary)
+    return summary

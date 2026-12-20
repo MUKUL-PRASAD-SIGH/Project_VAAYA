@@ -140,6 +140,7 @@ def _write_shared_cache(destination_id: str, cached: CachedWeather) -> None:
                 "status": "fresh",
                 "last_checked_at": cached.fetched_at.isoformat(),
                 "fetched_at": cached.fetched_at.isoformat(),
+                "expires_at": int(cached.fetched_at.timestamp()) + 7 * 86400,
                 "payload": json.dumps(cached.payload),
             }
         )
@@ -167,7 +168,9 @@ def get_destination_weather(destination: Destination) -> DestinationWeather:
             fresh = _fetch(destination)
         except (HTTPError, URLError, TimeoutError, OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
             with _cache_lock:
-                cached = _cache.get(destination.id) or _read_shared_cache(destination.id)
+                cached = _cache.get(destination.id)
+            if not cached:
+                cached = _read_shared_cache(destination.id)
             if cached:
                 return _weather_response(destination, "stale", cached, "Showing the last successful model response.")
             return _weather_response(

@@ -107,6 +107,10 @@ Call each path with a valid destination/query. Expect HTTP 200 and schema-valid 
 | `GET /api/v1/missions/{mission_id}` | public fields only; valid mission ID from staging |
 | `GET /api/v1/reports?destination_id={id}` | approved reports only; an empty list is valid |
 | `GET /api/v1/trip-impact/explanation/status` | explicit disabled status in default deployment |
+| `GET /api/v1/destinations/{destination_id}/status` | destination operational status (`unknown_stale` until verified/ingested evidence exists) |
+| `GET /api/v1/routes/{route_id}/status` | catalogued corridor or zone operational status |
+| `GET /api/v1/alerts?destination_id={id}` | active non-expired destination or corridor status alerts |
+| `GET /api/v1/evidence/{status_event_id}` | evidence metadata and short-lived snapshot URL for an ingested event |
 | `GET /api/v1/demo-vouchers` | clearly demo/non-cash offer catalog |
 
 Run the destination routes for `gulmarg`, `goa`, `rann_of_kutch` and `kaziranga`, not just Goa. For Goa, also check the five zone IDs and `transit-feed` response.
@@ -154,6 +158,7 @@ All paths must exist in OpenAPI. For positive checks use staging data and the co
 | `POST /api/v1/steward/source-notes` | `X-VAAYA-Source-Curator-Token`; adds a paraphrased test observation for a listed official source |
 | `GET /api/v1/review/source-notes` | reviewer token; pending source observation appears |
 | `POST /api/v1/review/source-notes/{note_id}` | independent reviewer; review action moves it to the destination source-note response |
+| `POST /api/v1/subscriptions` | public destination/corridor alert subscription registration (rate-limited, duplicate-safe) |
 | `POST /api/v1/trip-impact/explanation` | only call when Bedrock is intentionally enabled; with default config, verify the frontend's disabled state and make no model request |
 
 For the complete mission order and privacy rules, follow [`mission-operations.md`](mission-operations.md). OpenAPI is the authoritative request/response schema; do not make up payload fields in the test script.

@@ -189,6 +189,7 @@ Resources:
               - dynamodb:UpdateItem
               - dynamodb:Query
               - dynamodb:Scan
+              - dynamodb:ConditionCheckItem
             Resource:
               - !GetAtt DestinationStatusTable.Arn
               - !Sub "${DestinationStatusTable.Arn}/index/*"
@@ -203,6 +204,7 @@ Resources:
               - sqs:SendMessage
               - sqs:ReceiveMessage
               - sqs:DeleteMessage
+              - sqs:ChangeMessageVisibility
               - sqs:GetQueueAttributes
             Resource: !GetAtt IngestionQueue.Arn
           - Sid: StatusAlertsSNS

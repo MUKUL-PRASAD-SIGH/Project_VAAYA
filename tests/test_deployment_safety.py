@@ -27,6 +27,7 @@ class DeploymentSafetyTests(OfflineTest):
         super().setUp()
         self.api = yaml.load((ROOT / "infra/aws/api.yaml").read_text(), Loader=TemplateLoader)
         self.community = yaml.load((ROOT / "infra/aws/community-reports.yaml").read_text(), Loader=TemplateLoader)
+        self.ingestion = yaml.load((ROOT / "infra/aws/ingestion-pipeline.yaml").read_text(), Loader=TemplateLoader)
 
     def test_default_deployment_is_readonly_and_has_no_public_write_mode(self):
         self.assertEqual(self.api["Parameters"]["WriteAccessMode"]["Default"], "disabled")
@@ -56,6 +57,12 @@ class DeploymentSafetyTests(OfflineTest):
         self.assertEqual(rules["ExpireAgedApprovedCommunityMedia"]["Prefix"], "community-reports/records/")
         self.assertEqual(rules["ExpireAgedMissionEvidence"]["Prefix"], "mission-evidence/records/")
         self.assertIn("RateLimitsTable", self.community["Resources"])
+        self.assertEqual(self.api["Parameters"]["EnableStatusIngestion"]["Default"], "false")
+        self.assertEqual(self.api["Resources"]["StatusPollerFunction"]["Condition"], "IngestionWorkersEnabled")
+        self.assertEqual(self.api["Resources"]["StatusWorkerFunction"]["Condition"], "IngestionWorkersEnabled")
+        ingestion_policy = self.ingestion["Resources"]["IngestionPipelineAccessPolicy"]["Properties"]["PolicyDocument"]["Statement"]
+        sqs_stmt = next(item for item in ingestion_policy if item.get("Sid") == "IngestionSQS")
+        self.assertIn("sqs:ChangeMessageVisibility", sqs_stmt["Action"])
         api_origin = self.api["Parameters"]["AllowedOrigins"]["Default"]
         s3_origin = self.community["Parameters"]["AllowedFrontendOrigin"]["Default"]
         self.assertEqual(api_origin, s3_origin)

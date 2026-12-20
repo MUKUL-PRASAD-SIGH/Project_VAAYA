@@ -21,6 +21,7 @@ EXACT_RULES: dict[tuple[str, str], RateRule] = {
     ("POST", "/api/v1/media/upload-url"): RateRule("upload-intent", limit=10, window_seconds=3600),
     ("POST", "/api/v1/reports"): RateRule("report-complete", limit=10, window_seconds=3600),
     ("POST", "/api/v1/participants/profile"): RateRule("profile-create", limit=5, window_seconds=3600),
+    ("POST", "/api/v1/subscriptions"): RateRule("alert-subscribe", limit=10, window_seconds=3600),
     ("POST", "/api/v1/trip-impact/explanation"): RateRule("bedrock-explain", limit=10, window_seconds=3600),
 }
 
