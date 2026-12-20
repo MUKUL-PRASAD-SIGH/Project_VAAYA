@@ -1,4 +1,5 @@
 import type { Destination } from "../../lib/destinations";
+import { Pulse } from "../../Discover";
 
 interface DestinationGridProps {
   destinations: Destination[];
@@ -22,6 +23,7 @@ export function DestinationGrid({ destinations, onOpen }: DestinationGridProps) 
               <span aria-hidden="true">↗</span>
             </div>
             <h3>{destination.name}</h3>
+            <Pulse id={destination.id}/>
             <p className="destination-card__tagline">{destination.tagline}</p>
             <p className="destination-card__summary">{destination.summary}</p>
             <div className="destination-card__topics" aria-label="Destination themes">

@@ -18,6 +18,7 @@ function formatSchedule(value: string | null): string {
 
 export function MissionBoard({ destinationId, destinationName }: MissionBoardProps) {
   const [missions, setMissions] = useState<Mission[]>([]);
+  const [filter, setFilter] = useState("");
   const [acknowledged, setAcknowledged] = useState<Record<string, boolean>>({});
   const [joined, setJoined] = useState<Record<string, boolean>>({});
   const [joiningId, setJoiningId] = useState<string | null>(null);
@@ -86,7 +87,8 @@ export function MissionBoard({ destinationId, destinationName }: MissionBoardPro
       )}
       {!loading && missions.length > 0 && (
         <div className="mission-grid">
-          {missions.map((mission) => (
+          <label style={{gridColumn:"1/-1"}}>Filter by activity, zone, safety or date<input type="search" value={filter} onChange={e=>setFilter(e.target.value)}/></label>
+          {missions.filter(m=>[m.title,m.zone_name,m.mission_type,m.starts_at,m.safety_class].join(" ").toLowerCase().includes(filter.toLowerCase())).map((mission) => (
             <article className="mission-card" key={mission.mission_id}>
               <div className="mission-card__topline"><span>{mission.zone_name} · {mission.mission_type.replaceAll("_", " ")}</span><span>{mission.status.replaceAll("_", " ")}</span></div>
               <h3>{mission.title}</h3>

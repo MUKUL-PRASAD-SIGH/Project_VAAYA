@@ -1,4 +1,5 @@
 import { SiteHeader } from "../../SiteHeader";
+import { Discover } from "../../Discover";
 import { useEffect, useState } from "react";
 import type { Destination } from "../../lib/destinations";
 import { WeatherPanel } from "../weather/WeatherPanel";
@@ -107,6 +108,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
       />
       {destination.id === "goa" && <TransitFeedPanel destinationId={destination.id} />}
 
+      <Discover key={destination.id} id={destination.id} />
       <section aria-labelledby="zones-title" className="hub-section section" id="zones">
         <div className="hub-section__heading">
           <div>
@@ -168,6 +170,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
                     <p className="place-card__eyebrow">{place.category} · {zone?.name ?? destination.name}</p>
                     <h3>{place.name}</h3>
                     <p>{place.summary}</p>
+                    <small>Curated reference · Checked {place.checked_at}</small>
                     <div className="place-card__sources">
                       {placeSources.map((source) => (
                         <a href={source.url} key={source.id} rel="noreferrer" target="_blank">{source.name} ↗</a>

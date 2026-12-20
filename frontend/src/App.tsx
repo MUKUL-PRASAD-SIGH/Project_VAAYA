@@ -1,4 +1,5 @@
 import { SiteHeader } from "./SiteHeader";
+import { Discover } from "./Discover";
 import { useCallback, useEffect, useState } from "react";
 import { DestinationHub } from "./features/destination-hub/DestinationHub";
 import { DestinationGrid } from "./features/destinations/DestinationGrid";
@@ -167,8 +168,9 @@ export default function App() {
       <section aria-labelledby="hero-title" className="hero" id="top">
         <div className="hero__copy">
           <p className="eyebrow">Travel intelligence / India</p>
-          <h1 id="hero-title">Go farther.<br /><em>Arrive with context.</em></h1>
-          <p className="hero__intro">Check local forecasts, reviewed source notes and visitor guides before you set out.</p>
+          <h1 id="hero-title">Living destinations.<br /><em>Connected communities.</em></h1>
+          <p className="hero__intro">Discover what's happening across India's remarkable destinations. Experience places through local people, participate in community-led initiatives and leave every place better than you found it.</p>
+          <div className="journey"><a href="#destinations">Explore destinations ↓</a><a href="/destinations/goa#community">Join the community ↗</a></div>
           <form className="guide-search" role="search" onSubmit={(event) => {
             event.preventDefault();
             document.getElementById("destinations-title")?.focus();
@@ -212,6 +214,7 @@ export default function App() {
         )}
       </section>
 
+      <Discover id="goa" />
       <section aria-labelledby="approach-title" className="approach-section" id="approach">
         <div className="approach-section__intro">
           <p className="eyebrow">A little more meaning in every mile</p>
