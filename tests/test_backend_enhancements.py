@@ -450,3 +450,431 @@ class RealtimeStatusPipelineTests(OfflineTest):
         with patch.dict("os.environ", {"VAAYA_RAW_EVIDENCE_BUCKET": "different-bucket"}):
             blocked = status_repository.get_status_evidence("ev-1")
             self.assertIsNone(blocked["presigned_evidence_url"])
+
+
+class EndToEndBackendScenarioTests(OfflineTest):
+    def test_mangum_handler_status_routes_and_gated_subscription_rate_limit(self):
+        from handler import handler
+
+        self.mock("app.api.status.get_entity_status", return_value={
+            "entity_key": "destination#goa",
+            "destination_id": "goa",
+            "label": "Goa",
+            "status": "at_risk",
+            "evidence_class": "risk_alert",
+            "reason": "Wind alert",
+            "confidence_score": 0.78,
+            "last_checked_at": "2026-12-20T09:00:00+00:00",
+            "effective_from": None,
+            "effective_to": None,
+            "source_url": "https://sachet.ndma.gov.in/CapFeed",
+            "source_authority": "ndma_sachet",
+            "active_alerts_count": 1,
+            "recent_events": [],
+        })
+        self.mock("app.api.status.create_alert_subscription", return_value={
+            "subscription_id": "sub-gw-1",
+            "entity_key": "destination#goa",
+            "destination_id": "goa",
+            "channel": "webhook_digest",
+            "status": "pending_confirmation",
+            "created_at": "2026-12-20T09:00:00+00:00",
+        })
+
+        def api_v2_event(method: str, path: str, *, source_ip: str = "198.51.100.10", body: dict | None = None, headers: dict | None = None):
+            req_headers = {"origin": "http://localhost:5173", **(headers or {})}
+            if body is not None:
+                req_headers["content-type"] = "application/json"
+            return {
+                "version": "2.0",
+                "routeKey": "$default",
+                "rawPath": path,
+                "rawQueryString": "",
+                "headers": req_headers,
+                "requestContext": {
+                    "apiId": "test-api-id",
+                    "http": {
+                        "method": method,
+                        "path": path,
+                        "protocol": "HTTP/1.1",
+                        "sourceIp": source_ip,
+                        "userAgent": "pytest-mangum",
+                    },
+                },
+                "body": json.dumps(body) if body is not None else None,
+                "isBase64Encoded": False,
+            }
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        sub_body = {
+            "entity_key": "destination#goa",
+            "destination_id": "goa",
+            "channel": "webhook_digest",
+            "endpoint_label": "ops@example.invalid",
+        }
+        base_env = {
+            "AWS_LAMBDA_FUNCTION_NAME": "vaaya-api-test",
+            "VAAYA_API_ID": "test-api-id",
+            "VAAYA_ALLOWED_ORIGINS": "http://localhost:5173",
+        }
+
+        with patch.dict("os.environ", {**base_env, "VAAYA_WRITE_ACCESS_MODE": "disabled"}):
+            read_resp = handler(api_v2_event("GET", "/api/v1/destinations/goa/status"), None)
+            self.assertEqual(read_resp["statusCode"], 200)
+            self.assertEqual(read_resp["headers"]["x-content-type-options"], "nosniff")
+            self.assertEqual(read_resp["headers"]["x-frame-options"], "DENY")
+            blocked = handler(api_v2_event("POST", "/api/v1/subscriptions", body=sub_body), None)
+            self.assertEqual(blocked["statusCode"], 503)
+
+        rate_table = MagicMock()
+        with patch.dict(
+            "os.environ",
+            {
+                **base_env,
+                "VAAYA_WRITE_ACCESS_MODE": "isolated-staging",
+                "VAAYA_STAGING_WRITE_SOURCE_IPS": "203.0.113.5",
+                "VAAYA_STAGING_WRITE_APPROVED_AT": now_iso,
+                "VAAYA_RATE_LIMITS_TABLE": "rate-limits",
+            },
+        ), patch("app.rate_limit.dynamodb_resource") as rate_res:
+            rate_res.return_value.Table.return_value = rate_table
+            spoofed = handler(
+                api_v2_event(
+                    "POST",
+                    "/api/v1/subscriptions",
+                    source_ip="198.51.100.99",
+                    headers={"x-forwarded-for": "203.0.113.5"},
+                    body=sub_body,
+                ),
+                None,
+            )
+            self.assertEqual(spoofed["statusCode"], 403)
+
+            allowed = handler(api_v2_event("POST", "/api/v1/subscriptions", source_ip="203.0.113.5", body=sub_body), None)
+            self.assertEqual(allowed["statusCode"], 201)
+
+            rate_table.update_item.side_effect = ClientError(
+                {"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem"
+            )
+            throttled = handler(api_v2_event("POST", "/api/v1/subscriptions", source_ip="203.0.113.5", body=sub_body), None)
+            self.assertEqual(throttled["statusCode"], 429)
+
+    def test_end_to_end_ingestion_poller_worker_api_and_expiry_lifecycle(self):
+        now = datetime.now(timezone.utc)
+        future = (now + timedelta(hours=4)).isoformat()
+
+        monitor_store: dict[str, dict] = {}
+        events_store: dict[str, dict] = {}
+        status_store: dict[str, dict] = {}
+        s3_objects: dict[tuple[str, str], bytes] = {}
+        queued_messages: list[dict] = []
+        sns_publishes: list[dict] = []
+
+        class FakeTable:
+            def __init__(self, name: str):
+                self.name = name
+
+            def get_item(self, Key):
+                if self.name == "monitor":
+                    item = monitor_store.get(Key["source_id"])
+                    return {"Item": dict(item)} if item else {}
+                if self.name == "status":
+                    item = status_store.get(Key["entity_key"])
+                    return {"Item": dict(item)} if item else {}
+                if self.name == "events":
+                    item = events_store.get(Key["status_event_id"])
+                    return {"Item": dict(item)} if item else {}
+                return {}
+
+            def put_item(self, Item, ConditionExpression=None):
+                if self.name == "monitor":
+                    monitor_store[Item["source_id"]] = dict(Item)
+                elif self.name == "status":
+                    status_store[Item["entity_key"]] = dict(Item)
+                elif self.name == "events":
+                    if ConditionExpression and Item["status_event_id"] in events_store:
+                        raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
+                    events_store[Item["status_event_id"]] = dict(Item)
+
+            def query(self, **kwargs):
+                if self.name == "events":
+                    expr = kwargs.get("KeyConditionExpression")
+                    _, target_key = expr._values if hasattr(expr, "_values") else (None, None)
+                    matched = [dict(v) for v in events_store.values() if v["entity_key"] == target_key]
+                    matched.sort(key=lambda item: item["ingested_at"], reverse=True)
+                    return {"Items": matched[: kwargs.get("Limit", 20)]}
+                return {"Items": []}
+
+        class FakeS3:
+            def put_object(self, Bucket, Key, Body, **_kwargs):
+                s3_objects[(Bucket, Key)] = Body
+
+            def generate_presigned_url(self, _op, Params, ExpiresIn=300):
+                return f"https://example.invalid/{Params['Bucket']}/{Params['Key']}?ttl={ExpiresIn}"
+
+        class FakeSQS:
+            def send_message(self, QueueUrl, MessageBody):
+                queued_messages.append({"messageId": f"msg-{len(queued_messages) + 1}", "body": MessageBody})
+
+        class FakeSNS:
+            def publish(self, **kwargs):
+                sns_publishes.append(kwargs)
+
+        fake_s3 = FakeS3()
+        fake_sqs = FakeSQS()
+        fake_sns = FakeSNS()
+
+        def fake_boto_client(svc, **_kwargs):
+            return {"s3": fake_s3, "sqs": fake_sqs, "sns": fake_sns}[svc]
+
+        cap_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+        <feed><alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+          <identifier>E2E-GUL-1</identifier><sender>NDMA</sender><sent>{now.isoformat()}</sent>
+          <info><event>Snow</event><severity>Severe</severity><urgency>Immediate</urgency>
+            <effective>{now.isoformat()}</effective><expires>{future}</expires>
+            <headline>Snow accumulation along Tangmarg and Gulmarg road</headline>
+            <area><areaDesc>Tangmarg / Gulmarg</areaDesc></area>
+          </info>
+        </alert></feed>""".encode("utf-8")
+
+        env = {
+            "VAAYA_RAW_EVIDENCE_BUCKET": "raw-bucket",
+            "VAAYA_INGESTION_QUEUE_URL": "https://sqs.example.invalid/ingest",
+            "VAAYA_DESTINATION_STATUS_TABLE": "status",
+            "VAAYA_STATUS_EVENTS_TABLE": "events",
+            "VAAYA_SOURCE_MONITOR_STATE_TABLE": "monitor",
+            "VAAYA_STATUS_ALERTS_TOPIC_ARN": "arn:aws:sns:ap-south-1:000000000000:alerts",
+        }
+        with (
+            patch.dict("os.environ", env),
+            patch("app.workers.ingestion_worker.boto3.client", side_effect=fake_boto_client),
+            patch("app.services.status_repository.boto3.client", side_effect=fake_boto_client),
+            patch("app.services.status_repository._dynamo") as fake_ddb,
+            patch("app.workers.ingestion_worker.fetch_sachet_feed", side_effect=[
+                (cap_xml, {"etag": "e-1", "sha256": "s1"}),
+                (None, {"not_modified": "true"}),
+            ]),
+            patch("app.workers.ingestion_worker.fetch_imd_feed", return_value=(None, {"not_modified": "true"})),
+        ):
+            fake_ddb.return_value.Table.side_effect = FakeTable
+
+            poll1 = ingestion_worker.poller_handler()
+            self.assertEqual(poll1["polled"][0]["status"], "ok")
+            self.assertGreaterEqual(len(queued_messages), 1)
+            self.assertEqual(len(s3_objects), 1)
+
+            worker1 = ingestion_worker.sqs_worker_handler({"Records": queued_messages})
+            self.assertEqual(worker1["batchItemFailures"], [])
+            self.assertGreaterEqual(len(sns_publishes), 1)
+
+            first_sns_count = len(sns_publishes)
+            poll2 = ingestion_worker.poller_handler()
+            self.assertEqual(poll2["polled"][0]["status"], "not_modified")
+            self.assertEqual(len(sns_publishes), first_sns_count)
+
+            ocr_msg = {
+                "messageId": "msg-ocr",
+                "body": json.dumps({
+                    "kind": "ocr_advisory",
+                    "bucket": "raw-bucket",
+                    "key": "raw/traffic/tangmarg-closure.png",
+                    "entity_key": "route#tangmarg-gulmarg",
+                    "destination_id": "gulmarg",
+                    "source_authority": "traffic_police",
+                    "source_url": "https://example.invalid/traffic-order",
+                }),
+            }
+            with patch("app.workers.ingestion_worker.extract_advisory_text", return_value=(
+                "Traffic Police Order: Tangmarg-Gulmarg NH-44 road closed until snow clearance.", 0.96
+            )):
+                worker2 = ingestion_worker.sqs_worker_handler({"Records": [ocr_msg]})
+            self.assertEqual(worker2["processed_events"], 1)
+
+            client = self.stack.enter_context(TestClient(app))
+            route_status = client.get("/api/v1/routes/tangmarg-gulmarg/status").json()
+            self.assertEqual(route_status["status"], "closed")
+            self.assertEqual(route_status["evidence_class"], "confirmed")
+
+            alerts = client.get("/api/v1/alerts", params={"destination_id": "gulmarg"}).json()
+            self.assertGreaterEqual(len(alerts), 2)
+            ev_id = alerts[0]["status_event_id"]
+            evidence = client.get(f"/api/v1/evidence/{ev_id}").json()
+            self.assertIn("https://example.invalid/raw-bucket/", evidence["presigned_evidence_url"])
+
+            for ev in events_store.values():
+                if ev["entity_key"] == "route#tangmarg-gulmarg":
+                    ev["effective_to"] = (now - timedelta(minutes=5)).isoformat()
+            decayed = client.get("/api/v1/routes/tangmarg-gulmarg/status").json()
+            self.assertEqual(decayed["status"], "unknown")
+            self.assertEqual(decayed["evidence_class"], "unknown_stale")
+
+    def test_mission_approval_rewards_and_voucher_impact_counter_lifecycle(self):
+        caps_items: dict[str, dict] = {}
+        missions_items: dict[str, dict] = {
+            "m-approved": {
+                "mission_id": "m-approved",
+                "destination_id": "goa",
+                "status": "approved_complete",
+                "destination_start_time": "approved_complete#2026-12-20T08:00:00+00:00",
+            }
+        }
+        ledger_items: dict[str, dict] = {}
+        voucher_items: dict[str, dict] = {
+            "voucher#V-E2E": {
+                "record_id": "voucher#V-E2E",
+                "record_type": "issue",
+                "participant_id": "p-1",
+                "destination_id": "goa",
+                "offer_id": "goa-refill-stop",
+                "status": "issued",
+            }
+        }
+
+        class FakeImpactTable:
+            def __init__(self, name: str):
+                self.name = name
+                self.meta = MagicMock()
+
+                def _tx(TransactItems):
+                    for action in TransactItems:
+                        if "Update" in action:
+                            upd = action["Update"]
+                            tbl = upd["TableName"]
+                            if tbl == "missions":
+                                mid = upd["Key"]["mission_id"]["S"]
+                                if missions_items[mid].get("impact_counted"):
+                                    raise ClientError({"Error": {"Code": "TransactionCanceledException"}}, "Tx")
+                                missions_items[mid]["impact_counted"] = True
+                            elif tbl == "caps":
+                                key = upd["Key"]["participant_month_id"]["S"]
+                                row = caps_items.setdefault(key, {"participant_month_id": key})
+                                vals = upd["ExpressionAttributeValues"]
+                                if key.startswith("impact#"):
+                                    for attr, vname in (
+                                        ("approved_missions", ":one"),
+                                        ("verified_participations", ":parts"),
+                                        ("verified_evidence_items", ":ev"),
+                                        ("reviewed_handovers", ":ho"),
+                                        ("handed_over_batches", ":ba"),
+                                    ):
+                                        if vname in vals:
+                                            row[attr] = int(row.get(attr, 0)) + int(vals[vname]["N"])
+                                    if ":wt" in vals:
+                                        row["reported_weight_kg"] = Decimal(str(row.get("reported_weight_kg", 0))) + Decimal(vals[":wt"]["N"])
+                                else:
+                                    if ":points_award" in vals:
+                                        row["points_awarded"] = int(row.get("points_awarded", 0)) + int(vals[":points_award"]["N"])
+                                    if ":xp_award" in vals:
+                                        row["xp_awarded"] = int(row.get("xp_awarded", 0)) + int(vals[":xp_award"]["N"])
+                        elif "Put" in action:
+                            put = action["Put"]
+                            if put["TableName"] == "ledger":
+                                lid = put["Item"]["ledger_id"]["S"]
+                                if lid in ledger_items:
+                                    raise ClientError({"Error": {"Code": "TransactionCanceledException"}}, "Tx")
+                                ledger_items[lid] = {
+                                    "ledger_id": lid,
+                                    "destination_id": put["Item"]["destination_id"]["S"],
+                                    "points_awarded": int(put["Item"]["points_awarded"]["N"]),
+                                }
+
+                self.meta.client.transact_write_items.side_effect = _tx
+
+            def get_item(self, Key, ConsistentRead=False):
+                if "participant_month_id" in Key:
+                    row = caps_items.get(Key["participant_month_id"])
+                    return {"Item": dict(row)} if row else {}
+                if "ledger_id" in Key:
+                    row = ledger_items.get(Key["ledger_id"])
+                    return {"Item": dict(row)} if row else {}
+                if "mission_id" in Key:
+                    row = missions_items.get(Key["mission_id"])
+                    return {"Item": dict(row)} if row else {}
+                if "record_id" in Key:
+                    row = voucher_items.get(Key["record_id"])
+                    return {"Item": dict(row)} if row else {}
+                return {}
+
+            def update_item(self, Key, UpdateExpression, ConditionExpression=None, ExpressionAttributeValues=None, **_kwargs):
+                vals = ExpressionAttributeValues or {}
+                if "participant_month_id" in Key:
+                    k = Key["participant_month_id"]
+                    if ConditionExpression == "attribute_not_exists(counter_version)" and k in caps_items and "counter_version" in caps_items[k]:
+                        raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem")
+                    if ConditionExpression == "attribute_exists(counter_version)" and "counter_version" not in caps_items.get(k, {}):
+                        raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem")
+                    row = caps_items.setdefault(k, {"participant_month_id": k})
+                    if "counter_version = :version" in UpdateExpression:
+                        row.update({
+                            "counter_version": int(vals[":version"]),
+                            "approved_missions": int(vals[":am"]),
+                            "verified_participations": int(vals[":vp"]),
+                            "verified_evidence_items": int(vals[":ve"]),
+                            "reviewed_handovers": int(vals[":rh"]),
+                            "handed_over_batches": int(vals[":hb"]),
+                            "impact_points_awarded": int(vals[":pts"]),
+                            "demo_voucher_redemptions": int(vals[":dvr"]),
+                        })
+                    elif "impact_points_awarded :pts" in UpdateExpression:
+                        row["impact_points_awarded"] = int(row.get("impact_points_awarded", 0)) + int(vals[":pts"])
+                    elif "demo_voucher_redemptions :one" in UpdateExpression:
+                        row["demo_voucher_redemptions"] = int(row.get("demo_voucher_redemptions", 0)) + int(vals[":one"])
+
+            def query(self, **kwargs):
+                if self.name == "missions":
+                    return {"Items": []}
+                if self.name == "ledger":
+                    return {"Items": list(ledger_items.values())}
+                if self.name == "vouchers":
+                    return {"Count": sum(1 for v in voucher_items.values() if v.get("record_type") == "redemption")}
+                return {"Items": []}
+
+        tables = {n: FakeImpactTable(n) for n in ("ledger", "caps", "missions", "vouchers")}
+
+        env = {
+            "VAAYA_REWARD_LEDGER_TABLE": "ledger",
+            "VAAYA_REWARD_MONTHLY_CAPS_TABLE": "caps",
+            "VAAYA_MISSIONS_TABLE": "missions",
+            "VAAYA_DEMO_VOUCHER_RECORDS_TABLE": "vouchers",
+        }
+        with (
+            patch.dict("os.environ", env),
+            patch("app.services.reward_repository.boto3.resource") as r_ddb,
+            patch("app.services.mission_repository._tables", return_value=(tables["missions"], MagicMock(), "missions", "members")),
+            patch("app.services.reward_repository.list_mission_roster", return_value=[{"member_id": "mem-1", "participant_id": "p-1"}]),
+            patch("app.services.reward_repository.list_mission_records", return_value=[{"record_type": "evidence"}, {"record_type": "handover", "measured_weight_kg": Decimal("9.5")}]),
+            patch("app.services.demo_voucher_repository._records_table", return_value=(tables["vouchers"], "vouchers")),
+        ):
+            r_ddb.return_value.Table.side_effect = lambda name: tables[name]
+
+            def _redeem_tx(TransactItems):
+                voucher_items["voucher#V-E2E"]["status"] = "redeemed"
+                voucher_items["voucher#V-E2E"]["redeemed_at"] = "2026-12-20T09:05:00+00:00"
+                voucher_items["redeemed#V-E2E"] = {"record_id": "redeemed#V-E2E", "record_type": "redemption", "destination_id": "goa"}
+
+            tables["vouchers"].meta.client.transact_write_items.side_effect = _redeem_tx
+
+            initial = rewards.get_destination_impact("goa")
+            self.assertEqual(initial["approved_missions"], 0)
+            self.assertEqual(caps_items["impact#goa"]["counter_version"], 1)
+
+            payout = rewards.issue_mission_rewards("m-approved")
+            self.assertEqual(payout["participants_credited"], 1)
+
+            vouchers.redeem_demo_voucher("V-E2E")
+            vouchers.redeem_demo_voucher("V-E2E")
+
+            after = rewards.get_destination_impact("goa")
+            self.assertEqual(after["approved_missions"], 1)
+            self.assertEqual(after["verified_participations"], 1)
+            self.assertEqual(after["verified_evidence_items"], 1)
+            self.assertEqual(after["reviewed_handovers"], 1)
+            self.assertEqual(after["reported_weight_kg"], 9.5)
+            self.assertEqual(after["impact_points_awarded"], 10)
+            self.assertEqual(after["demo_voucher_redemptions"], 1)
+
+            reconcile = rewards.issue_mission_rewards("m-approved")
+            self.assertEqual(reconcile["participants_credited"], 0)
+            after_retry = rewards.get_destination_impact("goa")
+            self.assertEqual(after_retry["approved_missions"], 1)
+            self.assertEqual(after_retry["impact_points_awarded"], 10)

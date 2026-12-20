@@ -9,7 +9,7 @@ function readLocation() {
   };
 }
 
-function resolveInternalPath(target: EventTarget | null): string | null {
+export function resolveInternalPath(target: EventTarget | null): string | null {
   if (!(target instanceof Element)) return null;
   const anchor = target.closest("a[href]");
   if (!(anchor instanceof HTMLAnchorElement)) return null;
