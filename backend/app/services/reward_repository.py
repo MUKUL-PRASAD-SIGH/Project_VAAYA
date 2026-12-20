@@ -1,6 +1,7 @@
 import os
 from datetime import datetime, timezone
 from typing import Any
+from app.services.aws_storage import transaction_client
 
 import boto3
 from boto3.dynamodb.conditions import Attr, Key
@@ -146,7 +147,7 @@ def _issue_participant_reward(
             }
         })
         try:
-            ledger_table.meta.client.transact_write_items(TransactItems=items)
+            transaction_client().transact_write_items(TransactItems=items)
             return True
         except ClientError as error:
             if error.response.get("Error", {}).get("Code") == "TransactionCanceledException":

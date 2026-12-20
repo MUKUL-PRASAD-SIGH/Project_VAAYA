@@ -2,6 +2,7 @@ import os
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
+from app.services.aws_storage import transaction_client
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import boto3
@@ -269,7 +270,7 @@ def join_mission(
     }
     serializer = TypeSerializer()
     try:
-        missions.meta.client.transact_write_items(
+        transaction_client().transact_write_items(
             TransactItems=[
                 {
                     "Update": {

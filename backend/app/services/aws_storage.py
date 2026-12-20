@@ -29,6 +29,11 @@ def aws_region() -> str:
     return _setting("AWS_REGION") or _setting("AWS_DEFAULT_REGION") or "ap-south-1"
 
 
+def transaction_client():
+    # Transaction payloads already contain DynamoDB AttributeValues.
+    return boto3.client("dynamodb", region_name=aws_region())
+
+
 @lru_cache(maxsize=1)
 def s3_client():
     return boto3.client("s3", region_name=aws_region(), config=Config(signature_version="s3v4"))

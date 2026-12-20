@@ -2,6 +2,7 @@ import os
 from datetime import datetime, timezone
 from secrets import token_hex
 from typing import Any
+from app.services.aws_storage import transaction_client
 
 import boto3
 from boto3.dynamodb.conditions import Key
@@ -163,7 +164,7 @@ def issue_demo_voucher(participant_id: str, offer_id: str) -> dict[str, Any]:
             "offer_id": offer_id,
         }
         try:
-            table.meta.client.transact_write_items(TransactItems=[
+            transaction_client().transact_write_items(TransactItems=[
                 {"Put": {"TableName": table_name, "Item": {key: serializer.serialize(value) for key, value in issue.items()}, "ConditionExpression": "attribute_not_exists(record_id)"}},
                 {"Put": {"TableName": table_name, "Item": {key: serializer.serialize(value) for key, value in claim.items()}, "ConditionExpression": "attribute_not_exists(record_id)"}},
             ])
@@ -213,7 +214,7 @@ def redeem_demo_voucher(code: str) -> dict[str, Any]:
         "is_demo": True,
     }
     try:
-        table.meta.client.transact_write_items(TransactItems=[
+        transaction_client().transact_write_items(TransactItems=[
             {"Update": {
                 "TableName": table_name,
                 "Key": {"record_id": {"S": issue_id}},

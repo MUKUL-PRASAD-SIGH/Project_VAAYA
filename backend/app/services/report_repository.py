@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from hashlib import sha256
 from typing import Any
+from app.services.aws_storage import transaction_client
 
 from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeSerializer
@@ -49,7 +50,7 @@ def _serialize(item: dict[str, Any]) -> dict[str, Any]:
 
 def complete_report_transaction(upload: dict[str, Any], report: dict[str, Any]) -> None:
     reports, _, reports_table_name, uploads_table_name = _tables()
-    client = reports.meta.client
+    client = transaction_client()
     checksum = b64decode(upload["checksum_sha256"], validate=True)
     dedupe_key = f"hash-lock#{sha256(checksum).hexdigest()}"
     dedupe_record = {

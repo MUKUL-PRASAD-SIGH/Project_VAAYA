@@ -220,6 +220,7 @@ class RewardTests(OfflineTest):
 
     def test_idempotent_ledger_and_monthly_cap(self):
         ledger, caps = MagicMock(), MagicMock()
+        self.mock("app.services.reward_repository.transaction_client", return_value=ledger.meta.client)
         ledger.get_item.side_effect = [{}, {"Item": {"ledger_id": "already-written"}}]
         caps.get_item.return_value = {"Item": {"points_awarded": 48, "xp_awarded": 245}}
         policy = {"monthly_points_cap": 50, "points_per_mission": 10, "monthly_xp_cap": 250, "xp_per_mission": 25}
@@ -235,6 +236,7 @@ class RewardTests(OfflineTest):
 
     def test_concurrent_retry_does_not_duplicate_reward(self):
         ledger, caps = MagicMock(), MagicMock()
+        self.mock("app.services.reward_repository.transaction_client", return_value=ledger.meta.client)
         ledger.get_item.side_effect = [{}, {"Item": {"ledger_id": "concurrent-winner"}}]
         caps.get_item.return_value = {}
         ledger.meta.client.transact_write_items.side_effect = ClientError({"Error": {"Code": "TransactionCanceledException"}}, "TransactWriteItems")

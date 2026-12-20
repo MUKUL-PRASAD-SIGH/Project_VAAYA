@@ -6,6 +6,7 @@ from decimal import Decimal
 from hashlib import sha256
 from secrets import token_hex
 from typing import Any
+from app.services.aws_storage import transaction_client
 from uuid import uuid4
 
 import boto3
@@ -230,7 +231,7 @@ def create_evidence_record(
     }
     lock = {"record_id": hash_lock_id, "record_type": "evidence_hash_lock", "created_at": now}
     serializer = TypeSerializer()
-    transaction = table.meta.client
+    transaction = transaction_client()
     try:
         transaction.transact_write_items(
             TransactItems=[
@@ -328,7 +329,7 @@ def create_batch(mission_id: str, organizer_id: str, material_category: str, lab
     missions_table_name = os.getenv("VAAYA_MISSIONS_TABLE", "").strip()
     serializer = TypeSerializer()
     try:
-        table.meta.client.transact_write_items(
+        transaction_client().transact_write_items(
             TransactItems=[
                 {
                     "Update": {
@@ -515,7 +516,7 @@ def create_handover(mission_id: str, organizer_id: str, payload: HandoverRequest
             }
         })
     try:
-        table.meta.client.transact_write_items(TransactItems=actions)
+        transaction_client().transact_write_items(TransactItems=actions)
     except ClientError as error:
         if error.response.get("Error", {}).get("Code") == "TransactionCanceledException":
             raise MissionConflictError("The mission or one of its batches changed before handover was recorded.") from error

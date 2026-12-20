@@ -1,4 +1,6 @@
 from typing import Any
+import base64
+import hashlib
 
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -51,7 +53,14 @@ def verify_uploaded_media(record: dict[str, Any]) -> None:
             raise InvalidUploadedMediaError("Uploaded file size did not match the upload request.")
         if head.get("ContentType") != record["content_type"]:
             raise InvalidUploadedMediaError("Uploaded file type did not match the upload request.")
-        if head.get("ChecksumSHA256") != record["checksum_sha256"]:
+        checksum = head.get("ChecksumSHA256")
+        if checksum is None:
+            digest = hashlib.sha256()
+            with client.get_object(Bucket=bucket, Key=record["object_key"], IfMatch=head["ETag"])["Body"] as stream:
+                while chunk := stream.read(65536):
+                    digest.update(chunk)
+            checksum = base64.b64encode(digest.digest()).decode()
+        if checksum != record["checksum_sha256"]:
             raise InvalidUploadedMediaError("Uploaded file checksum could not be confirmed.")
 
         sample = client.get_object(
