@@ -1,0 +1,207 @@
+1
+00:00:00,000 --> 00:00:07,221
+What if a trip could leave a place a
+little better than you found it?
+
+2
+00:00:07,221 --> 00:00:09,000
+Welcome to VAAYA.
+
+3
+00:00:09,000 --> 00:00:15,000
+From the mountains of Gulmarg to
+the forests of Kaziranga and
+
+4
+00:00:15,000 --> 00:00:21,000
+the salt flats of Kutch, every
+destination has its own story.
+
+5
+00:00:21,000 --> 00:00:23,602
+Let’s plan a day in Goa.
+
+6
+00:00:23,602 --> 00:00:30,000
+Search for Baga, and the guide
+brings the beach into focus.
+
+7
+00:00:30,000 --> 00:00:32,313
+I’ll save Goa for later.
+
+8
+00:00:32,313 --> 00:00:38,000
+We’re using a local demo with
+simulated community activity.
+
+9
+00:00:38,000 --> 00:00:44,049
+Before heading out, I can check
+where the forecast applies and
+
+10
+00:00:44,049 --> 00:00:46,000
+when it was fetched.
+
+11
+00:00:46,000 --> 00:00:49,981
+I’ll narrow the guide to
+the North Beach Belt.
+
+12
+00:00:49,981 --> 00:00:55,000
+Here I can explore places and
+look for community missions.
+
+13
+00:00:55,000 --> 00:00:58,792
+Reels give me a feel for the coast.
+
+14
+00:00:58,792 --> 00:01:05,183
+I can save a favourite, share it
+with a friend, or open the
+
+15
+00:01:05,183 --> 00:01:08,000
+guide to explore the area.
+
+16
+00:01:08,000 --> 00:01:10,319
+Now I’d like to contribute.
+
+17
+00:01:10,319 --> 00:01:15,301
+I’ve picked the area, added a
+note about a beach walk, and
+
+18
+00:01:15,301 --> 00:01:17,190
+attached a short clip.
+
+19
+00:01:17,190 --> 00:01:22,000
+I confirm permission to share it
+and send it for review.
+
+20
+00:01:22,000 --> 00:01:27,619
+The submission stays private until
+a reviewer checks it and
+
+21
+00:01:27,619 --> 00:01:30,000
+approves it for the feed.
+
+22
+00:01:30,000 --> 00:01:36,000
+Here’s that same contribution, now
+visible to other travellers.
+
+23
+00:01:36,000 --> 00:01:38,013
+Let’s take the next step.
+
+24
+00:01:38,013 --> 00:01:40,913
+The Baga beach circle is recruiting.
+
+25
+00:01:40,913 --> 00:01:45,503
+I can read the safety
+instructions, acknowledge them, and
+
+26
+00:01:45,503 --> 00:01:48,000
+confirm my place on the roster.
+
+27
+00:01:48,000 --> 00:01:51,438
+To see how verification works,
+let’s open a separate,
+
+28
+00:01:51,438 --> 00:01:53,189
+completed practice mission.
+
+29
+00:01:53,189 --> 00:01:57,211
+The steward can review two
+check-ins and five evidence records
+
+30
+00:01:57,211 --> 00:02:00,000
+from before, during and
+after the activity.
+
+31
+00:02:00,000 --> 00:02:05,000
+A unique label connects the collection
+batch to its scan and handover.
+
+32
+00:02:05,000 --> 00:02:10,000
+An independent reviewer checks the
+evidence before rewards are issued.
+
+33
+00:02:10,000 --> 00:02:14,397
+That practice mission earned ten
+Impact Points and twenty-five
+
+34
+00:02:14,397 --> 00:02:15,674
+experience points.
+
+35
+00:02:15,674 --> 00:02:20,000
+The wallet shows the credit
+alongside the badges it unlocked.
+
+36
+00:02:20,000 --> 00:02:23,027
+Goa’s dashboard counts reviewed handovers.
+
+37
+00:02:23,027 --> 00:02:28,000
+With no weight recorded, it makes no
+claim about kilograms collected.
+
+38
+00:02:28,000 --> 00:02:30,286
+Back to my trip.
+
+39
+00:02:30,286 --> 00:02:34,000
+I’ll add two stops in Goa.
+
+40
+00:02:34,000 --> 00:02:36,401
+Let’s simulate a source change.
+
+41
+00:02:36,401 --> 00:02:41,824
+VAAYA shows which stop is affected and
+suggests another option in Goa.
+
+42
+00:02:41,824 --> 00:02:45,000
+I can swap it in and keep the other stop.
+
+43
+00:02:45,000 --> 00:02:45,417
+VAAYA.
+
+44
+00:02:45,417 --> 00:02:46,809
+Living destinations.
+
+45
+00:02:46,809 --> 00:02:48,339
+Connected communities.
+
+46
+00:02:48,339 --> 00:02:53,000
+Discover together, experience locally,
+and leave a positive impact.
