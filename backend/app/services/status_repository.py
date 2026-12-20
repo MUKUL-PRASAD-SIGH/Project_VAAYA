@@ -99,14 +99,38 @@ def _event_summary(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _query_entity_events(events_table: Any, entity_key: str, limit: int = 15) -> list[dict[str, Any]]:
-    response = events_table.query(
-        IndexName="entity-events-index",
-        KeyConditionExpression=Key("entity_key").eq(entity_key),
-        ScanIndexForward=False,
-        Limit=limit,
-    )
-    return list(response.get("Items", []))
+def _query_entity_events(
+    events_table: Any,
+    entity_key: str,
+    limit: int = 15,
+    *,
+    now: datetime | None = None,
+    active_only: bool = False,
+    max_pages: int = 5,
+) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
+    exclusive_start_key: dict[str, Any] | None = None
+    for _ in range(max_pages):
+        query: dict[str, Any] = {
+            "IndexName": "entity-events-index",
+            "KeyConditionExpression": Key("entity_key").eq(entity_key),
+            "ScanIndexForward": False,
+            "Limit": limit,
+        }
+        if exclusive_start_key:
+            query["ExclusiveStartKey"] = exclusive_start_key
+        response = events_table.query(**query)
+        page_items = list(response.get("Items", []))
+        if active_only and now is not None:
+            results.extend(item for item in page_items if not is_event_expired(item, now))
+        else:
+            results.extend(page_items)
+        if len(results) >= limit:
+            break
+        exclusive_start_key = response.get("LastEvaluatedKey")
+        if not exclusive_start_key:
+            break
+    return results[:limit]
 
 
 def get_entity_status(entity_key: str, destination_id: str, label: str) -> dict[str, Any]:
@@ -115,7 +139,7 @@ def get_entity_status(entity_key: str, destination_id: str, label: str) -> dict[
     now = datetime.now(timezone.utc)
 
     current = status_table.get_item(Key={"entity_key": entity_key}).get("Item") or {}
-    events = _query_entity_events(events_table, entity_key, limit=15)
+    events = _query_entity_events(events_table, entity_key, limit=15, now=now, active_only=True)
     resolved_status, resolved_class, winner = resolve_display_status(events, now=now)
     active_events = [event for event in events if not is_event_expired(event, now)]
     active_alerts_count = sum(
@@ -173,10 +197,8 @@ def list_active_alerts(destination_id: str, limit: int = 20) -> list[dict[str, A
     ]
     collected: list[dict[str, Any]] = []
     for entity_key in entity_keys:
-        items = _query_entity_events(events_table, entity_key, limit=limit)
+        items = _query_entity_events(events_table, entity_key, limit=limit, now=now, active_only=True)
         for item in items:
-            if is_event_expired(item, now):
-                continue
             if item.get("evidence_class") in {"confirmed", "restricted", "risk_alert", "unverified_report"}:
                 collected.append(_event_summary(item))
 

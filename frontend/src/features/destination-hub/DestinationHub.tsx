@@ -32,6 +32,9 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
+    setZones([]);
+    setPlaces([]);
+    setSources([]);
 
     Promise.all([
       getDestinationZones(destination.id, controller.signal),

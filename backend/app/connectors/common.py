@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import boto3
 
@@ -35,6 +35,12 @@ def validate_feed_url(url: str) -> str:
     return url
 
 
+class _SafeFeedRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_feed_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def fetch_feed_with_cache(
     url: str,
     *,
@@ -50,8 +56,9 @@ def fetch_feed_with_cache(
         headers["If-Modified-Since"] = last_modified
 
     request = Request(validated, headers=headers)
+    opener = build_opener(_SafeFeedRedirectHandler())
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with opener.open(request, timeout=timeout) as response:
             body = response.read(MAX_FEED_BYTES + 1)
             if len(body) > MAX_FEED_BYTES:
                 raise UnsafeFeedError("Feed response exceeded maximum allowed payload size.")

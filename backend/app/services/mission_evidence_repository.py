@@ -39,6 +39,13 @@ def _record_table() -> tuple[Any, str]:
     return resource.Table(table_name), table_name
 
 
+def _missions_table_name() -> str:
+    table_name = os.getenv("VAAYA_MISSIONS_TABLE", "").strip()
+    if not table_name:
+        raise MissionStorageNotConfiguredError("Mission storage is not configured.")
+    return table_name
+
+
 def _require_mission(mission_id: str) -> dict[str, Any]:
     mission = get_mission(mission_id)
     if mission is None:
@@ -242,7 +249,7 @@ def create_evidence_record(
             TransactItems=[
                 {
                     "ConditionCheck": {
-                        "TableName": os.getenv("VAAYA_MISSIONS_TABLE", "").strip(),
+                        "TableName": _missions_table_name(),
                         "Key": {"mission_id": {"S": upload["mission_id"]}},
                         "ConditionExpression": "#status IN (:active, :handover, :changes)",
                         "ExpressionAttributeNames": {"#status": "status"},
@@ -331,7 +338,7 @@ def create_batch(mission_id: str, organizer_id: str, material_category: str, lab
         "status": "collected",
         "collected_at": now,
     }
-    missions_table_name = os.getenv("VAAYA_MISSIONS_TABLE", "").strip()
+    missions_table_name = _missions_table_name()
     serializer = TypeSerializer()
     try:
         table.meta.client.transact_write_items(
@@ -480,7 +487,7 @@ def create_handover(mission_id: str, organizer_id: str, payload: HandoverRequest
     actions: list[dict[str, Any]] = [
         {
             "Update": {
-                "TableName": os.getenv("VAAYA_MISSIONS_TABLE", "").strip(),
+                "TableName": _missions_table_name(),
                 "Key": {"mission_id": {"S": mission_id}},
                 "UpdateExpression": "SET #status = :next, updated_at = :now, destination_start_time = :index_key, handover_id = :handover_id",
                 "ConditionExpression": "#status = :active AND organizer_id = :organizer_id AND batch_count = :batch_count",
@@ -561,6 +568,7 @@ def submit_mission_evidence(mission_id: str, organizer_id: str) -> dict[str, Any
             "participant_count": int(mission.get("participant_count", 0)),
             "batch_count": int(mission.get("batch_count", 0) or 0),
         },
+        starts_at=mission.get("starts_at"),
     )
 
 
@@ -594,7 +602,7 @@ def review_mission_evidence(mission_id: str, decision: str, reviewer_id: str, re
         fields["review_reason"] = reason
     else:
         fields["review_reason"] = ""
-    return transition_mission(mission_id, "independent_review", status, fields)
+    return transition_mission(mission_id, "independent_review", status, fields, starts_at=mission.get("starts_at"))
 
 
 def validate_participant(

@@ -84,6 +84,19 @@ def get_mission(mission_id: str) -> dict[str, Any] | None:
     return missions.get_item(Key={"mission_id": mission_id}, ConsistentRead=True).get("Item")
 
 
+def _parse_aware_utc(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    normalized = value.strip()
+    if normalized.endswith("Z"):
+        normalized = normalized[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
 def list_public_missions(destination_id: str, limit: int = 100) -> list[dict[str, Any]]:
     missions, _, _, _ = _tables()
     now = datetime.now(timezone.utc)
@@ -104,7 +117,8 @@ def list_public_missions(destination_id: str, limit: int = 100) -> list[dict[str
                 query["ExclusiveStartKey"] = exclusive_start_key
             response = missions.query(**query)
             for item in response.get("Items", []):
-                if not item.get("ends_at") or datetime.fromisoformat(item["ends_at"]) >= now:
+                ends_at = _parse_aware_utc(item.get("ends_at"))
+                if not item.get("ends_at") or (ends_at is not None and ends_at >= now):
                     active_items.append(item)
                     if len(active_items) >= limit:
                         return sorted(active_items[:limit], key=lambda record: record.get("starts_at") or "")
@@ -140,11 +154,13 @@ def _update_status(
     status: str,
     fields: dict[str, Any],
     conditions: dict[str, Any] | None = None,
+    starts_at: str | None = None,
 ) -> dict[str, Any]:
     missions, _, _, _ = _tables()
     now = datetime.now(timezone.utc).isoformat()
+    sort_timestamp = starts_at or fields.get("starts_at") or now
     fields = {**fields, "status": status, "updated_at": now}
-    fields["destination_start_time"] = f"{status}#{fields.get('starts_at', now)}"
+    fields["destination_start_time"] = f"{status}#{sort_timestamp}"
     expression_names = {"#prior_status": "status"}
     expression_values: dict[str, Any] = {":prior_status": prior_status}
     condition_parts = ["#prior_status = :prior_status"]
@@ -183,8 +199,9 @@ def transition_mission(
     status: str,
     fields: dict[str, Any],
     conditions: dict[str, Any] | None = None,
+    starts_at: str | None = None,
 ) -> dict[str, Any]:
-    return _update_status(mission_id, prior_status, status, fields, conditions)
+    return _update_status(mission_id, prior_status, status, fields, conditions, starts_at=starts_at)
 
 
 def submit_mission(mission_id: str, organizer_id: str) -> dict[str, Any]:
@@ -209,7 +226,7 @@ def submit_mission(mission_id: str, organizer_id: str) -> dict[str, Any]:
         raise MissionConflictError("Add a steward-checked meeting point and check-in radius before review.")
     if mission["requires_handover"] and not mission.get("handover_partner"):
         raise MissionConflictError("Cleanup missions need an authorised handover partner before review.")
-    return _update_status(mission_id, "draft", "submitted_for_review", {})
+    return _update_status(mission_id, "draft", "submitted_for_review", {}, starts_at=mission.get("starts_at"))
 
 
 def review_mission(mission_id: str, decision: str, reviewer_id: str, reason: str | None) -> dict[str, Any]:
@@ -225,7 +242,7 @@ def review_mission(mission_id: str, decision: str, reviewer_id: str, reason: str
     }
     if reason:
         fields["review_reason"] = reason
-    return _update_status(mission_id, "submitted_for_review", status, fields)
+    return _update_status(mission_id, "submitted_for_review", status, fields, starts_at=mission.get("starts_at"))
 
 
 def start_mission(mission_id: str, organizer_id: str) -> dict[str, Any]:
@@ -234,12 +251,14 @@ def start_mission(mission_id: str, organizer_id: str) -> dict[str, Any]:
         raise KeyError(mission_id)
     if mission["organizer_id"] != organizer_id:
         raise MissionPermissionError("Only the mission organiser can start this mission.")
-    starts_at = datetime.fromisoformat(mission["starts_at"])
-    ends_at = datetime.fromisoformat(mission["ends_at"])
+    starts_at = _parse_aware_utc(mission.get("starts_at"))
+    ends_at = _parse_aware_utc(mission.get("ends_at"))
+    if starts_at is None or ends_at is None:
+        raise MissionConflictError("The approved mission schedule is missing or invalid.")
     now = datetime.now(timezone.utc)
     if now < starts_at or now > ends_at:
         raise MissionConflictError("The mission can start only within its approved schedule.")
-    return _update_status(mission_id, "recruiting", "active", {})
+    return _update_status(mission_id, "recruiting", "active", {}, starts_at=mission.get("starts_at"))
 
 
 def join_mission(
@@ -266,8 +285,8 @@ def join_mission(
         }
     if mission["status"] != "recruiting":
         raise MissionConflictError("This mission is not accepting participants.")
-    ends_at = datetime.fromisoformat(mission["ends_at"])
-    if ends_at.tzinfo is None or ends_at < datetime.now(timezone.utc):
+    ends_at = _parse_aware_utc(mission.get("ends_at"))
+    if ends_at is None or ends_at < datetime.now(timezone.utc):
         raise MissionConflictError("This mission's approved participation window has ended.")
 
     joined_at = datetime.now(timezone.utc).isoformat()

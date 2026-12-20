@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import os
 import re
@@ -108,7 +109,7 @@ class RateLimitMiddleware:
                     await res(scope, receive, send)
                     return
                 try:
-                    allowed, retry_after = check_and_increment(rule, ip)
+                    allowed, retry_after = await asyncio.to_thread(check_and_increment, rule, ip)
                 except (BotoCoreError, ClientError, RuntimeError):
                     res = JSONResponse({"detail": "Rate limiter unavailable; request rejected."}, status_code=503)
                     await res(scope, receive, send)

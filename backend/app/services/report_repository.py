@@ -198,7 +198,7 @@ def review_report(
         ":destination_status_time": "",
     }
     current = get_report(report_id)
-    if current is None:
+    if current is None or current.get("record_type") == "content_hash_lock" or "received_at" not in current:
         return None
     values[":destination_status_time"] = f"{decision}#{current['received_at']}"
     if reason:

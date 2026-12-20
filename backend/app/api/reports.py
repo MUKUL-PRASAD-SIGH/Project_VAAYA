@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from base64 import b64decode
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
@@ -46,6 +47,7 @@ from app.services.report_repository import (
 from app.services.zone_catalog import list_zones
 
 router = APIRouter(tags=["community reports"])
+logger = logging.getLogger(__name__)
 
 
 def _get_zone(destination_id: str, zone_id: str) -> None:
@@ -277,7 +279,7 @@ async def decide_report(
             try:
                 await asyncio.to_thread(tag_media_moderation, item["object_key"], "rejected")
             except (BotoCoreError, ClientError):
-                pass
+                logger.warning("Failed to apply rejected media retention tag for report %s", report_id)
         return _report_view(item)
     except HTTPException:
         raise

@@ -878,3 +878,56 @@ class EndToEndBackendScenarioTests(OfflineTest):
             after_retry = rewards.get_destination_impact("goa")
             self.assertEqual(after_retry["approved_missions"], 1)
             self.assertEqual(after_retry["impact_points_awarded"], 10)
+
+    def test_regression_fixes_sort_key_naive_dates_ssrf_redirect_hash_lock_and_pagination(self):
+        from app.connectors.common import _SafeFeedRedirectHandler
+        from app.services import mission_evidence_repository as evidence, mission_repository as missions, report_repository as reports
+
+        # 1. Mission state transitions preserve starts_at in destination_start_time.
+        table = MagicMock()
+        table.update_item.return_value = {"Attributes": {"status": "active"}}
+        with patch("app.services.mission_repository._tables", return_value=(table, MagicMock(), "missions", "members")):
+            missions.transition_mission("m1", "recruiting", "active", {}, starts_at="2026-12-25T10:00:00+00:00")
+        values = table.update_item.call_args.kwargs["ExpressionAttributeValues"]
+        self.assertIn("active#2026-12-25T10:00:00+00:00", values.values())
+
+        # 2. Naive/Z timestamps handled safely in start_mission & list_public_missions.
+        self.assertIsNotNone(missions._parse_aware_utc("2026-12-25T10:00:00Z"))
+        self.assertIsNone(missions._parse_aware_utc("2026-12-25T10:00:00"))
+        with patch("app.services.mission_repository.get_mission", return_value={
+            "mission_id": "m1", "organizer_id": "stew-1", "starts_at": "2026-12-25T10:00:00", "ends_at": None
+        }):
+            with self.assertRaises(missions.MissionConflictError):
+                missions.start_mission("m1", "stew-1")
+
+        # 3. Missing VAAYA_MISSIONS_TABLE raises MissionStorageNotConfiguredError instead of empty TableName.
+        with patch.dict("os.environ", {"VAAYA_MISSIONS_TABLE": ""}):
+            with self.assertRaises(missions.MissionStorageNotConfiguredError):
+                evidence._missions_table_name()
+
+        # 4. Reviewing a content_hash_lock row returns None (404) instead of KeyError (500).
+        reports_tbl = MagicMock()
+        with (
+            patch("app.services.report_repository._tables", return_value=(reports_tbl, MagicMock(), "reports", "uploads")),
+            patch("app.services.report_repository.get_report", return_value={"report_id": "hash-lock#abc", "record_type": "content_hash_lock"}),
+        ):
+            self.assertIsNone(reports.review_report("hash-lock#abc", "approved", "rev-1", None))
+
+        # 5. Feed redirect handler blocks redirects to unallowlisted hosts or HTTP metadata endpoints.
+        redirect_handler = _SafeFeedRedirectHandler()
+        with self.assertRaises(UnsafeFeedError):
+            redirect_handler.redirect_request(None, None, 302, "Found", {}, "http://169.254.169.254/latest/meta-data/")
+        with self.assertRaises(UnsafeFeedError):
+            redirect_handler.redirect_request(None, None, 302, "Found", {}, "https://attacker.example.invalid/feed")
+
+        # 6. list_active_alerts paginates past expired events to return active ones on page 2.
+        now = datetime.now(timezone.utc)
+        expired = {"status_event_id": "old", "entity_key": "destination#goa", "destination_id": "goa", "status": "at_risk", "evidence_class": "risk_alert", "reason": "old", "source_url": "https://sachet.ndma.gov.in/", "source_authority": "ndma_sachet", "confidence_score": 0.7, "extraction_method": "cap_xml", "ingested_at": (now - timedelta(hours=5)).isoformat(), "effective_to": (now - timedelta(hours=1)).isoformat()}
+        active = {**expired, "status_event_id": "fresh", "reason": "fresh", "ingested_at": now.isoformat(), "effective_to": (now + timedelta(hours=3)).isoformat()}
+        ev_tbl = MagicMock()
+        ev_tbl.query.side_effect = [
+            {"Items": [expired], "LastEvaluatedKey": {"status_event_id": "old"}},
+            {"Items": [active]},
+        ]
+        found = status_repository._query_entity_events(ev_tbl, "destination#goa", limit=1, now=now, active_only=True)
+        self.assertEqual([item["status_event_id"] for item in found], ["fresh"])

@@ -12,11 +12,17 @@ function stopFor(place: DestinationPlace, sources: DestinationSource[]): TripSto
 }
 
 function initialTrip(): SavedTrip {
-  const saved = readSavedTrip();
-  if (saved) return saved;
   const requestedDestination = new URLSearchParams(window.location.search).get("destination");
   const supported = ["gulmarg", "goa", "rann_of_kutch", "kaziranga"];
-  return createSavedTrip(requestedDestination && supported.includes(requestedDestination) ? requestedDestination : "goa");
+  const validRequested = requestedDestination && supported.includes(requestedDestination) ? requestedDestination : null;
+  const saved = readSavedTrip();
+  if (saved) {
+    if (validRequested && saved.stops.length === 0 && saved.destination_id !== validRequested) {
+      return { ...saved, destination_id: validRequested, last_impact: null };
+    }
+    return saved;
+  }
+  return createSavedTrip(validRequested ?? "goa");
 }
 
 export function TripPlanner() {

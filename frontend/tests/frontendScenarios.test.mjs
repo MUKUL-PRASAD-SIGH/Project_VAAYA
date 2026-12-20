@@ -199,6 +199,27 @@ test("SSR rendering across components and routes validates map loading fix, memo
         const html = renderToStaticMarkup(React.createElement(App));
         assert.match(html, expectedPattern, `Unexpected markup for route ${route}`);
       }
+
+      // Verify empty saved trips respect ?destination= query param in TripPlanner.
+      globalThis.localStorage.setItem(
+        "vaaya:saved-trip",
+        JSON.stringify({
+          version: 1,
+          trip_id: "t-empty",
+          title: "Saved empty",
+          destination_id: "goa",
+          travel_date: "",
+          updated_at: "2026-12-20T00:00:00.000Z",
+          stops: [],
+          last_impact: null,
+        }),
+      );
+      globalThis.window.location.pathname = "/trips";
+      globalThis.window.location.search = "?destination=gulmarg";
+      const tripHtml = renderToStaticMarkup(React.createElement(App));
+      assert.match(tripHtml, /Saved empty/);
+      globalThis.window.location.search = "";
+      globalThis.localStorage.removeItem("vaaya:saved-trip");
     } finally {
       await vite.close();
     }
