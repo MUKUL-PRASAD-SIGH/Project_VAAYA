@@ -17,6 +17,7 @@ const categories: { id: ReportCategory; label: string }[] = [
   { id: "local_event", label: "Local event" },
   { id: "activity_update", label: "Activity update" },
   { id: "local_recommendation", label: "Local recommendation" },
+  { id: "safety_observation", label: "Safety observation · community only" },
 ];
 
 function encodeSha256(file: File): Promise<string> {

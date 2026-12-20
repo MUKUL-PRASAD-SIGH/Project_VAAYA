@@ -7,7 +7,8 @@ export type ReportCategory =
   | "facility_issue"
   | "local_event"
   | "activity_update"
-  | "local_recommendation";
+  | "local_recommendation"
+  | "safety_observation";
 
 export interface CommunityReport {
   report_id: string;

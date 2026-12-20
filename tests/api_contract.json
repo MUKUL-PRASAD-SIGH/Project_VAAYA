@@ -2642,7 +2642,8 @@
             "facility_issue",
             "local_event",
             "activity_update",
-            "local_recommendation"
+            "local_recommendation",
+            "safety_observation"
           ],
           "title": "Category",
           "type": "string"
@@ -3240,6 +3241,7 @@
               "type": "number"
             },
             {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
               "type": "string"
             },
             {
@@ -4776,7 +4778,8 @@
             "facility_issue",
             "local_event",
             "activity_update",
-            "local_recommendation"
+            "local_recommendation",
+            "safety_observation"
           ],
           "title": "Category",
           "type": "string"

@@ -13,6 +13,7 @@ ReportCategory = Literal[
     "local_event",
     "activity_update",
     "local_recommendation",
+    "safety_observation",
 ]
 MediaType = Literal["image/jpeg", "image/png", "image/webp", "video/mp4"]
 
