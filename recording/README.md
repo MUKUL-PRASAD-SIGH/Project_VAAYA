@@ -43,3 +43,12 @@ The tour checks the browser paths above at desktop width and checks the four gui
 
 The photo reel is a crop and zoom of the existing `frontend/src/images/goa.jpg`. Other guide assets come from the repository. Confirm original usage rights before distributing the video. No independent photographer licence or field consent is supplied here. The footage illustrates the interface. Mission evidence uses synthetic test images from `scripts/staging_workflow.py`. All community, handover and reward data on this server are practice records. IDs are stable for seeded entities. Schedules and signed URLs renew with each launch.
 
+## Preflight results
+
+- [x] 68 Python tests passed with the isolated Python 3.12 dependencies above. Replace `-u recording/demo.py` with `-m unittest discover -s tests` to repeat.
+- [x] `npm --prefix frontend test`, `npm --prefix frontend run typecheck` and `npm --prefix frontend run build` passed. No frontend lint script is configured.
+- [x] Local API rehearsal reached independent approval and reconciled exactly one ledger entry.
+- [x] Fresh Edge session completed the trip replay, steward record inspection, four guide checks, video playback, MP4 report submission, moderation, mission join and wallet display. The script saved 21 views.
+- [ ] Verify photo rights and listen to narration before sharing.
+- [ ] Film live camera, geolocation and reviewer actions if showing those interactions. The automated seed used synthetic API inputs.
+- [ ] Validate separately on AWS before making deployment claims.

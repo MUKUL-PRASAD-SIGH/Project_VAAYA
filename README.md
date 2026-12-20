@@ -178,6 +178,8 @@ The current build includes the landing page, four destination hubs and zones; 39
 
 ## 10. Local development
 
+For a repeatable local recording with emulated storage, follow the [recording desk](recording/README.md). Use port 5180 for that session. The ordinary development setup below uses the configured backend resources.
+
 The frontend and API run as separate processes. The Vite development server proxies `/api` to the local FastAPI service.
 
 ### API
