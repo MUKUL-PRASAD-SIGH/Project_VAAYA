@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { getMissionReviewQueue, reviewMission, type Mission } from "../../lib/missions";
@@ -64,10 +65,12 @@ export function MissionReviewQueue({ onHome }: MissionReviewQueueProps) {
 
   return (
     <main className="review-page">
-      <header className="site-header">
-        <button aria-label="Back to VAAYA home" className="brand brand-button" onClick={onHome} type="button"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></button>
-        <nav aria-label="Review navigation" className="site-nav"><a href="/review/missions/evidence">Evidence review</a><a href="/steward">Steward workspace</a><a href="/review">Report review</a><button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button></nav>
-      </header>
+      <SiteHeader label="Review navigation" onHome={onHome}>
+        <a href="/review/missions/evidence">Evidence review</a>
+        <a href="/steward">Steward workspace</a>
+        <a href="/review">Report review</a>
+        <button className="site-nav__cta" onClick={onHome} type="button">All destinations ↗</button>
+      </SiteHeader>
 
       <section className="review-section section">
         <div className="review-section__heading">

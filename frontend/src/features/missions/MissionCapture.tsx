@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -177,9 +178,14 @@ export function MissionCapture({ missionId }: MissionCaptureProps) {
 
   return (
     <main className="review-page">
-      <header className="site-header"><a aria-label="VAAYA home" className="brand" href="/"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></a><nav aria-label="Mission capture navigation" className="site-nav"><a href={mission ? `/destinations/${mission.destination_id}#missions` : "/"}>Mission board</a><a className="site-nav__wallet" href="/rewards">Rewards wallet</a></nav></header>
+      <SiteHeader label="Mission capture navigation">
+        <a href={mission ? `/destinations/${mission.destination_id}#missions` : "/"}>Mission board</a>
+        <a className="site-nav__wallet" href="/rewards">Rewards wallet</a>
+      </SiteHeader>
       <section className="review-section section">
+        {!mission && <div className="review-section__heading"><div><p className="eyebrow">Participant workspace</p><h1>Mission <em>capture.</em></h1></div></div>}
         {loading && <p className="service-message" role="status">Loading mission activity…</p>}
+        {!mission && error && <a className="text-link" href="/">Browse destination mission boards →</a>}
         {error && <p className="service-message service-message--error" role="alert">{error}</p>}
         {mission && <>
           <div className="review-section__heading"><div><p className="eyebrow">{mission.zone_name} · {mission.status.replaceAll("_", " ")}</p><h1>Mission <em>capture.</em></h1></div><p>{mission.title}<br />{mission.description}</p></div>

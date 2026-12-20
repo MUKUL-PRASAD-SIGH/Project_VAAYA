@@ -12,7 +12,7 @@ export function useAppNavigation() {
   const navigate = useCallback((path: string) => {
     if (window.location.pathname !== path) window.history.pushState(null, "", path);
     setPathname(path);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
 
   return { pathname, navigate };

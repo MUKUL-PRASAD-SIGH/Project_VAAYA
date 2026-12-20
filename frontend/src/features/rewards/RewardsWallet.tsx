@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../SiteHeader";
 import { useEffect, useState } from "react";
 import { getRewardWallet, type RewardWallet as RewardWalletData } from "../../lib/rewards";
 import { DemoVoucherShelf } from "./DemoVoucherShelf";
@@ -23,11 +24,17 @@ export function RewardsWallet() {
 
   return (
     <main className="review-page rewards-page">
-      <header className="site-header"><a aria-label="VAAYA home" className="brand" href="/"><span aria-hidden="true" className="brand__mark">v</span><span>vaaya</span></a><nav aria-label="Rewards navigation" className="site-nav"><a href="/">Destinations</a><a href="/steward">Steward workspace</a></nav></header>
+      <SiteHeader label="Rewards navigation">
+        <a href="/">Destinations</a>
+        <a href="/steward">Steward workspace</a>
+      </SiteHeader>
       <section className="review-section section">
         <div className="review-section__heading"><div><p className="eyebrow">Only after an independent review</p><h1>Your <em>field wallet.</em></h1></div><p>Points and XP come from reviewed mission completion. They are non-cash demo rewards, never calculated by kilograms collected.</p></div>
         {loading && <p className="service-message" role="status">Loading your private wallet…</p>}
-        {error && <p className="service-message service-message--error" role="alert">{error}</p>}
+        {error && <div className="service-message service-message--error" role="alert">
+          <div><strong>Wallet unavailable</strong><p>{error}</p></div>
+          <button className="button button--quiet" type="button" onClick={() => window.location.reload()}>Try again</button>
+        </div>}
         {wallet && <>
           <section aria-label="Wallet balances" className="wallet-overview">
             <article className="wallet-balance wallet-balance--primary"><span>Impact Points</span><strong>{wallet.points_balance.toLocaleString()}</strong><small>Non-cash · no redemption value</small></article>
