@@ -108,7 +108,6 @@ export function WeatherPanel({ destinationId }: WeatherPanelProps) {
 
       {weather && (
         <div className="weather-panel__footnote">
-          <p>{weather.scope_note} Model data is not a local instrument reading or an official safety, opening, or access advisory.</p>
           <p>
             {weather.fetched_at && <>Fetched {new Date(weather.fetched_at).toLocaleString()} · </>}
             <a href={weather.source_url} rel="noreferrer" target="_blank">{weather.attribution} ↗</a>
