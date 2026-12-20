@@ -49,7 +49,14 @@ def _poll_source(
     try:
         body, meta = fetcher(previous.get("etag"), previous.get("last_modified"))
     except Exception as error:
-        save_source_monitor_state(source_id, status="fetch_error", detail=type(error).__name__)
+        save_source_monitor_state(
+            source_id,
+            status="fetch_error",
+            etag=previous.get("etag"),
+            last_modified=previous.get("last_modified"),
+            content_sha256=previous.get("content_sha256"),
+            detail=type(error).__name__,
+        )
         logger.warning("Source poll failed for %s: %s", source_id, type(error).__name__)
         return {"source_id": source_id, "status": "fetch_error", "queued": 0}
 

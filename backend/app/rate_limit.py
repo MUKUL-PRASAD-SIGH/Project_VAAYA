@@ -61,7 +61,7 @@ def check_and_increment(rule: RateRule, actor_id: str, now_epoch: int | None = N
     """Increment the fixed-window DynamoDB counter for an actor and report allowance."""
     table_name = os.getenv("VAAYA_RATE_LIMITS_TABLE", "").strip()
     if not table_name:
-        if os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        if os.getenv("AWS_LAMBDA_FUNCTION_NAME") or os.getenv("VAAYA_API_ID"):
             raise RuntimeError("VAAYA_RATE_LIMITS_TABLE must be configured in deployed environments.")
         return True, 0
 
@@ -87,12 +87,11 @@ def check_and_increment(rule: RateRule, actor_id: str, now_epoch: int | None = N
 
 
 def _limiter_required() -> bool:
-    if os.getenv("VAAYA_RATE_LIMITS_TABLE", "").strip():
-        return True
-    if not os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
-        return False
-    # Isolated-staging deployments already restrict writes to <=20 exact operator IPs.
-    return os.getenv("VAAYA_WRITE_ACCESS_MODE", "").strip() != "isolated-staging"
+    return bool(
+        os.getenv("VAAYA_RATE_LIMITS_TABLE", "").strip()
+        or os.getenv("AWS_LAMBDA_FUNCTION_NAME")
+        or os.getenv("VAAYA_API_ID")
+    )
 
 
 class RateLimitMiddleware:

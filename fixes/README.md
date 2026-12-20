@@ -2,7 +2,7 @@
 
 Branch: `docs/security-and-enhancement-fixes` (branched from `main` at `9c0984d`)
 
-> **Important:** Every file in `fixes/` contains **proposed code and architectural specs in Markdown only**. Existing application code (`backend/`, `frontend/`, `infra/`, `scripts/`, `tests/`) has been left untouched on this branch so you can review and selectively apply each change cleanly.
+> **Important:** Every file in `fixes/` is a **proposed implementation playbook in Markdown**. It was originally written as Markdown-only specs; several items have since been implemented on this branch (including rate limiting, media lifecycle rules, pagination/cache fixes and the operational-status pipeline), while others such as explicit purge/withdrawal endpoints and Cognito RBAC remain proposals. For current behavior, trust the code, templates and runbooks under [`docs/`](../docs/) rather than this playbook.
 
 ---
 

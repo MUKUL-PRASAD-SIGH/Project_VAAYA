@@ -137,8 +137,6 @@ def _write_shared_cache(destination_id: str, cached: CachedWeather) -> None:
         dynamodb_resource().Table(table_name).put_item(
             Item={
                 "entity_key": f"weather#{destination_id}",
-                "status": "fresh",
-                "last_checked_at": cached.fetched_at.isoformat(),
                 "fetched_at": cached.fetched_at.isoformat(),
                 "expires_at": int(cached.fetched_at.timestamp()) + 7 * 86400,
                 "payload": json.dumps(cached.payload),

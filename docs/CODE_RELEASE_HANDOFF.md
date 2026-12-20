@@ -90,10 +90,17 @@ For the initial API deployment, use the community outputs as documented in
 `ReportsTableName`, `UploadSessionsTableName`, `SourceNotesTableName`,
 `MissionsTableName`, `MissionMembersTableName`, `MissionRecordsTableName`,
 `ParticipantProfilesTableName`, `RewardLedgerTableName`,
-`RewardMonthlyCapsTableName`, and `DemoVoucherRecordsTableName`.
+`RewardMonthlyCapsTableName`, `DemoVoucherRecordsTableName`,
+`RateLimitsTableName` and `WeatherCacheTableName`.
 
 - Set API `AllowedOrigins` and community `AllowedFrontendOrigin` to the exact
   Amplify browser origin: scheme + host, no trailing slash/path.
+- Pass `RateLimitsTableName` and `WeatherCacheTableName` from the community
+  outputs. Deployed anonymous write routes fail closed if the rate limiter is
+  required and its table is missing. For status routes, deploy
+  `infra/aws/ingestion-pipeline.yaml` and pass its bucket/table outputs plus
+  `StatusApiAccessPolicyArn` to the API; keep `IngestionAccessPolicyArn` on the
+  conditional worker Lambdas only, not the public API role.
 - Pass only the operator secret ARN (`OperatorSecretsArn`), never the four token
   values. Retain separate reviewer, steward, curator and demo-partner tokens and
   distinct reviewer/steward/curator identities.
@@ -119,9 +126,11 @@ For the initial API deployment, use the community outputs as documented in
    confirm source terms, real mission permission, consent and collector identity.
 3. **Transit:** a valid in-date operator archive is still missing. The retrieved
    archive is expired and also fails the strict stop-time validator; no import.
-4. **Public policy:** choose and implement completed-media/record retention and
-   robust public abuse controls before adding any public-write mode. None of the
-   new controls silently deletes completed media.
+4. **Public policy:** validate the repository's per-source rate limiting and S3
+   lifecycle retention rules in deployed staging, and choose/approve remaining
+   record-retention, deletion/legal-hold and consent-withdrawal policy plus robust
+   public abuse controls before adding any public-write mode. None of the new
+   controls silently deletes completed media or DynamoDB metadata.
 5. **Manual AWS:** approved account/IAM/Secrets Manager/CloudFormation/Amplify work,
    followed by read-only deployed smoke and gated synthetic staging tests with
    the AWS owner. Do not share credentials to unblock these checks.

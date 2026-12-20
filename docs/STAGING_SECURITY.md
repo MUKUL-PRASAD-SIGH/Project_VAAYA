@@ -4,15 +4,22 @@
 
 The SAM template defaults `WriteAccessMode` to `disabled`. Every deployed HTTP
 method except GET, HEAD and OPTIONS is rejected with 503 before reaching the
-application workflow. There is deliberately no public-write mode while public
-abuse controls and a completed-media retention/deletion policy remain unresolved.
+application workflow. There is deliberately no public-write mode. Anonymous
+write routes have a DynamoDB fixed-window per-source rate limiter that fails
+closed in deployed environments when its table is missing, and the community
+stack defines S3 lifecycle rules for unfinished uploads and completed report and
+mission media (see below). Those controls are repository implementations that
+have not been accepted against a live deployment; account/session policy,
+consent withdrawal, metadata deletion and owner-approved public-traffic limits
+remain open. Do not enable broad public writes from this repository alone.
 Frontend branch protection alone is not API protection; read endpoints remain
 public. Do not put personal or contributor data into this staging environment.
 
 The fallback for this release is a short-lived, isolated, synthetic staging
 deployment, not a production-ready anonymous-submission service. The shared
-Gateway throttle is not a per-user limiter. Even an allowed egress IP may be
-shared by many users; use an operator-controlled network and isolated test data.
+Gateway throttle bounds total traffic but is not authentication or a per-person
+limiter. Even an allowed egress IP may be shared by many users; use an
+operator-controlled network and isolated test data.
 
 ## Approve a staging window manually
 
@@ -26,6 +33,12 @@ a second API stack update with all original required parameters plus:
 | `ExpectedHttpApiId` | Exact API ID from the first deployment's default Gateway URL |
 | `StagingWriteSourceIps` | Comma-separated exact operator/browser egress IPv4/IPv6 addresses; at most 20, no CIDRs |
 | `StagingWriteApprovedAt` | Timezone-aware ISO 8601 approval timestamp, normally current UTC time |
+
+The API deployment must also receive the community stack's `RateLimitsTableName`
+output as `RateLimitsTableName` (the deploy helper passes it automatically).
+Otherwise deployed write routes that require the rate limiter fail closed with
+503. Pass `WeatherCacheTableName` too so the shared weather cache uses its own
+TTL table instead of the operational status table.
 
 The human owner confirms the account, tables and bucket are dedicated to staging.
 Do not infer the account or production status from an API ID. The code cannot
@@ -58,26 +71,49 @@ Local non-Lambda development without these settings remains usable. Bind the
 development server to loopback, use synthetic/mock data, and never advertise it
 as a protected public server. Automated local tests do not use a real AWS account.
 
-## Completed-media retention decision is still open
+## Media retention lifecycle and remaining owner decisions
 
-Only unfinished `community-reports/incoming/` and `mission-evidence/incoming/`
-objects expire automatically (one day). Completed objects, review metadata and
-reward/mission records have no new automatic deletion policy in this patch.
-No lifecycle rules were added to silently delete existing completed media.
+The community stack configures these S3 lifecycle expiration rules on its
+private media bucket:
 
-Before public submissions, the human owner must approve:
+- unfinished uploads under `community-reports/incoming/` and
+  `mission-evidence/incoming/` expire after one day;
+- rejected report media promoted under `community-reports/records/` is tagged
+  `vaaya_moderation_status=rejected` by the review action and expires after
+  `RejectedMediaRetentionDays` (default 7 days);
+- promoted report media under `community-reports/records/` expires after
+  `ApprovedReportMediaRetentionDays` (default 180 days); where the rejected tag
+  also matches, S3 applies the earlier expiration;
+- private mission evidence under `mission-evidence/records/` expires after
+  `MissionEvidenceRetentionDays` (default 365 days).
+
+The optional ingestion stack similarly expires raw evidence snapshots after
+`RawEvidenceRetentionDays` (default 90 days).
+
+These rules are template configuration, not a deployed acceptance claim. S3
+lifecycle expiration is asynchronous and deletes objects only: report, mission,
+handover, reward and review metadata in DynamoDB is retained, so stale media
+references are possible and there is no contributor-triggered deletion or
+consent-withdrawal workflow. Changing retention parameters or adding a rule to
+an existing bucket can expire existing objects based on their age and must be
+reviewed as a production data change.
+
+Before broad public submissions, the human owner must approve:
 
 1. Retention periods separately for report media, private evidence and associated
-   records, plus deletion/consent-withdrawal responsibilities.
-2. Whether an expiry applies to existing objects, and how stale database media
-   references and deduplication locks are handled.
-3. Backup/PITR implications, legal holds if any, and contributor-facing notices.
-4. Server-enforced public abuse controls, cost/failure limits and identity policy.
+   records, plus deletion/consent-withdrawal responsibilities and stale media
+   reference handling.
+2. How legal holds and backup/PITR implications are handled, and contributor-facing
+   notices for the chosen lifecycle rules.
+3. Server-enforced public abuse controls, cost/failure limits, rate-limit
+   monitoring and account/session identity policy; per-source fixed-window rate
+   limiting in this repository is not authentication or a complete public-abuse
+   policy.
 
-Then implement and test that approved policy and update the public-write gate
-through an explicit review. Do not simply remove the gate or enable public
-traffic to complete a demo. Synthetic records must never be presented as actual
-cleanup, handover, measured impact or contributor evidence.
+Then validate the approved controls in deployed staging and update the
+public-write gate through an explicit review. Do not simply remove the gate or
+enable public traffic to complete a demo. Synthetic records must never be
+presented as actual cleanup, handover, measured impact or contributor evidence.
 
 ## Optional bounded logs, without taking over existing groups
 
@@ -98,6 +134,10 @@ every such change. This is not a migration or cleanup of old logs.
 
 Tests cover approved versus rejected sources, IPv4/IPv6, forged forwarding
 headers, disabled/unknown modes, expiry, malformed configuration/context, and
-Mangum event-to-ASGI integration with preserved CORS. Template checks cover
-read-only defaults, optional AI policy attachment, private S3 and opt-in logs.
-These are not deployed acceptance results or a per-user rate-limiter test.
+Mangum event-to-ASGI integration with preserved CORS. Mocked tests cover
+rate-limit route matching, allowed/exceeded requests, 429/503 middleware
+responses and fail-closed behavior when the rate-limit table is missing.
+Template checks cover read-only defaults, optional AI policy attachment, private
+S3, media lifecycle rules, the weather-cache table and opt-in logs. These are
+local mocked tests, not deployed acceptance results or proof that the live
+account's S3 lifecycle, DynamoDB throttling or API Gateway behavior matches.

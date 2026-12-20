@@ -77,6 +77,7 @@ class WriteAccessTests(OfflineTest):
         self.assertEqual(response["statusCode"], 503)
         self.assertEqual(response["headers"]["access-control-allow-origin"], "http://localhost:5173")
         create = self.mock("app.api.participants.create_participant_profile", return_value=({"participant_id": "test-only-profile", "created_at": self.now.isoformat()}, "test-only-token"))
+        self.mock("app.rate_limit.check_and_increment", return_value=(True, 0))
         with patch.dict(os.environ, self.settings):
             response = handler(event, {})
         self.assertEqual(response["statusCode"], 201)

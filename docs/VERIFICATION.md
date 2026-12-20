@@ -47,10 +47,14 @@ not whether an external source is currently correct or accessible.
   fields, absent/invalid headers on every protected GET/POST route, public mission
   privacy, checksums, MIME/size limits, uploaded S3 metadata and file signatures,
   consent, replay rejection and rejection reasons.
-- Mocked unit tests cover fresh/stale/unavailable weather, mission submission and
-  start rules, atomic prior-state checks, organiser/reviewer separation, evidence
-  stages, per-member check-ins, complete cleanup handover, reward caps and
-  idempotency (including a concurrent winner), and simulated-only Trip Impact.
+- Mocked unit tests cover fresh/stale/unavailable weather, shared weather cache
+  fallback and TTL writes, mission submission and start rules, atomic prior-state
+  checks, organiser/reviewer separation, evidence stages, per-member check-ins,
+  complete cleanup handover, reward caps, idempotency (including a concurrent
+  winner) and destination-impact counter seeding/increments, per-source
+  rate-limit matching/allowed/exceeded/429/503 fail-closed behavior, and
+  simulated-only Trip Impact. Template tests also assert S3 lifecycle retention
+  rules, rate-limit/weather-cache tables and least-privilege IAM splits.
 - Optional AI tests prove disabled/unconsented flows do not construct a model
   client, opted-in reports can still complete with assistance disabled, and
   enabled mocked suggestions are private to the reviewer view. A mocked Bedrock

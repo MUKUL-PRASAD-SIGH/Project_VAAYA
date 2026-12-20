@@ -299,8 +299,13 @@ def _increment_impact_points(caps_table: Any, destination_id: str, points_awarde
                 ":pts": int(points_awarded),
             },
         )
-    except (BotoCoreError, ClientError):
-        pass
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            logger.info("Impact counter for %s is not initialized; points increment deferred to recomputation.", destination_id)
+        else:
+            logger.warning("Failed to increment impact points for %s.", destination_id)
+    except BotoCoreError:
+        logger.warning("Failed to increment impact points for %s.", destination_id)
 
 
 def increment_demo_voucher_redemption_impact(destination_id: str) -> None:
@@ -318,8 +323,16 @@ def increment_demo_voucher_redemption_impact(destination_id: str) -> None:
                 ":one": 1,
             },
         )
-    except (BotoCoreError, ClientError):
-        pass
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            logger.info(
+                "Impact counter for %s is not initialized; demo voucher increment deferred to recomputation.",
+                destination_id,
+            )
+        else:
+            logger.warning("Failed to increment demo voucher redemptions for %s.", destination_id)
+    except BotoCoreError:
+        logger.warning("Failed to increment demo voucher redemptions for %s.", destination_id)
 
 
 def record_mission_impact(mission_id: str, *, mission: dict[str, Any] | None = None) -> bool:
@@ -392,7 +405,7 @@ def record_mission_impact(mission_id: str, *, mission: dict[str, Any] | None = N
         raise
 
 
-def _seed_destination_impact_counter(caps_table: Any, summary: dict[str, Any]) -> None:
+def _seed_destination_impact_counter(caps_table: Any, summary: dict[str, Any]) -> bool:
     assignments = [
         "counter_version = :version",
         "destination_id = :dest",
@@ -427,12 +440,47 @@ def _seed_destination_impact_counter(caps_table: Any, summary: dict[str, Any]) -
             ConditionExpression="attribute_not_exists(counter_version)",
             ExpressionAttributeValues=values,
         )
-    except (BotoCoreError, ClientError):
-        pass
+        return True
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            return False
+        logger.warning("Failed to seed destination impact counter for %s.", summary["destination_id"])
+        return False
+    except BotoCoreError:
+        logger.warning("Failed to seed destination impact counter for %s.", summary["destination_id"])
+        return False
 
 
-def _recompute_destination_impact(destination_id: str, ledger_table: Any, mission_name: str) -> dict[str, Any]:
-    missions_table = boto3.resource("dynamodb", region_name=_region()).Table(mission_name)
+def _mark_destination_missions_counted(missions_table: Any, approved_missions: list[dict[str, Any]]) -> bool:
+    now = datetime.now(timezone.utc).isoformat()
+    for mission in approved_missions:
+        mission_id = mission.get("mission_id")
+        if not mission_id:
+            logger.warning("Destination impact seed skipped: approved mission record is missing mission_id.")
+            return False
+        try:
+            missions_table.update_item(
+                Key={"mission_id": mission_id},
+                UpdateExpression="SET impact_counted = :counted, updated_at = :now",
+                ConditionExpression="attribute_not_exists(impact_counted)",
+                ExpressionAttributeValues={":counted": True, ":now": now},
+            )
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+                continue
+            logger.warning("Destination impact seed skipped: could not mark mission %s as counted.", mission_id)
+            return False
+        except BotoCoreError:
+            logger.warning("Destination impact seed skipped: could not mark mission %s as counted.", mission_id)
+            return False
+    return True
+
+
+def _recompute_destination_impact(
+    destination_id: str,
+    ledger_table: Any,
+    missions_table: Any,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     approved_missions = _query_all(
         missions_table,
         IndexName="destination-missions-index",
@@ -469,7 +517,7 @@ def _recompute_destination_impact(destination_id: str, ledger_table: Any, missio
         ScanIndexForward=False,
         Limit=100,
     )
-    return {
+    summary = {
         "destination_id": destination_id,
         "as_of": datetime.now(timezone.utc).isoformat(),
         "approved_missions": len(approved_missions),
@@ -481,6 +529,23 @@ def _recompute_destination_impact(destination_id: str, ledger_table: Any, missio
         "impact_points_awarded": sum(int(item.get("points_awarded", 0)) for item in ledger),
         "demo_voucher_redemptions": count_demo_voucher_redemptions(destination_id),
     }
+    return summary, approved_missions
+
+
+def _counter_summary(destination_id: str, counter: dict[str, Any]) -> dict[str, Any]:
+    raw_weight = counter.get("reported_weight_kg")
+    return {
+        "destination_id": destination_id,
+        "as_of": datetime.now(timezone.utc).isoformat(),
+        "approved_missions": int(counter.get("approved_missions", 0)),
+        "verified_participations": int(counter.get("verified_participations", 0)),
+        "verified_evidence_items": int(counter.get("verified_evidence_items", 0)),
+        "reviewed_handovers": int(counter.get("reviewed_handovers", 0)),
+        "handed_over_batches": int(counter.get("handed_over_batches", 0)),
+        "reported_weight_kg": round(float(raw_weight), 3) if raw_weight is not None else None,
+        "impact_points_awarded": int(counter.get("impact_points_awarded", 0)),
+        "demo_voucher_redemptions": int(counter.get("demo_voucher_redemptions", 0)),
+    }
 
 
 def get_destination_impact(destination_id: str) -> dict[str, Any]:
@@ -489,22 +554,21 @@ def get_destination_impact(destination_id: str) -> dict[str, Any]:
     if not mission_name:
         raise RewardStorageNotConfiguredError("The mission table is not configured for destination impact totals.")
 
-    counter = caps_table.get_item(Key={"participant_month_id": _impact_key(destination_id)}).get("Item")
+    counter = caps_table.get_item(
+        Key={"participant_month_id": _impact_key(destination_id)}, ConsistentRead=True
+    ).get("Item")
     if isinstance(counter, dict) and int(counter.get("counter_version", 0)) >= 1:
-        raw_weight = counter.get("reported_weight_kg")
-        return {
-            "destination_id": destination_id,
-            "as_of": datetime.now(timezone.utc).isoformat(),
-            "approved_missions": int(counter.get("approved_missions", 0)),
-            "verified_participations": int(counter.get("verified_participations", 0)),
-            "verified_evidence_items": int(counter.get("verified_evidence_items", 0)),
-            "reviewed_handovers": int(counter.get("reviewed_handovers", 0)),
-            "handed_over_batches": int(counter.get("handed_over_batches", 0)),
-            "reported_weight_kg": round(float(raw_weight), 3) if raw_weight is not None else None,
-            "impact_points_awarded": int(counter.get("impact_points_awarded", 0)),
-            "demo_voucher_redemptions": int(counter.get("demo_voucher_redemptions", 0)),
-        }
+        return _counter_summary(destination_id, counter)
 
-    summary = _recompute_destination_impact(destination_id, ledger_table, mission_name)
-    _seed_destination_impact_counter(caps_table, summary)
+    missions_table = boto3.resource("dynamodb", region_name=_region()).Table(mission_name)
+    summary, approved_missions = _recompute_destination_impact(destination_id, ledger_table, missions_table)
+    if not _mark_destination_missions_counted(missions_table, approved_missions):
+        return summary
+    if _seed_destination_impact_counter(caps_table, summary):
+        return summary
+    refreshed = caps_table.get_item(
+        Key={"participant_month_id": _impact_key(destination_id)}, ConsistentRead=True
+    ).get("Item")
+    if isinstance(refreshed, dict) and int(refreshed.get("counter_version", 0)) >= 1:
+        return _counter_summary(destination_id, refreshed)
     return summary

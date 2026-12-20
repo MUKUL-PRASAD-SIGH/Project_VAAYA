@@ -42,9 +42,9 @@ Before testing, both owners record:
 - whether tests are read-only, synthetic staging writes, or real consented demo actions;
 - a unique run ID, e.g. `TEST-ONLY-20261219-01`.
 
-Use a dedicated staging stack and test data. Keep staging protected from public visitors. Never run write automation against an unknown host or production data. The API has an accountless participant profile design; do not create many test profiles to work around a failed test. There is no automatic cleanup for completed media and CloudFormation retains the community bucket/tables.
+Use a dedicated staging stack and test data. Keep staging protected from public visitors. Never run write automation against an unknown host or production data. The API has an accountless participant profile design; do not create many test profiles to work around a failed test. The community bucket has S3 lifecycle rules (unfinished uploads after 1 day, rejected tagged report media after default 7 days, promoted report media after default 180 days, mission evidence after default 365 days), but expiry is asynchronous, applies only to S3 objects and retains DynamoDB metadata; this script performs no cleanup DELETEs and CloudFormation retains the community bucket/tables.
 
-**API exposure warning:** Amplify branch password protection only protects the website. The API Gateway URL is publicly callable; CORS does not stop non-browser clients, and the current shared throttle does not enforce per-person limits. Do not expose real demo data or invite public writes until the code owner completes abuse controls and a media-retention policy. Keep automated writes limited to isolated staging data.
+**API exposure warning:** Amplify branch password protection only protects the website. The API Gateway URL is publicly callable; CORS does not stop non-browser clients, and the shared throttle does not enforce per-person limits. The repository adds a fail-closed per-source rate limiter and S3 lifecycle retention, but both still need deployed validation and owner-approved public abuse/consent-withdrawal policy. Do not expose real demo data or invite public writes before that review. Keep automated writes limited to isolated staging data.
 
 ## Gate 1 — Automated local checks
 
@@ -261,5 +261,5 @@ Do not record reviewer/steward token entry, participant profile tokens, AWS acco
 - [ ] Gated staging report and mission workflows complete; state and IDs synchronize across API, S3, DynamoDB, review queues, wallet and dashboard.
 - [ ] Live UI walkthrough is repeatable from a fresh browser profile and uses consented/authorized demo inputs.
 - [ ] Weather/source/GTFS/OSM labels accurately describe their evidence and limits.
-- [ ] No unresolved security, data privacy or cross-role access defect remains for the demo scope; public writes have abuse controls and a completed-media retention policy, or remain restricted to isolated staging.
+- [ ] No unresolved security, data privacy or cross-role access defect remains for the demo scope; public writes have deployed-validated abuse controls and owner-approved retention/withdrawal policy, or remain restricted to isolated staging.
 - [ ] Results are recorded; `PLAN.md` shows code status separately from deployed/accepted status.

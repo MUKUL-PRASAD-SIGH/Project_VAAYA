@@ -21,7 +21,7 @@ The existing templates create the S3 bucket, DynamoDB tables/indexes, IAM polici
 5. Keep Bedrock and Rekognition disabled for the first deployment. The code and templates default to disabled. Enabling them adds usage charges and requires a separate review of model/Region availability, consent and IAM.
 6. Keep the Amplify branch behind access control/password protection while its API is unconfigured and while tests use synthetic data. Remove that protection only after the code owner verifies API abuse controls and the project owner approves public access. Branch protection alone does not protect the API.
 7. The community stack uses `DeletionPolicy: Retain` for the S3 bucket and DynamoDB tables. Deleting the CloudFormation stack will retain those resources and their data; it will not clean them up or stop their ongoing storage/PITR costs. Do not delete the stacks as a reset shortcut.
-8. **The API Gateway URL remains publicly reachable even while Amplify is password protected.** CORS is a browser policy, not API authentication; the current low shared throttle is not per-user abuse protection. Use only isolated staging data and avoid public write traffic until the code owner delivers and validates abuse controls and a completed-media retention policy. Hiding the frontend does not secure its API.
+8. **The API Gateway URL remains publicly reachable even while Amplify is password protected.** CORS is a browser policy, not API authentication; the current shared throttle is not per-person abuse protection. The repository includes a fail-closed DynamoDB per-source rate limiter on anonymous write routes and S3 lifecycle rules for report and mission media, but these have not been validated in the deployed account and are not a complete public-abuse or consent-withdrawal policy. Use only isolated staging data and avoid broad public write traffic until the code owner validates abuse controls in staging and the project owner approves retention/withdrawal policy. Hiding the frontend does not secure its API.
 
 ## A. Prepare the code artifact
 
@@ -31,6 +31,7 @@ The existing templates create the S3 bucket, DynamoDB tables/indexes, IAM polici
 4. Confirm the template paths are present:
    - `infra/aws/community-reports.yaml`
    - `infra/aws/api.yaml`
+   - `infra/aws/ingestion-pipeline.yaml` (optional operational-status stack; section E.2)
    - `amplify.yml`
 5. Use SAM for `api.yaml`; its Lambda `CodeUri` points to the generated archive, and the SAM command uploads the local package to an artifact bucket. AWS Lambda package limits and packaging requirements are documented in the [Lambda Python package guide](https://docs.aws.amazon.com/lambda/latest/dg/python-package.html).
 
@@ -63,7 +64,7 @@ After the app is created, open its Hosting rewrite/redirect settings. Add a `200
 3. Choose **Create stack** → **With new resources (standard)**.
 4. Under **Prepare template**, choose **Template is ready**; under **Specify template**, choose **Upload a template file**, select `infra/aws/community-reports.yaml`, and continue.
 5. Enter stack name `vaaya-community-reports`.
-6. Set `AllowedFrontendOrigin` to the exact `FRONTEND_ORIGIN`. Do not include a trailing slash. Leave `BedrockModelResourceArns` blank for the initial deployment.
+6. Set `AllowedFrontendOrigin` to the exact `FRONTEND_ORIGIN`. Do not include a trailing slash. Leave `BedrockModelResourceArns` blank for the initial deployment. Leave `RejectedMediaRetentionDays` (default 7), `ApprovedReportMediaRetentionDays` (default 180) and `MissionEvidenceRetentionDays` (default 365) at their defaults unless the project owner has approved different retention values; review the lifecycle effect on any existing objects before changing them.
 7. Review the stack options. On the capabilities/permissions step, acknowledge that the template creates IAM resources. Review the change set/summary before submitting.
 8. Create the stack. Wait for `CREATE_COMPLETE`. If it fails, inspect the **Events** tab and send the code owner only the sanitized failing logical resource, status reason and event timestamp. Do not guess new permissions or create resources manually to work around a failure.
 9. Open the stack’s **Outputs** tab and copy these output key/value pairs into a private deployment worksheet:
@@ -78,6 +79,8 @@ After the app is created, open its Hosting rewrite/redirect settings. Add a `200
    - `RewardLedgerTableName`
    - `RewardMonthlyCapsTableName`
    - `DemoVoucherRecordsTableName`
+   - `RateLimitsTableName`
+   - `WeatherCacheTableName`
    - `ApiAccessPolicyArn`
    - `RekognitionModerationAccessPolicyArn`
 10. `BedrockTripExplanationAccessPolicyArn` is only present when the stack was intentionally configured with model resource ARNs. It should be absent for this initial deployment.
@@ -90,7 +93,7 @@ AWS’s console flow for uploading a template and acknowledging IAM resources is
 - In S3, confirm the community media bucket has **Block all public access** enabled, bucket-owner-enforced ownership and default encryption. Do not turn on website hosting or public ACLs.
 - In DynamoDB, confirm all output tables exist in the chosen Region and are `ACTIVE`; confirm their expected indexes are `ACTIVE` before running API queries.
 - Confirm the table billing mode is on-demand and point-in-time recovery is enabled as specified by the template.
-- Record that completed media has no automatic expiry. The template only expires unfinished objects under its incoming-upload prefixes; do not tell demo contributors completed uploads are automatically deleted.
+- Record the S3 lifecycle configuration. Unfinished objects under `community-reports/incoming/` and `mission-evidence/incoming/` expire after 1 day; rejected report media tagged `vaaya_moderation_status=rejected` expires after `RejectedMediaRetentionDays` (default 7 days); promoted report media under `community-reports/records/` expires after `ApprovedReportMediaRetentionDays` (default 180 days); private mission evidence under `mission-evidence/records/` expires after `MissionEvidenceRetentionDays` (default 365 days). S3 expiry is asynchronous and removes objects only; DynamoDB report/mission/reward metadata remains and there is no contributor-triggered deletion or consent-withdrawal workflow. Do not tell contributors that expiry is immediate or that database records are deleted.
 
 ## D. Create the operator secret by hand
 
@@ -177,8 +180,12 @@ Use the exact same Region and `FRONTEND_ORIGIN` as the community stack. Run from
        "RewardLedgerTableName=$($out.RewardLedgerTableName)" `
        "RewardMonthlyCapsTableName=$($out.RewardMonthlyCapsTableName)" `
        "DemoVoucherRecordsTableName=$($out.DemoVoucherRecordsTableName)" `
+       "RateLimitsTableName=$($out.RateLimitsTableName)" `
+       "WeatherCacheTableName=$($out.WeatherCacheTableName)" `
        "OperatorSecretsArn=$operatorSecretsArn"
    ```
+
+   `RateLimitsTableName` must come from the community stack output; deployed write routes fail closed with 503 if the rate limiter is required and this table is missing. `WeatherCacheTableName` enables the shared TTL weather cache without writing into the operational status table.
 
    The AI feature parameters are intentionally omitted so both features stay disabled. The optional `RekognitionAccessPolicyArn` and `BedrockAccessPolicyArn` inputs are not required while disabled. If a future approved deployment enables AI, follow a separate model/Region/consent/cost review and pass the appropriate policy output and feature flag.
 
@@ -212,9 +219,12 @@ worksheet. Generate `$stagingWriteApprovedAt` at approval time with
 source IP returns 403. Forwarding headers cannot authorize a caller.
 
 These lines are additional arguments to the existing deployment, not a standalone
-shell command. Review the change set; keep AI disabled. After the test, redeploy
-with `WriteAccessMode=disabled`. Old presigned S3 PUTs can remain usable for their
-remaining ten-minute lifetime. This does not delete completed media.
+shell command. Review the change set; keep AI disabled. The approved window also
+requires `RateLimitsTableName` from the community stack output so the per-source
+limiter is active. After the test, redeploy with `WriteAccessMode=disabled`. Old
+presigned S3 PUTs can remain usable for their remaining ten-minute lifetime.
+Closing the window does not delete media; S3 lifecycle rules expire objects
+asynchronously per their configured retention and DynamoDB metadata is retained.
 
 Optional logging changes require separate review. Only if the new log group is
 approved, pass `ManageNewLogGroup=true` with an approved `NewLogRetentionDays`.
@@ -222,6 +232,34 @@ This creates `/vaaya/<stack-name>/api`, retains it on stack deletion/replacement
 and does not adopt/delete the old Lambda group. `ApiLogGroupName` is available
 in stack outputs. Shortening retention can permanently expire logs; do not make
 that change without owner approval.
+
+### E.2 Optional operational-status ingestion stack
+
+The public status routes (`/api/v1/destinations/{id}/status`,
+`/api/v1/routes/{id}/status`, `/api/v1/alerts`, `/api/v1/evidence/{id}` and
+`POST /api/v1/subscriptions`) read the ingestion stack's DynamoDB tables and
+presign raw evidence from its private bucket. To serve status reads, deploy
+`infra/aws/ingestion-pipeline.yaml` and pass its outputs to `api.yaml`:
+`RawEvidenceBucketName`, `DestinationStatusTableName`, `StatusEventsTableName`,
+`AlertSubscriptionsTableName`, `StatusApiAccessPolicyArn`, plus the worker
+inputs (`SourceMonitorStateTableName`, `IngestionQueueUrl`, `IngestionQueueArn`,
+`StatusAlertsTopicArn`, `IngestionAccessPolicyArn`). Keep
+`EnableStatusIngestion=false` for read-only status serving; set it to `true`
+(with `IngestionAccessPolicyArn` and worker inputs) only when the scheduled
+poller and SQS worker Lambdas should run.
+
+The API Lambda role is attached only to `StatusApiAccessPolicyArn` (raw-evidence
+read for presigned URLs, status/event reads and alert-subscription writes). Do
+not attach `IngestionAccessPolicyArn` to the public API role: that policy grants
+raw-evidence writes, operational-table writes/scans, SQS receive/delete, SNS
+publish and Textract access and is intended only for the conditional worker
+Lambdas. The raw-evidence bucket lifecycle expires snapshots after
+`RawEvidenceRetentionDays` (default 90 days). Confirm source access terms and
+rate limits before enabling upstream polling. The helper
+`scripts/aws-deploy-phase1.ps1 -EnableStatusIngestion` deploys the ingestion
+stack, wires these outputs and enables the workers; without the switch it
+deploys the API with its selected `WriteAccessMode` (default disabled) and does
+not deploy the ingestion stack.
 
 ## F. Connect Amplify to the deployed API
 
@@ -258,7 +296,9 @@ Do not send exact S3 object URLs, presigned URLs, operator credentials, contribu
 - [ ] Four distinct operator tokens are in Secrets Manager; only the ARN is passed to SAM.
 - [ ] `vaaya-api` is deployed with matching Region and CORS origin; AI flags remain disabled.
 - [ ] `/health` is 200; Lambda settings and CloudWatch logs are confirmed without exposing environment values.
-- [ ] Writes remain disabled, or an isolated synthetic window has explicit API ID/IP approval and a recorded 24-hour expiry; disable it after testing.
+- [ ] Writes remain disabled, or an isolated synthetic window has explicit API ID/IP approval, `RateLimitsTableName` is passed, and the 24-hour expiry is recorded; disable it after testing.
+- [ ] S3 lifecycle rules for unfinished uploads, report media and mission evidence are recorded in the worksheet; the owner has not been told expiry is immediate or deletes DynamoDB metadata.
+- [ ] If status reads or ingestion are deployed, `StatusApiAccessPolicyArn` (API) and `IngestionAccessPolicyArn` (workers only) are attached to the correct roles; `RawEvidenceRetentionDays` is recorded.
 - [ ] Amplify has `VITE_API_BASE_URL`, a SPA fallback, and a successful rebuild on the expected commit.
 - [ ] Sanitized deployment handoff is provided to the code owner and demo lead.
 

@@ -151,7 +151,7 @@ If any mission record lacks `meeting_latitude`, `meeting_longitude`, or `checkin
 - If Open-Meteo fails on a fresh container, `_cache.get(destination.id)` is `None`, so it returns `unavailable` even if another container had a recent response for `stale` fallback.
 
 ### Suggested Fix
-Use DynamoDB (e.g., `DestinationStatusTable` from `ingestion-pipeline.yaml` or a `WeatherCacheTable` with key `weather#{destination_id}`) as a L2 cache behind the in-memory L1 `_cache`:
+Use a dedicated TTL-enabled `WeatherCacheTable` (for example provisioned by `community-reports.yaml`) with key `entity_key` (`weather#{destination_id}`) so weather cache rows do not share `DestinationStatusTable` or pollute its status index:
 
 ```python
 def _read_shared_cache(destination_id: str) -> CachedWeather | None:
@@ -176,9 +176,8 @@ def _write_shared_cache(destination_id: str, cached: CachedWeather) -> None:
     dynamodb_resource().Table(table_name).put_item(
         Item={
             "entity_key": f"weather#{destination_id}",
-            "status": "fresh",
-            "last_checked_at": cached.fetched_at.isoformat(),
             "fetched_at": cached.fetched_at.isoformat(),
+            "expires_at": int(cached.fetched_at.timestamp()) + 7 * 86400,
             "payload": json.dumps(cached.payload),
         }
     )

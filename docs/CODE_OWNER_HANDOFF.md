@@ -59,9 +59,9 @@ Document exact invocation commands, environment variables, expected statuses and
 - Keep API CORS origins aligned with the browser origin and S3 PUT CORS rules.
 - Keep secrets in Secrets Manager or local ignored environment files. Do not add real tokens, AWS keys, consented media, private bucket URLs or participant credentials to Git.
 - Keep sensitive media private and signed URLs short lived. Never print signed URLs in test logs.
-- Keep accountless public-submission limits, completed-media retention and anonymous-profile limitations visible in deployment/security documentation until implemented.
-- Before any public demo, design and implement abuse controls for unauthenticated write routes (report upload/completion, profile creation, mission join/evidence and voucher claim). CORS, an Amplify branch password and the current low shared API throttle are not authentication. Prefer server-enforced per-source/per-route limits; validate a trusted API Gateway client-IP source and do not trust caller-supplied forwarding headers. Test allowed rate, exceeded rate and limiter failure. If a robust control is not ready, keep writes on an isolated short-lived staging environment and do not advertise the API as public-ready.
-- Decide and implement a retention/deletion policy for completed report and mission media before public submissions. The current template expires only unfinished incoming uploads.
+- Keep accountless public-submission limits, lifecycle-retention limits (S3 object expiry is asynchronous; DynamoDB report/mission/reward metadata is retained and no contributor withdrawal/deletion workflow exists) and anonymous-profile limitations visible in deployment/security documentation.
+- Before any public demo, validate the repository's abuse controls for unauthenticated write routes in deployed staging: fixed-window per-source rate limiting on report upload/completion, profile creation, mission join/check-in/evidence/batch-scan, subscription registration and Bedrock explanation. CORS, an Amplify branch password and the shared API throttle are not authentication. Confirm the trusted API Gateway client-IP source is used and caller-supplied forwarding headers are ignored, and that missing-table/Boto failures fail closed (503) and exceeded limits return 429. If the controls cannot be validated or broader public traffic requires account/session identity, keep writes on an isolated short-lived staging environment and do not advertise the API as public-ready.
+- Review the implemented S3 retention/deletion lifecycle (incoming uploads 1 day; rejected tagged report media default 7 days; promoted report media default 180 days; mission evidence default 365 days; raw evidence default 90 days) with the project owner before public submissions. The owner must still approve retention periods, legal holds, deletion/withdrawal responsibilities, stale media references and contributor notices; keep public writes restricted until then.
 - Add bounded CloudWatch log retention only if the template can manage it without replacing or deleting an existing log group; flag any destructive change for AWS-owner review first.
 - Keep optional Bedrock/Rekognition IAM policies unattached when their feature flags are false.
 
@@ -91,7 +91,7 @@ the final pushed SHA and remaining human/AWS gates are still outstanding.
 - [ ] Lambda archive is packaged for the declared runtime and contains no secrets or unrelated repo material.
 - [x] Automated contract coverage accounts for every current API path/method.
 - [x] Read-only deployed smoke script and gated staging write-flow check are documented.
-- [ ] Public-write abuse controls and completed-media retention are implemented or public writes remain restricted to isolated staging.
+- [ ] Public-write abuse controls and completed-media retention are validated in deployed staging and owner-approved for public traffic; until then public writes remain restricted to isolated staging.
 - [ ] All four catalog responses, source links and weather response states have been checked.
 - [x] OSM candidate worksheet clearly separates verified, candidate and unmatched places (zero verified; human review pending).
 - [ ] Sanitized result summary and exact code SHA are handed to the AWS owner.

@@ -34,7 +34,7 @@ Add a TTL-enabled `RateLimitsTable` and grant least-privilege `dynamodb:UpdateIt
           AttributeType: S
       KeySchema:
         - AttributeName: bucket_key
-          KeyType: S
+          KeyType: HASH
       TimeToLiveSpecification:
         AttributeName: expires_at
         Enabled: true
@@ -177,10 +177,11 @@ class RateLimitMiddleware:
 
 ## 2. Completed-Media and Rejected-Media Retention Policy
 
-### Current Problem
-- `infra/aws/community-reports.yaml` only expires `community-reports/incoming/` and `mission-evidence/incoming/` after 1 day.
-- Rejected reports still leave their promoted media in `community-reports/records/...` forever.
-- Approved report media and private mission evidence have no automatic S3 retention lifecycle or deletion/consent-withdrawal path.
+### Problem addressed
+
+- Before this fix, `infra/aws/community-reports.yaml` only expired `community-reports/incoming/` and `mission-evidence/incoming/` after 1 day.
+- Rejected reports left their promoted media in `community-reports/records/...` indefinitely.
+- Approved report media and private mission evidence had no automatic S3 retention lifecycle, and there was no deletion/consent-withdrawal path (the explicit purge/withdrawal workflow remains a proposal).
 
 ### Suggested CloudFormation Lifecycle Rules (`infra/aws/community-reports.yaml`)
 

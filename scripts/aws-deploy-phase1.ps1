@@ -9,7 +9,9 @@ param(
     [string]$WriteAccessMode = "disabled",
     [string]$ExpectedHttpApiId = "",
     [string]$StagingWriteSourceIps = "",
-    [string]$StagingWriteApprovedAt = ""
+    [string]$StagingWriteApprovedAt = "",
+    [switch]$EnableStatusIngestion,
+    [string]$IngestionStackName = "vaaya-ingestion-pipeline"
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,7 +45,6 @@ foreach ($item in $rawOutputs) {
     $out[$item.OutputKey] = $item.OutputValue
 }
 
-Write-Host "4. Deploying $ApiStackName via SAM (WriteAccessMode=$WriteAccessMode)..." -ForegroundColor Cyan
 $samParams = @(
     "AllowedOrigins=$originTrimmed",
     "WriteAccessMode=$WriteAccessMode",
@@ -66,9 +67,44 @@ $samParams = @(
     "RewardLedgerTableName=$($out['RewardLedgerTableName'])",
     "RewardMonthlyCapsTableName=$($out['RewardMonthlyCapsTableName'])",
     "DemoVoucherRecordsTableName=$($out['DemoVoucherRecordsTableName'])",
-    "RateLimitsTableName=$($out['RateLimitsTableName'])"
+    "RateLimitsTableName=$($out['RateLimitsTableName'])",
+    "WeatherCacheTableName=$($out['WeatherCacheTableName'])"
 )
 
+if ($EnableStatusIngestion) {
+    Write-Host "3b. Deploying $IngestionStackName ($Region)..." -ForegroundColor Cyan
+    aws cloudformation deploy `
+        --template-file infra/aws/ingestion-pipeline.yaml `
+        --stack-name $IngestionStackName `
+        --capabilities CAPABILITY_IAM `
+        --region $Region
+
+    $rawIngestionOutputs = aws cloudformation describe-stacks `
+        --stack-name $IngestionStackName `
+        --region $Region `
+        --query "Stacks[0].Outputs" `
+        --output json | ConvertFrom-Json
+    $ing = @{}
+    foreach ($item in $rawIngestionOutputs) {
+        $ing[$item.OutputKey] = $item.OutputValue
+    }
+
+    $samParams += @(
+        "EnableStatusIngestion=true",
+        "RawEvidenceBucketName=$($ing['RawEvidenceBucketName'])",
+        "DestinationStatusTableName=$($ing['DestinationStatusTableName'])",
+        "StatusEventsTableName=$($ing['StatusEventsTableName'])",
+        "AlertSubscriptionsTableName=$($ing['AlertSubscriptionsTableName'])",
+        "SourceMonitorStateTableName=$($ing['SourceMonitorStateTableName'])",
+        "IngestionQueueUrl=$($ing['IngestionQueueUrl'])",
+        "IngestionQueueArn=$($ing['IngestionQueueArn'])",
+        "StatusAlertsTopicArn=$($ing['StatusAlertsTopicArn'])",
+        "IngestionAccessPolicyArn=$($ing['IngestionAccessPolicyArn'])",
+        "StatusApiAccessPolicyArn=$($ing['StatusApiAccessPolicyArn'])"
+    )
+}
+
+Write-Host "4. Deploying $ApiStackName via SAM (WriteAccessMode=$WriteAccessMode)..." -ForegroundColor Cyan
 sam deploy `
     --template-file infra/aws/api.yaml `
     --stack-name $ApiStackName `

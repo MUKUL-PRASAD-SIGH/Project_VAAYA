@@ -180,3 +180,46 @@ class SecurityAndReliabilityTests(OfflineTest):
             result = weather.get_destination_weather(get_destination("goa"))
         self.assertEqual(result.status, "stale")
         self.assertEqual(result.temperature.value, 24.5)
+
+    def test_weather_shared_cache_item_does_not_pollute_status_index(self):
+        weather._cache.clear()
+        self.addCleanup(weather._cache.clear)
+        table = MagicMock()
+        fresh = weather.CachedWeather(payload={"temp": 22}, fetched_at=datetime(2026, 12, 20, 8, 0, tzinfo=timezone.utc))
+        self.mock("app.services.weather_connector.dynamodb_resource").return_value.Table.return_value = table
+        with patch.dict(os.environ, {"VAAYA_WEATHER_CACHE_TABLE": "weather-cache-test"}):
+            weather._write_shared_cache("goa", fresh)
+        item = table.put_item.call_args.kwargs["Item"]
+        self.assertEqual(item["entity_key"], "weather#goa")
+        self.assertNotIn("status", item)
+        self.assertNotIn("last_checked_at", item)
+        self.assertIsInstance(item["expires_at"], int)
+
+    def test_rate_limiter_fails_closed_in_deployed_staging_without_table(self):
+        from app.rate_limit import _limiter_required
+
+        with patch.dict(
+            os.environ,
+            {
+                "AWS_LAMBDA_FUNCTION_NAME": "vaaya-api-test",
+                "VAAYA_WRITE_ACCESS_MODE": "isolated-staging",
+                "VAAYA_RATE_LIMITS_TABLE": "",
+            },
+            clear=False,
+        ):
+            self.assertTrue(_limiter_required())
+            with self.assertRaises(RuntimeError):
+                check_and_increment(RateRule("profile-create", limit=5, window_seconds=3600), "203.0.113.5", now_epoch=100)
+        with patch.dict(
+            os.environ,
+            {
+                "AWS_LAMBDA_FUNCTION_NAME": "",
+                "VAAYA_API_ID": "test-only-api",
+                "VAAYA_WRITE_ACCESS_MODE": "isolated-staging",
+                "VAAYA_RATE_LIMITS_TABLE": "",
+            },
+            clear=False,
+        ):
+            self.assertTrue(_limiter_required())
+            with self.assertRaises(RuntimeError):
+                check_and_increment(RateRule("profile-create", limit=5, window_seconds=3600), "203.0.113.5", now_epoch=100)

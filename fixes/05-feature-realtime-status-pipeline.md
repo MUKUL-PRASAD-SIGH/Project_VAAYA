@@ -168,7 +168,7 @@ def resolve_display_status(events: list[dict]) -> tuple[str, str]:
 1. **Add EventBridge Scheduler + Lambda definitions to `infra/aws/ingestion-pipeline.yaml`:**
    - `StatusPollerFunction` triggered every 10 minutes by `AWS::Scheduler::Schedule` (`rate(10 minutes)`).
    - `StatusWorkerFunction` triggered by `IngestionQueue` (`AWS::Lambda::EventSourceMapping`, `BatchSize: 5`).
-   - Pass `IngestionAccessPolicyArn` and table/bucket outputs into `infra/aws/api.yaml`.
+   - Pass `StatusApiAccessPolicyArn`, table/bucket outputs and the conditional worker inputs into `infra/aws/api.yaml`; attach the full `IngestionAccessPolicyArn` only to the worker Lambdas, never the public API role.
 2. **Add `backend/app/api/status.py` matching the Dossier API sketch:**
    - `GET /api/v1/destinations/{destination_id}/status`
    - `GET /api/v1/routes/{route_id}/status`

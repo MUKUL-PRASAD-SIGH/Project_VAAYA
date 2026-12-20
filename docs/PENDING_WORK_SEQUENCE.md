@@ -21,9 +21,11 @@ an AWS owner, a human reviewer, an external source or consented material.
 Authenticate to the approved account and region, record the account/region
 privately, pull the exact reviewed `main` SHA, create or confirm the community
 stack, and keep Amplify protected. Deploy the API template with
-`WriteAccessMode=disabled`, exact CORS, operator secret ARN and the community
-stack output values. Do not enable Bedrock, Rekognition, public writes or
-optional logs in the first deployment.
+`WriteAccessMode=disabled`, exact CORS, operator secret ARN, the community
+stack output values (including `RateLimitsTableName` and
+`WeatherCacheTableName`) and, if status routes are in scope, the ingestion
+stack outputs. Do not enable Bedrock, Rekognition, public writes or optional
+logs in the first deployment.
 
 ### 2. Hosted smoke and infrastructure reconciliation — code owner + AWS owner
 
@@ -61,9 +63,14 @@ S3, DynamoDB and UI. Do not run it against production.
 
 ### 7. Security and policy gate — project owner + code owner
 
-Finalize completed-media retention, deletion/legal-hold behavior, public abuse
-controls, rate/cost limits and contributor notices. Keep public writes disabled
-until these controls are implemented and verified.
+Validate the implemented controls in deployed staging: per-source fixed-window
+rate limiting on anonymous write routes (including 429 and fail-closed 503
+behavior), S3 lifecycle rules for incoming uploads, rejected/promoted report
+media, mission evidence and raw evidence, and the dedicated TTL weather cache.
+The owner must still approve retention periods, deletion/legal-hold and
+consent-withdrawal behavior, stale metadata handling, rate/cost limits and
+contributor notices. Keep public writes disabled until these controls are
+accepted in staging and the owner approves public policy.
 
 ### 8. Four-destination acceptance — code owner
 
@@ -80,8 +87,7 @@ after the owner signs off the launch blockers in `PLAN.md`.
 
 ## Not an AWS blocker
 
-The full Python test suite is recorded as passing on the supported environment.
-On this Windows workstation, the intentional socket-deny fixture conflicts with
-Starlette TestClient's local socket pair before assertions. Fixing that requires
-a test-harness portability change or a supported CI runner; it is not evidence
-that the deployed application is failing.
+The Python test suite passes locally on the review branch on this Windows
+workstation, alongside the frontend tests/build, source-data validation and
+compilation checks. That is local mocked evidence only; it is not proof that
+the deployed application or AWS resources behave the same way.

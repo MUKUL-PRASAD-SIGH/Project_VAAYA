@@ -171,7 +171,7 @@ Resources:
   IngestionPipelineAccessPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      Description: Least-privilege S3, DynamoDB, SQS, SNS, and Textract access for VAAYA operational-status ingestion.
+      Description: Least-privilege S3, DynamoDB, SQS, SNS, and Textract access for VAAYA operational-status ingestion workers.
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -218,6 +218,38 @@ Resources:
               - textract:DetectDocumentText
             Resource: "*"
 
+  StatusApiAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Least-privilege raw-evidence read, status read, and alert-subscription access for the public VAAYA status API.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: RawEvidenceRead
+            Effect: Allow
+            Action:
+              - s3:GetObject
+            Resource: !Sub "${RawEvidenceBucket.Arn}/*"
+          - Sid: DestinationStatusRead
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+            Resource: !GetAtt DestinationStatusTable.Arn
+          - Sid: StatusEventRead
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:Query
+            Resource:
+              - !GetAtt StatusEventsTable.Arn
+              - !Sub "${StatusEventsTable.Arn}/index/*"
+          - Sid: AlertSubscriptions
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+            Resource: !GetAtt AlertSubscriptionsTable.Arn
+
 Outputs:
   RawEvidenceBucketName:
     Value: !Ref RawEvidenceBucket
@@ -239,3 +271,5 @@ Outputs:
     Value: !Ref StatusAlertsTopic
   IngestionAccessPolicyArn:
     Value: !Ref IngestionPipelineAccessPolicy
+  StatusApiAccessPolicyArn:
+    Value: !Ref StatusApiAccessPolicy

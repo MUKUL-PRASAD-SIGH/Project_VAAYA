@@ -75,6 +75,10 @@ Parameters:
   RateLimitsTableName:
     Type: String
     Default: ""
+  WeatherCacheTableName:
+    Type: String
+    Default: ""
+    Description: Optional WeatherCacheTableName output from the vaaya-community-reports stack for the shared weather cache.
   RateLimitSalt:
     Type: String
     Default: vaaya-rate-limit
@@ -105,6 +109,10 @@ Parameters:
   IngestionAccessPolicyArn:
     Type: String
     Default: ""
+  StatusApiAccessPolicyArn:
+    Type: String
+    Default: ""
+    Description: Optional StatusApiAccessPolicyArn output from the ingestion-pipeline stack for status API reads and alert subscriptions.
   EnableStatusIngestion:
     Type: String
     AllowedValues: ["true", "false"]
@@ -142,7 +150,7 @@ Conditions:
       - !Not [!Equals [!Ref BedrockModelId, ""]]
       - !Not [!Equals [!Ref BedrockAccessPolicyArn, ""]]
   OperatorSecretsConfigured: !Not [!Equals [!Ref OperatorSecretsArn, ""]]
-  IngestionPipelineConfigured: !Not [!Equals [!Ref IngestionAccessPolicyArn, ""]]
+  StatusApiConfigured: !Not [!Equals [!Ref StatusApiAccessPolicyArn, ""]]
   IngestionWorkersEnabled:
     !And
       - !Equals [!Ref EnableStatusIngestion, "true"]
@@ -150,6 +158,11 @@ Conditions:
       - !Not [!Equals [!Ref RawEvidenceBucketName, ""]]
       - !Not [!Equals [!Ref IngestionQueueUrl, ""]]
       - !Not [!Equals [!Ref IngestionQueueArn, ""]]
+      - !Not [!Equals [!Ref SourceMonitorStateTableName, ""]]
+      - !Not [!Equals [!Ref DestinationStatusTableName, ""]]
+      - !Not [!Equals [!Ref StatusEventsTableName, ""]]
+      - !Not [!Equals [!Ref AlertSubscriptionsTableName, ""]]
+      - !Not [!Equals [!Ref StatusAlertsTopicArn, ""]]
 
 Resources:
   ApiLogGroup:
@@ -199,7 +212,7 @@ Resources:
         - !Ref ApiAccessPolicyArn
         - !If [RekognitionModerationEnabled, !Ref RekognitionAccessPolicyArn, !Ref "AWS::NoValue"]
         - !If [BedrockTripExplanationsEnabled, !Ref BedrockAccessPolicyArn, !Ref "AWS::NoValue"]
-        - !If [IngestionPipelineConfigured, !Ref IngestionAccessPolicyArn, !Ref "AWS::NoValue"]
+        - !If [StatusApiConfigured, !Ref StatusApiAccessPolicyArn, !Ref "AWS::NoValue"]
 
   VaayaApiFunction:
     Type: AWS::Serverless::Function
@@ -251,14 +264,11 @@ Resources:
           VAAYA_DEMO_VOUCHER_RECORDS_TABLE: !Ref DemoVoucherRecordsTableName
           VAAYA_RATE_LIMITS_TABLE: !Ref RateLimitsTableName
           VAAYA_RATE_LIMIT_SALT: !Ref RateLimitSalt
-          VAAYA_WEATHER_CACHE_TABLE: !Ref DestinationStatusTableName
+          VAAYA_WEATHER_CACHE_TABLE: !Ref WeatherCacheTableName
           VAAYA_RAW_EVIDENCE_BUCKET: !Ref RawEvidenceBucketName
           VAAYA_DESTINATION_STATUS_TABLE: !Ref DestinationStatusTableName
           VAAYA_STATUS_EVENTS_TABLE: !Ref StatusEventsTableName
           VAAYA_ALERT_SUBSCRIPTIONS_TABLE: !Ref AlertSubscriptionsTableName
-          VAAYA_SOURCE_MONITOR_STATE_TABLE: !Ref SourceMonitorStateTableName
-          VAAYA_INGESTION_QUEUE_URL: !Ref IngestionQueueUrl
-          VAAYA_STATUS_ALERTS_TOPIC_ARN: !Ref StatusAlertsTopicArn
           VAAYA_REVIEWER_ID: !Ref ReviewerId
           VAAYA_STEWARD_ID: !Ref StewardId
           VAAYA_SOURCE_CURATOR_ID: !Ref SourceCuratorId
@@ -287,7 +297,6 @@ Resources:
             Action: sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaSQSQueueExecutionRole
         - !Ref IngestionAccessPolicyArn
 
   StatusPollerFunction:

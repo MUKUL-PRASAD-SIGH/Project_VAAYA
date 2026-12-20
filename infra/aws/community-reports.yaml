@@ -422,7 +422,25 @@ Resources:
           AttributeType: S
       KeySchema:
         - AttributeName: bucket_key
-          KeyType: S
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  WeatherCacheTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: entity_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: entity_key
+          KeyType: HASH
       TimeToLiveSpecification:
         AttributeName: expires_at
         Enabled: true
@@ -529,6 +547,12 @@ Resources:
             Action:
               - dynamodb:UpdateItem
             Resource: !GetAtt RateLimitsTable.Arn
+          - Sid: SharedWeatherCache
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+            Resource: !GetAtt WeatherCacheTable.Arn
 
   RekognitionModerationAccessPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -582,6 +606,8 @@ Outputs:
     Value: !Ref DemoVoucherRecordsTable
   RateLimitsTableName:
     Value: !Ref RateLimitsTable
+  WeatherCacheTableName:
+    Value: !Ref WeatherCacheTable
   ApiAccessPolicyArn:
     Value: !Ref CommunityReportsAccessPolicy
   RekognitionModerationAccessPolicyArn:

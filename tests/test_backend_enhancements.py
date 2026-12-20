@@ -94,6 +94,68 @@ class BackendReliabilityEnhancementTests(OfflineTest):
         caps_table.update_item.assert_called_once()
         self.assertIn("attribute_not_exists(counter_version)", caps_table.update_item.call_args.kwargs["ConditionExpression"])
 
+    def test_destination_impact_seed_aborts_if_marking_mission_fails(self):
+        ledger_table = MagicMock()
+        ledger_table.query.return_value = {"Items": []}
+        caps_table = MagicMock()
+        caps_table.get_item.return_value = {}
+        missions_table = MagicMock()
+        missions_table.query.return_value = {
+            "Items": [{"mission_id": "m1", "destination_id": "goa", "status": "approved_complete"}]
+        }
+        missions_table.update_item.side_effect = ClientError(
+            {"Error": {"Code": "AccessDeniedException"}}, "UpdateItem"
+        )
+        self.mock("app.services.reward_repository._reward_tables", return_value=(ledger_table, caps_table, "ledger", "caps"))
+        self.mock("app.services.reward_repository.boto3.resource").return_value.Table.return_value = missions_table
+        self.mock("app.services.reward_repository.list_mission_roster", return_value=[])
+        self.mock("app.services.reward_repository.list_mission_records", return_value=[])
+        self.mock("app.services.reward_repository.count_demo_voucher_redemptions", return_value=0)
+
+        with patch.dict("os.environ", {"VAAYA_MISSIONS_TABLE": "missions"}):
+            impact = rewards.get_destination_impact("goa")
+
+        self.assertEqual(impact["approved_missions"], 1)
+        caps_table.update_item.assert_not_called()
+
+    def test_destination_impact_seed_returns_fresh_counter_if_seed_condition_fails(self):
+        ledger_table = MagicMock()
+        ledger_table.query.return_value = {"Items": [{"points_awarded": 10}]}
+        caps_table = MagicMock()
+        fresh_counter = {
+            "participant_month_id": "impact#goa",
+            "counter_version": 1,
+            "approved_missions": 7,
+            "verified_participations": 21,
+            "verified_evidence_items": 42,
+            "reviewed_handovers": 7,
+            "handed_over_batches": 12,
+            "reported_weight_kg": Decimal("18.25"),
+            "impact_points_awarded": 70,
+            "demo_voucher_redemptions": 4,
+        }
+        caps_table.get_item.side_effect = [{}, {"Item": fresh_counter}]
+        caps_table.update_item.side_effect = ClientError(
+            {"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem"
+        )
+        missions_table = MagicMock()
+        missions_table.query.return_value = {
+            "Items": [{"mission_id": "m1", "destination_id": "goa", "status": "approved_complete"}]
+        }
+        self.mock("app.services.reward_repository._reward_tables", return_value=(ledger_table, caps_table, "ledger", "caps"))
+        self.mock("app.services.reward_repository.boto3.resource").return_value.Table.return_value = missions_table
+        self.mock("app.services.reward_repository.list_mission_roster", return_value=[])
+        self.mock("app.services.reward_repository.list_mission_records", return_value=[])
+        self.mock("app.services.reward_repository.count_demo_voucher_redemptions", return_value=0)
+
+        with patch.dict("os.environ", {"VAAYA_MISSIONS_TABLE": "missions"}):
+            impact = rewards.get_destination_impact("goa")
+
+        self.assertEqual(impact["approved_missions"], 7)
+        self.assertEqual(impact["verified_evidence_items"], 42)
+        self.assertEqual(impact["reported_weight_kg"], 18.25)
+        self.assertEqual(impact["demo_voucher_redemptions"], 4)
+
     def test_record_mission_impact_is_idempotent_and_increments_atomically(self):
         ledger_table = MagicMock()
         caps_table = MagicMock()
@@ -343,6 +405,35 @@ class RealtimeStatusPipelineTests(OfflineTest):
         self.assertEqual(sqs_result["processed_events"], 1)
         self.assertEqual(sqs_result["batchItemFailures"], [{"itemIdentifier": "m-bad"}])
         save_event.assert_called_once()
+
+    def test_poller_fetch_error_preserves_monitor_validators(self):
+        self.mock("app.workers.ingestion_worker.get_source_monitor_state", return_value={
+            "etag": "e1",
+            "last_modified": "lm1",
+            "content_sha256": "sha1",
+        })
+        save_state = self.mock("app.workers.ingestion_worker.save_source_monitor_state")
+        self.mock("app.workers.ingestion_worker.fetch_sachet_feed", side_effect=TimeoutError("upstream timeout"))
+
+        result = ingestion_worker._poll_source(
+            "ndma_sachet_cap",
+            ingestion_worker.fetch_sachet_feed,
+            ingestion_worker.parse_sachet_cap_events,
+            bucket="raw-bkt",
+            queue_url="https://sqs.test/q",
+            sqs_client=MagicMock(),
+            s3_client=MagicMock(),
+        )
+
+        self.assertEqual(result, {"source_id": "ndma_sachet_cap", "status": "fetch_error", "queued": 0})
+        save_state.assert_called_once_with(
+            "ndma_sachet_cap",
+            status="fetch_error",
+            etag="e1",
+            last_modified="lm1",
+            content_sha256="sha1",
+            detail="TimeoutError",
+        )
 
     def test_status_api_routes_and_storage_errors(self):
         client = self.stack.enter_context(TestClient(app))
@@ -797,6 +888,13 @@ class EndToEndBackendScenarioTests(OfflineTest):
 
             def update_item(self, Key, UpdateExpression, ConditionExpression=None, ExpressionAttributeValues=None, **_kwargs):
                 vals = ExpressionAttributeValues or {}
+                if "mission_id" in Key:
+                    mission = missions_items[Key["mission_id"]]
+                    if ConditionExpression == "attribute_not_exists(impact_counted)" and mission.get("impact_counted"):
+                        raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem")
+                    if "impact_counted = :counted" in UpdateExpression:
+                        mission["impact_counted"] = bool(vals.get(":counted", True))
+                    return
                 if "participant_month_id" in Key:
                     k = Key["participant_month_id"]
                     if ConditionExpression == "attribute_not_exists(counter_version)" and k in caps_items and "counter_version" in caps_items[k]:
@@ -815,6 +913,8 @@ class EndToEndBackendScenarioTests(OfflineTest):
                             "impact_points_awarded": int(vals[":pts"]),
                             "demo_voucher_redemptions": int(vals[":dvr"]),
                         })
+                        if ":wt" in vals:
+                            row["reported_weight_kg"] = Decimal(str(vals[":wt"]))
                     elif "impact_points_awarded :pts" in UpdateExpression:
                         row["impact_points_awarded"] = int(row.get("impact_points_awarded", 0)) + int(vals[":pts"])
                     elif "demo_voucher_redemptions :one" in UpdateExpression:
@@ -822,7 +922,7 @@ class EndToEndBackendScenarioTests(OfflineTest):
 
             def query(self, **kwargs):
                 if self.name == "missions":
-                    return {"Items": []}
+                    return {"Items": [dict(item) for item in missions_items.values() if item.get("status") == "approved_complete"]}
                 if self.name == "ledger":
                     return {"Items": list(ledger_items.values())}
                 if self.name == "vouchers":
@@ -855,8 +955,10 @@ class EndToEndBackendScenarioTests(OfflineTest):
             tables["vouchers"].meta.client.transact_write_items.side_effect = _redeem_tx
 
             initial = rewards.get_destination_impact("goa")
-            self.assertEqual(initial["approved_missions"], 0)
+            self.assertEqual(initial["approved_missions"], 1)
+            self.assertEqual(initial["verified_participations"], 1)
             self.assertEqual(caps_items["impact#goa"]["counter_version"], 1)
+            self.assertTrue(missions_items["m-approved"].get("impact_counted"))
 
             payout = rewards.issue_mission_rewards("m-approved")
             self.assertEqual(payout["participants_credited"], 1)
@@ -877,7 +979,12 @@ class EndToEndBackendScenarioTests(OfflineTest):
             self.assertEqual(reconcile["participants_credited"], 0)
             after_retry = rewards.get_destination_impact("goa")
             self.assertEqual(after_retry["approved_missions"], 1)
+            self.assertEqual(after_retry["verified_participations"], 1)
+            self.assertEqual(after_retry["verified_evidence_items"], 1)
+            self.assertEqual(after_retry["reviewed_handovers"], 1)
+            self.assertEqual(after_retry["reported_weight_kg"], 9.5)
             self.assertEqual(after_retry["impact_points_awarded"], 10)
+            self.assertEqual(after_retry["demo_voucher_redemptions"], 1)
 
     def test_regression_fixes_sort_key_naive_dates_ssrf_redirect_hash_lock_and_pagination(self):
         from app.connectors.common import _SafeFeedRedirectHandler
