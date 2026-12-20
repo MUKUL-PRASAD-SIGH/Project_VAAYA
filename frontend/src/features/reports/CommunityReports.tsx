@@ -35,13 +35,14 @@ function readableCategory(category: string): string {
 }
 
 function ReportCard({ report, zones }: { report: CommunityReport; zones: DestinationZone[] }) {
+  const [mediaError, setMediaError] = useState(false);
   return (
     <article id={"report-"+report.report_id} className="report-card">
       <div className="report-card__media">
-        {report.content_type === "video/mp4" ? (
-          <video controls preload="metadata" src={report.media_url} aria-label={`Community report video: ${report.headline}`} />
+        {mediaError ? <div className="report-card__media-error" role="status"><span aria-hidden="true">▧</span><strong>Media could not be loaded</strong><small>Refresh the feed to request a new private link.</small></div> : report.content_type === "video/mp4" ? (
+          <video controls playsInline preload="metadata" src={report.media_url} aria-label={`Community report video: ${report.headline}`} onError={()=>setMediaError(true)} />
         ) : (
-          <img src={report.media_url} alt={`Community report: ${report.headline}`} loading="lazy" />
+          <img src={report.media_url} alt={`Photo submitted with community report: ${report.headline}`} loading="lazy" onError={()=>setMediaError(true)} />
         )}
       </div>
       <div className="report-card__copy">
@@ -49,8 +50,10 @@ function ReportCard({ report, zones }: { report: CommunityReport; zones: Destina
           <span>{readableCategory(report.category)}</span>
           <span>{zoneName(zones, report.zone_id)}</span>
         </div>
-        <small>Anonymous contributor</small><h3>{report.headline}</h3><Actions id={report.destination_id} entry={report.report_id}/><a href="#missions">Explore community missions →</a>
+        <div className="report-card__author"><span className="report-card__avatar" aria-hidden="true">V</span><span><strong>Community contributor</strong><small>Local observation</small></span></div>
+        <h3>{report.headline}</h3>
         <p>{report.description}</p>
+        <div className="report-card__social"><Actions id={report.destination_id} entry={report.report_id}/><a className="report-card__mission-link" href="#missions">Explore missions <span aria-hidden="true">↗</span></a></div>
         <div className="report-card__trust">
           <span>{report.trust_status === "steward_verified" ? "Steward reviewed" : "Community reported"}</span>
           <time dateTime={report.received_at}>Received {new Date(report.received_at).toLocaleString()}</time>

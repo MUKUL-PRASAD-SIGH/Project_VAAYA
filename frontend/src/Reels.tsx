@@ -20,12 +20,15 @@ export function Actions({id,entry}:{id:string;entry:string}){
     catch(e){if(e instanceof DOMException&&e.name==="AbortError")return}
     try{await navigator.clipboard.writeText(url);say("Link copied")}catch{say(url)}
   }
-  const icons: Record<string, string> = { Like: "♡", Save: "♧" };
+  const icons: Record<string, React.ReactNode> = {
+    Like: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 5-8.8 11-8.8 11s-8.8-6-8.8-11a4.8 4.8 0 0 1 8.8-2.7 4.8 4.8 0 0 1 8.8 2.7Z"/></svg>,
+    Save: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z"/></svg>
+  };
   return <div className="actions reel-actions">
     {["Like","Save"].map(action=><button className="reel-icon-button" key={action} aria-label={action} title={action} aria-pressed={marks.includes(action)} onClick={()=>toggle(action)}>
-      <span aria-hidden="true">{action==="Like"&&marks.includes(action)?"♥":action==="Save"&&marks.includes(action)?"▣":icons[action]}</span>
+      {action==="Like"&&marks.includes(action)?<svg viewBox="0 0 24 24" aria-hidden="true"><path className="icon-filled" d="M20.8 8.6c0 5-8.8 11-8.8 11s-8.8-6-8.8-11a4.8 4.8 0 0 1 8.8-2.7 4.8 4.8 0 0 1 8.8 2.7Z"/></svg>:action==="Save"&&marks.includes(action)?<svg viewBox="0 0 24 24" aria-hidden="true"><path className="icon-filled" d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z"/></svg>:icons[action]}
     </button>)}
-    <button className="reel-icon-button" aria-label="Share" title="Share" onClick={share}><span aria-hidden="true">↗</span></button>
+    <button className="reel-icon-button" aria-label="Share" title="Share" onClick={share}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
     <small role="status">{note}</small></div>
 }
 
