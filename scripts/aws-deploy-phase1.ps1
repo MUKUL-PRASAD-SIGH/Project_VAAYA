@@ -65,7 +65,8 @@ $samParams = @(
     "ParticipantProfilesTableName=$($out['ParticipantProfilesTableName'])",
     "RewardLedgerTableName=$($out['RewardLedgerTableName'])",
     "RewardMonthlyCapsTableName=$($out['RewardMonthlyCapsTableName'])",
-    "DemoVoucherRecordsTableName=$($out['DemoVoucherRecordsTableName'])"
+    "DemoVoucherRecordsTableName=$($out['DemoVoucherRecordsTableName'])",
+    "RateLimitsTableName=$($out['RateLimitsTableName'])"
 )
 
 sam deploy `

@@ -1,0 +1,23 @@
+customHeaders:
+  - pattern: '**/*'
+    headers:
+      - key: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - key: X-Content-Type-Options
+        value: nosniff
+      - key: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - key: Permissions-Policy
+        value: camera=(self), geolocation=(self), microphone=()
+      - key: Content-Security-Policy
+        value: >-
+          default-src 'self';
+          script-src 'self';
+          style-src 'self' 'unsafe-inline';
+          img-src 'self' data: blob: https://*.s3.ap-south-1.amazonaws.com https://*.amazonaws.com;
+          media-src 'self' blob: https://*.s3.ap-south-1.amazonaws.com https://*.amazonaws.com;
+          frame-src https://www.openstreetmap.org;
+          connect-src 'self' https://*.execute-api.ap-south-1.amazonaws.com https://*.s3.ap-south-1.amazonaws.com;
+          base-uri 'self';
+          form-action 'self';
+          frame-ancestors 'none';

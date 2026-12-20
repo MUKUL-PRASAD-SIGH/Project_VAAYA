@@ -142,15 +142,29 @@ def list_public_reports(destination_id: str, zone_id: str | None, limit: int) ->
 
     reports, _, _, _ = _tables()
     key_condition = Key("destination_id").eq(destination_id) & Key("destination_status_time").begins_with("approved#")
-    options: dict[str, Any] = {
-        "IndexName": "destination-feed-index",
-        "KeyConditionExpression": key_condition,
-        "ScanIndexForward": False,
-        "Limit": limit,
-    }
-    if zone_id:
-        options["FilterExpression"] = Attr("zone_id").eq(zone_id)
-    return reports.query(**options).get("Items", [])
+    items: list[dict[str, Any]] = []
+    exclusive_start_key: dict[str, Any] | None = None
+
+    for _ in range(20):
+        options: dict[str, Any] = {
+            "IndexName": "destination-feed-index",
+            "KeyConditionExpression": key_condition,
+            "ScanIndexForward": False,
+            "Limit": limit,
+        }
+        if zone_id:
+            options["FilterExpression"] = Attr("zone_id").eq(zone_id)
+        if exclusive_start_key:
+            options["ExclusiveStartKey"] = exclusive_start_key
+        response = reports.query(**options)
+        items.extend(response.get("Items", []))
+        if len(items) >= limit or not zone_id:
+            break
+        exclusive_start_key = response.get("LastEvaluatedKey")
+        if not exclusive_start_key:
+            break
+
+    return items[:limit]
 
 
 def list_pending_reports(limit: int) -> list[dict[str, Any]]:

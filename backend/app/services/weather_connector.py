@@ -1,4 +1,5 @@
 import json
+import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from threading import Lock
@@ -7,8 +8,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from botocore.exceptions import BotoCoreError, ClientError
+
 from app.schemas.destination import Destination
 from app.schemas.weather import DestinationWeather, WeatherMeasure
+from app.services.aws_storage import dynamodb_resource
 
 FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast"
 ATTRIBUTION = "Weather data by Open-Meteo.com"
@@ -107,6 +111,42 @@ def _weather_response(
     )
 
 
+def _read_shared_cache(destination_id: str) -> CachedWeather | None:
+    table_name = os.getenv("VAAYA_WEATHER_CACHE_TABLE", "").strip()
+    if not table_name:
+        return None
+    try:
+        item = dynamodb_resource().Table(table_name).get_item(
+            Key={"entity_key": f"weather#{destination_id}"}
+        ).get("Item")
+        if not item or "payload" not in item or "fetched_at" not in item:
+            return None
+        return CachedWeather(
+            payload=json.loads(item["payload"]),
+            fetched_at=datetime.fromisoformat(item["fetched_at"]),
+        )
+    except (BotoCoreError, ClientError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def _write_shared_cache(destination_id: str, cached: CachedWeather) -> None:
+    table_name = os.getenv("VAAYA_WEATHER_CACHE_TABLE", "").strip()
+    if not table_name:
+        return
+    try:
+        dynamodb_resource().Table(table_name).put_item(
+            Item={
+                "entity_key": f"weather#{destination_id}",
+                "status": "fresh",
+                "last_checked_at": cached.fetched_at.isoformat(),
+                "fetched_at": cached.fetched_at.isoformat(),
+                "payload": json.dumps(cached.payload),
+            }
+        )
+    except (BotoCoreError, ClientError, TypeError, ValueError):
+        pass
+
+
 def get_destination_weather(destination: Destination) -> DestinationWeather:
     with _cache_lock:
         fetch_lock = _fetch_locks.setdefault(destination.id, Lock())
@@ -115,6 +155,11 @@ def get_destination_weather(destination: Destination) -> DestinationWeather:
         now = datetime.now(timezone.utc)
         with _cache_lock:
             cached = _cache.get(destination.id)
+        if not cached:
+            cached = _read_shared_cache(destination.id)
+            if cached:
+                with _cache_lock:
+                    _cache[destination.id] = cached
         if cached and (now - cached.fetched_at).total_seconds() < CACHE_SECONDS:
             return _weather_response(destination, "fresh", cached)
 
@@ -122,7 +167,7 @@ def get_destination_weather(destination: Destination) -> DestinationWeather:
             fresh = _fetch(destination)
         except (HTTPError, URLError, TimeoutError, OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
             with _cache_lock:
-                cached = _cache.get(destination.id)
+                cached = _cache.get(destination.id) or _read_shared_cache(destination.id)
             if cached:
                 return _weather_response(destination, "stale", cached, "Showing the last successful model response.")
             return _weather_response(
@@ -134,4 +179,5 @@ def get_destination_weather(destination: Destination) -> DestinationWeather:
 
         with _cache_lock:
             _cache[destination.id] = fresh
+        _write_shared_cache(destination.id, fresh)
         return _weather_response(destination, "fresh", fresh)

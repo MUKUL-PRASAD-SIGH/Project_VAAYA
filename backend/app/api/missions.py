@@ -1,9 +1,10 @@
 import asyncio
-import hmac
 from typing import Any, NoReturn
 
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Header, HTTPException, Query
+
+from app.auth import require_distinct_operator
 
 from app.schemas.mission import (
     MissionCreateRequest,
@@ -30,11 +31,8 @@ from app.services.mission_repository import (
     list_steward_missions,
     review_mission,
     start_mission,
-    steward_identity,
-    steward_token,
     submit_mission,
 )
-from app.services.report_repository import reviewer_identity, reviewer_token
 from app.services.zone_catalog import list_zones
 from app.services.participant_profiles import (
     ParticipantProfilePermissionError,
@@ -85,25 +83,25 @@ def _review_view(item: dict[str, Any]) -> MissionReviewView:
 
 
 def _require_steward(provided_token: str | None) -> str:
-    expected = steward_token()
-    identity = steward_identity()
-    if expected is None or identity is None:
-        raise HTTPException(status_code=503, detail="The steward workspace is not configured on this API.")
-    if provided_token is None or not hmac.compare_digest(expected, provided_token):
-        raise HTTPException(status_code=403, detail="Steward access was not accepted.")
-    if identity == reviewer_identity():
-        raise HTTPException(status_code=503, detail="Steward and reviewer identities must be different.")
-    return identity
+    return require_distinct_operator(
+        provided_token=provided_token,
+        token_env="VAAYA_STEWARD_TOKEN",
+        identity_env="VAAYA_STEWARD_ID",
+        other_token_envs=("VAAYA_REVIEWER_TOKEN", "VAAYA_SOURCE_CURATOR_TOKEN", "VAAYA_DEMO_PARTNER_TOKEN"),
+        other_identity_envs=("VAAYA_REVIEWER_ID", "VAAYA_SOURCE_CURATOR_ID"),
+        role_label="Steward",
+    )
 
 
 def _require_reviewer(provided_token: str | None) -> str:
-    expected = reviewer_token()
-    identity = reviewer_identity()
-    if expected is None or identity is None:
-        raise HTTPException(status_code=503, detail="The mission review queue is not configured on this API.")
-    if provided_token is None or not hmac.compare_digest(expected, provided_token):
-        raise HTTPException(status_code=403, detail="Reviewer access was not accepted.")
-    return identity
+    return require_distinct_operator(
+        provided_token=provided_token,
+        token_env="VAAYA_REVIEWER_TOKEN",
+        identity_env="VAAYA_REVIEWER_ID",
+        other_token_envs=("VAAYA_STEWARD_TOKEN", "VAAYA_SOURCE_CURATOR_TOKEN", "VAAYA_DEMO_PARTNER_TOKEN"),
+        other_identity_envs=("VAAYA_STEWARD_ID", "VAAYA_SOURCE_CURATOR_ID"),
+        role_label="Mission reviewer",
+    )
 
 
 def _validate_scope(destination_id: str, zone_id: str) -> None:

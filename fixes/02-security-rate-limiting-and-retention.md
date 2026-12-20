@@ -207,22 +207,18 @@ Under `CommunityMediaBucket.Properties.LifecycleConfiguration.Rules`:
 ```yaml
           - Id: ExpireRejectedCommunityMedia
             Status: Enabled
-            Filter:
-              And:
-                Prefix: community-reports/records/
-                Tag:
-                  Key: vaaya_moderation_status
-                  Value: rejected
+            Prefix: community-reports/records/
+            TagFilters:
+              - Key: vaaya_moderation_status
+                Value: rejected
             ExpirationInDays: !Ref RejectedMediaRetentionDays
           - Id: ExpireAgedApprovedCommunityMedia
             Status: Enabled
-            Filter:
-              Prefix: community-reports/records/
+            Prefix: community-reports/records/
             ExpirationInDays: !Ref ApprovedReportMediaRetentionDays
           - Id: ExpireAgedMissionEvidence
             Status: Enabled
-            Filter:
-              Prefix: mission-evidence/records/
+            Prefix: mission-evidence/records/
             ExpirationInDays: !Ref MissionEvidenceRetentionDays
 ```
 

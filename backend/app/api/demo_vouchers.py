@@ -1,10 +1,10 @@
 import asyncio
-import hmac
-import os
 from typing import NoReturn
 
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Header, HTTPException, Query
+
+from app.auth import require_distinct_operator
 
 from app.schemas.demo_voucher import (
     DemoVoucherIssue,
@@ -33,11 +33,13 @@ router = APIRouter(tags=["demo vouchers"])
 
 
 def _require_demo_partner(token: str | None) -> None:
-    configured = os.getenv("VAAYA_DEMO_PARTNER_TOKEN", "").strip()
-    if not configured:
-        raise HTTPException(status_code=503, detail="The demo partner console is not configured.")
-    if not token or not hmac.compare_digest(token, configured):
-        raise HTTPException(status_code=403, detail="Demo partner access was not accepted.")
+    require_distinct_operator(
+        provided_token=token,
+        token_env="VAAYA_DEMO_PARTNER_TOKEN",
+        identity_env=None,
+        other_token_envs=("VAAYA_REVIEWER_TOKEN", "VAAYA_STEWARD_TOKEN", "VAAYA_SOURCE_CURATOR_TOKEN"),
+        role_label="Demo partner",
+    )
 
 
 def _raise_voucher_error(error: Exception) -> NoReturn:

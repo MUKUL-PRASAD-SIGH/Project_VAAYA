@@ -84,23 +84,34 @@ def get_mission(mission_id: str) -> dict[str, Any] | None:
     return missions.get_item(Key={"mission_id": mission_id}, ConsistentRead=True).get("Item")
 
 
-def list_public_missions(destination_id: str) -> list[dict[str, Any]]:
+def list_public_missions(destination_id: str, limit: int = 100) -> list[dict[str, Any]]:
     missions, _, _, _ = _tables()
-    items: list[dict[str, Any]] = []
-    response = missions.query(
-        IndexName="destination-missions-index",
-        KeyConditionExpression=Key("destination_id").eq(destination_id),
-        FilterExpression=Attr("status").is_in(["recruiting", "active", "evidence_submitted", "handover_pending"]),
-        ScanIndexForward=True,
-        Limit=100,
-    )
-    items.extend(response.get("Items", []))
     now = datetime.now(timezone.utc)
-    return [
-        item
-        for item in items
-        if not item.get("ends_at") or datetime.fromisoformat(item["ends_at"]) >= now
-    ]
+    active_items: list[dict[str, Any]] = []
+    for status in ("recruiting", "active", "evidence_submitted", "handover_pending"):
+        exclusive_start_key: dict[str, Any] | None = None
+        while True:
+            query: dict[str, Any] = {
+                "IndexName": "destination-missions-index",
+                "KeyConditionExpression": (
+                    Key("destination_id").eq(destination_id)
+                    & Key("destination_start_time").begins_with(f"{status}#")
+                ),
+                "ScanIndexForward": True,
+                "Limit": limit,
+            }
+            if exclusive_start_key:
+                query["ExclusiveStartKey"] = exclusive_start_key
+            response = missions.query(**query)
+            for item in response.get("Items", []):
+                if not item.get("ends_at") or datetime.fromisoformat(item["ends_at"]) >= now:
+                    active_items.append(item)
+                    if len(active_items) >= limit:
+                        return sorted(active_items[:limit], key=lambda record: record.get("starts_at") or "")
+            exclusive_start_key = response.get("LastEvaluatedKey")
+            if not exclusive_start_key:
+                break
+    return sorted(active_items, key=lambda record: record.get("starts_at") or "")
 
 
 def list_missions_for_review(limit: int) -> list[dict[str, Any]]:

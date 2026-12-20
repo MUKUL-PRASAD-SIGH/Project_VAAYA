@@ -1,5 +1,4 @@
 import asyncio
-import hmac
 from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
@@ -7,10 +6,10 @@ from uuid import uuid4
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Header, HTTPException, Query
 
+from app.auth import require_distinct_operator
 from app.schemas.source_note import SourceNoteCreateRequest, SourceNoteReviewDecision, SourceNoteView
 from app.services.destination_catalog import get_destination
 from app.services.place_catalog import list_sources
-from app.services.report_repository import reviewer_identity, reviewer_token
 from app.services.source_note_repository import (
     SourceNoteConflictError,
     SourceNotesNotConfiguredError,
@@ -18,8 +17,6 @@ from app.services.source_note_repository import (
     list_pending_source_notes,
     list_public_source_notes,
     review_source_note,
-    source_curator_identity,
-    source_curator_token,
 )
 
 router = APIRouter(tags=["manual source observations"])
@@ -52,31 +49,25 @@ def _source_note_view(item: dict[str, Any]) -> SourceNoteView:
 
 
 def _require_curator(provided_token: str | None) -> str:
-    expected = source_curator_token()
-    identity = source_curator_identity()
-    reviewer_key = reviewer_token()
-    reviewer_id = reviewer_identity()
-    if not expected or not identity:
-        raise HTTPException(status_code=503, detail="Manual source observations are not configured on this API.")
-    if expected == reviewer_key or not reviewer_id or reviewer_id == identity:
-        raise HTTPException(status_code=503, detail="Source curator and reviewer must use separate tokens and identities.")
-    if not provided_token or not hmac.compare_digest(expected, provided_token):
-        raise HTTPException(status_code=403, detail="Source curator access was not accepted.")
-    return identity
+    return require_distinct_operator(
+        provided_token=provided_token,
+        token_env="VAAYA_SOURCE_CURATOR_TOKEN",
+        identity_env="VAAYA_SOURCE_CURATOR_ID",
+        other_token_envs=("VAAYA_REVIEWER_TOKEN", "VAAYA_STEWARD_TOKEN", "VAAYA_DEMO_PARTNER_TOKEN"),
+        other_identity_envs=("VAAYA_REVIEWER_ID", "VAAYA_STEWARD_ID"),
+        role_label="Source curator",
+    )
 
 
 def _require_reviewer(provided_token: str | None) -> str:
-    expected = reviewer_token()
-    identity = reviewer_identity()
-    curator_key = source_curator_token()
-    curator_id = source_curator_identity()
-    if not expected or not identity:
-        raise HTTPException(status_code=503, detail="The reviewer queue is not configured on this API.")
-    if expected == curator_key or not curator_id or curator_id == identity:
-        raise HTTPException(status_code=503, detail="Source curator and reviewer must use separate tokens and identities.")
-    if not provided_token or not hmac.compare_digest(expected, provided_token):
-        raise HTTPException(status_code=403, detail="Reviewer access was not accepted.")
-    return identity
+    return require_distinct_operator(
+        provided_token=provided_token,
+        token_env="VAAYA_REVIEWER_TOKEN",
+        identity_env="VAAYA_REVIEWER_ID",
+        other_token_envs=("VAAYA_SOURCE_CURATOR_TOKEN", "VAAYA_STEWARD_TOKEN", "VAAYA_DEMO_PARTNER_TOKEN"),
+        other_identity_envs=("VAAYA_SOURCE_CURATOR_ID", "VAAYA_STEWARD_ID"),
+        role_label="Reviewer",
+    )
 
 
 @router.post("/steward/source-notes", response_model=SourceNoteView, status_code=201)

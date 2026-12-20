@@ -1,4 +1,5 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
 
@@ -263,24 +264,43 @@ def get_destination_impact(destination_id: str) -> dict[str, Any]:
         ScanIndexForward=False,
         Limit=100,
     )
+    def _collect_mission(mission: dict[str, Any]) -> tuple[int, int, int, int, float, bool]:
+        mission_id = mission["mission_id"]
+        roster = list_mission_roster(mission_id)
+        records = list_mission_records(mission_id)
+        ev_items = 0
+        handovers = 0
+        batches = 0
+        weight_sum = 0.0
+        has_weight = False
+        for record in records:
+            if record.get("record_type") == "evidence":
+                ev_items += 1
+            elif record.get("record_type") == "batch" and record.get("status") == "handed_over":
+                batches += 1
+            elif record.get("record_type") == "handover":
+                handovers += 1
+                weight = record.get("measured_weight_kg")
+                if weight is not None:
+                    weight_sum += float(weight)
+                    has_weight = True
+        return len(roster), ev_items, handovers, batches, weight_sum, has_weight
+
     verified_participations = 0
     verified_evidence_items = 0
     reviewed_handovers = 0
     handed_over_batches = 0
     reported_weight_kg = 0.0
     weights_reported = False
-    for mission in approved_missions:
-        verified_participations += len(list_mission_roster(mission["mission_id"]))
-        for record in list_mission_records(mission["mission_id"]):
-            if record.get("record_type") == "evidence":
-                verified_evidence_items += 1
-            elif record.get("record_type") == "batch" and record.get("status") == "handed_over":
-                handed_over_batches += 1
-            elif record.get("record_type") == "handover":
-                reviewed_handovers += 1
-                weight = record.get("measured_weight_kg")
-                if weight is not None:
-                    reported_weight_kg += float(weight)
+    if approved_missions:
+        with ThreadPoolExecutor(max_workers=min(8, len(approved_missions))) as pool:
+            for parts, ev_items, handovers, batches, weight_sum, has_weight in pool.map(_collect_mission, approved_missions):
+                verified_participations += parts
+                verified_evidence_items += ev_items
+                reviewed_handovers += handovers
+                handed_over_batches += batches
+                if has_weight:
+                    reported_weight_kg += weight_sum
                     weights_reported = True
     ledger = _query_all(
         ledger_table,

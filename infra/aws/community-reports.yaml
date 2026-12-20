@@ -10,6 +10,21 @@ Parameters:
     Type: String
     Default: ""
     Description: Optional comma-separated Bedrock model or inference-profile resource ARNs permitted for trip explanations.
+  RejectedMediaRetentionDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    Description: Retention period in days for rejected report media tagged for expiry.
+  ApprovedReportMediaRetentionDays:
+    Type: Number
+    Default: 180
+    MinValue: 30
+    Description: Retention period in days for promoted community report media.
+  MissionEvidenceRetentionDays:
+    Type: Number
+    Default: 365
+    MinValue: 30
+    Description: Retention period in days for private mission evidence media.
 
 Conditions:
   BedrockModelConfigured: !Not [!Equals [!Ref BedrockModelResourceArns, ""]]
@@ -42,6 +57,21 @@ Resources:
             Status: Enabled
             Prefix: mission-evidence/incoming/
             ExpirationInDays: 1
+          - Id: ExpireRejectedCommunityMedia
+            Status: Enabled
+            Prefix: community-reports/records/
+            TagFilters:
+              - Key: vaaya_moderation_status
+                Value: rejected
+            ExpirationInDays: !Ref RejectedMediaRetentionDays
+          - Id: ExpireAgedApprovedCommunityMedia
+            Status: Enabled
+            Prefix: community-reports/records/
+            ExpirationInDays: !Ref ApprovedReportMediaRetentionDays
+          - Id: ExpireAgedMissionEvidence
+            Status: Enabled
+            Prefix: mission-evidence/records/
+            ExpirationInDays: !Ref MissionEvidenceRetentionDays
       CorsConfiguration:
         CorsRules:
           - AllowedOrigins:
@@ -381,6 +411,24 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  RateLimitsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: bucket_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: bucket_key
+          KeyType: S
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
   CommunityReportsAccessPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -393,6 +441,7 @@ Resources:
             Action:
               - s3:GetObject
               - s3:PutObject
+              - s3:PutObjectTagging
             Resource: !Sub "${CommunityMediaBucket.Arn}/community-reports/*"
           - Sid: RemoveConsumedUploadObjects
             Effect: Allow
@@ -475,6 +524,11 @@ Resources:
             Resource:
               - !GetAtt SourceNotesTable.Arn
               - !Sub "${SourceNotesTable.Arn}/index/*"
+          - Sid: RateLimitCounters
+            Effect: Allow
+            Action:
+              - dynamodb:UpdateItem
+            Resource: !GetAtt RateLimitsTable.Arn
 
   RekognitionModerationAccessPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -526,6 +580,8 @@ Outputs:
     Value: !Ref RewardMonthlyCapsTable
   DemoVoucherRecordsTableName:
     Value: !Ref DemoVoucherRecordsTable
+  RateLimitsTableName:
+    Value: !Ref RateLimitsTable
   ApiAccessPolicyArn:
     Value: !Ref CommunityReportsAccessPolicy
   RekognitionModerationAccessPolicyArn:

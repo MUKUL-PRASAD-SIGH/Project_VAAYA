@@ -1,5 +1,4 @@
 import asyncio
-import hmac
 from base64 import b64decode
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
@@ -10,6 +9,7 @@ from uuid import uuid4
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Header, HTTPException, Query
 
+from app.auth import require_distinct_operator
 from app.schemas.report import (
     CreateReportRequest,
     ReportView,
@@ -27,6 +27,7 @@ from app.services.media_storage import (
     create_upload_url,
     discard_media_object,
     promote_uploaded_media,
+    tag_media_moderation,
     verify_uploaded_media,
 )
 from app.services.moderation_assist import begin_assist, refresh_video_assist
@@ -41,8 +42,6 @@ from app.services.report_repository import (
     list_public_reports,
     review_report,
     update_moderation_assist,
-    reviewer_identity,
-    reviewer_token,
 )
 from app.services.zone_catalog import list_zones
 
@@ -182,13 +181,14 @@ def _complete_report(payload: CreateReportRequest) -> ReportView:
 
 
 def _require_reviewer(provided_token: str | None) -> str:
-    expected = reviewer_token()
-    identity = reviewer_identity()
-    if expected is None or identity is None:
-        raise HTTPException(status_code=503, detail="The reviewer queue is not configured on this API.")
-    if provided_token is None or not hmac.compare_digest(expected, provided_token):
-        raise HTTPException(status_code=403, detail="Reviewer access was not accepted.")
-    return identity
+    return require_distinct_operator(
+        provided_token=provided_token,
+        token_env="VAAYA_REVIEWER_TOKEN",
+        identity_env="VAAYA_REVIEWER_ID",
+        other_token_envs=("VAAYA_STEWARD_TOKEN", "VAAYA_SOURCE_CURATOR_TOKEN", "VAAYA_DEMO_PARTNER_TOKEN"),
+        other_identity_envs=("VAAYA_STEWARD_ID", "VAAYA_SOURCE_CURATOR_ID"),
+        role_label="Reviewer",
+    )
 
 
 @router.post("/media/upload-url", response_model=UploadIntentResponse, status_code=201)
@@ -273,6 +273,11 @@ async def decide_report(
         )
         if item is None:
             raise HTTPException(status_code=404, detail="Report not found")
+        if payload.decision == "rejected" and item.get("object_key"):
+            try:
+                await asyncio.to_thread(tag_media_moderation, item["object_key"], "rejected")
+            except (BotoCoreError, ClientError):
+                pass
         return _report_view(item)
     except HTTPException:
         raise

@@ -125,6 +125,12 @@ def record_checkin(mission_id: str, payload: MissionCheckinRequest) -> dict[str,
         raise MissionConflictError("Departure check-in is available during the mission or for 24 hours after it ends.")
     if payload.checkpoint == "departure" and not _has_checkin(mission_id, payload.member_id, "arrival"):
         raise MissionConflictError("Record an arrival check-in before departure.")
+    if (
+        mission.get("meeting_latitude") is None
+        or mission.get("meeting_longitude") is None
+        or mission.get("checkin_radius_m") is None
+    ):
+        raise MissionConflictError("This mission does not have a valid steward check-in area.")
     latitude = float(mission["meeting_latitude"])
     longitude = float(mission["meeting_longitude"])
     earth_radius_m = 6_371_000

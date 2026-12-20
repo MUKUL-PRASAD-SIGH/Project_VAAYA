@@ -46,12 +46,23 @@ class DeploymentSafetyTests(OfflineTest):
         bucket = self.community["Resources"]["CommunityMediaBucket"]
         self.assertEqual(bucket["DeletionPolicy"], "Retain")
         self.assertTrue(all(bucket["Properties"]["PublicAccessBlockConfiguration"].values()))
-        rules = bucket["Properties"]["LifecycleConfiguration"]["Rules"]
-        self.assertTrue(all(rule["Prefix"].endswith("/incoming/") for rule in rules))
+        rules = {rule["Id"]: rule for rule in bucket["Properties"]["LifecycleConfiguration"]["Rules"]}
+        self.assertEqual(rules["ExpireUnfinishedCommunityUploads"]["Prefix"], "community-reports/incoming/")
+        self.assertEqual(rules["ExpireUnfinishedCommunityUploads"]["ExpirationInDays"], 1)
+        self.assertEqual(rules["ExpireUnfinishedMissionEvidenceUploads"]["Prefix"], "mission-evidence/incoming/")
+        self.assertEqual(rules["ExpireUnfinishedMissionEvidenceUploads"]["ExpirationInDays"], 1)
+        self.assertEqual(rules["ExpireRejectedCommunityMedia"]["Prefix"], "community-reports/records/")
+        self.assertEqual(rules["ExpireRejectedCommunityMedia"]["TagFilters"], [{"Key": "vaaya_moderation_status", "Value": "rejected"}])
+        self.assertEqual(rules["ExpireAgedApprovedCommunityMedia"]["Prefix"], "community-reports/records/")
+        self.assertEqual(rules["ExpireAgedMissionEvidence"]["Prefix"], "mission-evidence/records/")
+        self.assertIn("RateLimitsTable", self.community["Resources"])
         api_origin = self.api["Parameters"]["AllowedOrigins"]["Default"]
         s3_origin = self.community["Parameters"]["AllowedFrontendOrigin"]["Default"]
         self.assertEqual(api_origin, s3_origin)
         self.assertEqual(bucket["Properties"]["CorsConfiguration"]["CorsRules"][0]["AllowedOrigins"], [{"Ref": "AllowedFrontendOrigin"}])
+        allow_headers = self.api["Resources"]["VaayaHttpApi"]["Properties"]["CorsConfiguration"]["AllowHeaders"]
+        self.assertNotIn("*", allow_headers)
+        self.assertIn("X-VAAYA-Reviewer-Token", allow_headers)
 
     def test_log_retention_is_optin_new_group_and_retained_on_removal(self):
         self.assertEqual(self.api["Parameters"]["ManageNewLogGroup"]["Default"], "false")

@@ -72,6 +72,12 @@ Parameters:
     Type: String
   DemoVoucherRecordsTableName:
     Type: String
+  RateLimitsTableName:
+    Type: String
+    Default: ""
+  RateLimitSalt:
+    Type: String
+    Default: vaaya-rate-limit
   ReviewerId:
     Type: String
     Default: vaaya-reviewer
@@ -123,7 +129,16 @@ Resources:
       CorsConfiguration:
         AllowOrigins: !Ref AllowedOrigins
         AllowMethods: [GET, POST, OPTIONS]
-        AllowHeaders: ["*"]
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - X-VAAYA-Reviewer-Token
+          - X-VAAYA-Steward-Token
+          - X-VAAYA-Source-Curator-Token
+          - X-VAAYA-Demo-Partner-Token
+          - X-VAAYA-Participant-ID
+          - X-VAAYA-Participant-Profile-Token
+          - X-VAAYA-Member-ID
         AllowCredentials: false
         MaxAge: 3600
       DefaultRouteSettings:
@@ -194,6 +209,8 @@ Resources:
           VAAYA_REWARD_LEDGER_TABLE: !Ref RewardLedgerTableName
           VAAYA_REWARD_MONTHLY_CAPS_TABLE: !Ref RewardMonthlyCapsTableName
           VAAYA_DEMO_VOUCHER_RECORDS_TABLE: !Ref DemoVoucherRecordsTableName
+          VAAYA_RATE_LIMITS_TABLE: !Ref RateLimitsTableName
+          VAAYA_RATE_LIMIT_SALT: !Ref RateLimitSalt
           VAAYA_REVIEWER_ID: !Ref ReviewerId
           VAAYA_STEWARD_ID: !Ref StewardId
           VAAYA_SOURCE_CURATOR_ID: !Ref SourceCuratorId

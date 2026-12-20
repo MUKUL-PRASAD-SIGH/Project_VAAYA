@@ -24,4 +24,9 @@ Baseline: Chrome at 1440, 1280, 768 and 390 px. Plan: unify navigation and forms
 
 All rows above rendered in Chrome at 390, 768, 1280 and 1440 px (18 URLs × 4 widths). No document overflow or flagged text-width problems in the measured elements. Mobile menu opening and Escape checked on every page with a header. Tested search, clear, guide navigation, source selection, adding/reordering/removing stops, reload persistence and simulated impact. Populated itinerary fit all four widths.
 
-Remaining: the mobile map stayed in loading state on retest; direct OSM link available. HTTP 503 responses affected profile, missions, reports, source notes and impact. Authenticated decisions, QR/camera, live check-ins, populated rewards and redemption were not exercised. Screenshots cover initial viewports, not every nested state. No new console errors observed in the route sweep.
+Remaining: HTTP 503 responses affected profile, missions, reports, source notes and impact where the staging DynamoDB/backend service returned 503. Authenticated decisions, QR/camera, live check-ins, populated rewards and redemption were not exercised in that live sweep. Screenshots cover initial viewports, not every nested state.
+
+Branch fixes applied after the sweep:
+- `DestinationContextMap.tsx` no longer marks the OpenStreetMap `<iframe>` `loading="lazy"` and adds a 5-second loading fallback, error handler, and dismissible loading overlay so mobile viewports do not get stuck behind `.map-loading`.
+- `navigation.ts` now intercepts same-origin internal `<a>` clicks and normalizes query strings cleanly so SPA routes navigate without full-page reloads.
+- `DemoVoucherPartnerConsole.tsx` keeps the partner access token in React state only (no `sessionStorage`) and adds a "Lock console" control.

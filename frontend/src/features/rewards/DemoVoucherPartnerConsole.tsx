@@ -1,5 +1,5 @@
 import { SiteHeader } from "../../SiteHeader";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   getDemoPartnerVouchers,
   redeemDemoPartnerVoucher,
@@ -13,11 +13,9 @@ const demoDestinations = [
   ["kaziranga", "Kaziranga"],
 ] as const;
 
-const tokenStorageKey = "vaaya:demo-partner-token";
-
 export function DemoVoucherPartnerConsole() {
-  const [token, setToken] = useState(() => sessionStorage.getItem(tokenStorageKey) ?? "");
-  const [draftToken, setDraftToken] = useState(token);
+  const [token, setToken] = useState("");
+  const [draftToken, setDraftToken] = useState("");
   const [destinationId, setDestinationId] = useState("goa");
   const [records, setRecords] = useState<DemoVoucherPartnerRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -32,7 +30,6 @@ export function DemoVoucherPartnerConsole() {
       const loaded = await getDemoPartnerVouchers(selectedDestination, accessToken);
       setRecords(loaded);
       setToken(accessToken);
-      sessionStorage.setItem(tokenStorageKey, accessToken);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The demo partner console is unavailable.");
     } finally {
@@ -40,11 +37,13 @@ export function DemoVoucherPartnerConsole() {
     }
   }
 
-  useEffect(() => {
-    if (token) void loadRecords(token);
-    // Load once when a previously entered token exists for this browser tab.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  function lockConsole() {
+    setToken("");
+    setDraftToken("");
+    setRecords([]);
+    setError(null);
+    setNotice(null);
+  }
 
   async function redeem(code: string) {
     setWorkingCode(code);
@@ -74,6 +73,7 @@ export function DemoVoucherPartnerConsole() {
           <label>Demo partner access token<input autoComplete="off" onChange={(event) => setDraftToken(event.target.value)} type="password" value={draftToken} /></label>
           <label>Destination<select onChange={(event) => { setDestinationId(event.target.value); if (token) void loadRecords(token, event.target.value); }} value={destinationId}>{demoDestinations.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
           <button className="button button--dark" disabled={!draftToken.trim() || loading} type="submit">{loading ? "Loading…" : "Open demo records"}</button>
+          {token && <button className="button button--quiet" onClick={lockConsole} type="button">Lock console</button>}
         </form>
         {error && <p className="service-message service-message--error" role="alert">{error}</p>}
         {notice && <p className="service-message" role="status">{notice}</p>}
