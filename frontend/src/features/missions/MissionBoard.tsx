@@ -9,6 +9,7 @@ import {
 
 interface MissionBoardProps {
   destinationId: string;
+  area?:string;
   destinationName: string;
 }
 
@@ -16,8 +17,10 @@ function formatSchedule(value: string | null): string {
   return value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Schedule pending";
 }
 
-export function MissionBoard({ destinationId, destinationName }: MissionBoardProps) {
-  const [missions, setMissions] = useState<Mission[]>([]);
+export function MissionBoard({ destinationId, destinationName, area }: MissionBoardProps) {
+  const [all, setMissions] = useState<Mission[]>([]);
+  const missions=all.filter(m=>!area||m.zone_id===area);
+  const [scope,view]=useState("All");
   const [filter, setFilter] = useState("");
   const [acknowledged, setAcknowledged] = useState<Record<string, boolean>>({});
   const [joined, setJoined] = useState<Record<string, boolean>>({});
@@ -80,6 +83,7 @@ export function MissionBoard({ destinationId, destinationName }: MissionBoardPro
         <span>Destination-scoped · steward approved</span>
         <button className="text-button" disabled={loading} onClick={() => void refresh()} type="button">Refresh missions ↻</button>
       </div>
+      <div className="chips">{["All","Recruiting","Upcoming","Joined"].map(k=><button key={k} aria-pressed={scope===k} onClick={()=>view(k)}>{k}</button>)}</div>
       {error && <p className="service-message service-message--error" role="alert">{error}</p>}
       {loading && <p className="service-message" role="status">Loading approved missions…</p>}
       {!loading && !error && missions.length === 0 && (
@@ -88,11 +92,11 @@ export function MissionBoard({ destinationId, destinationName }: MissionBoardPro
       {!loading && missions.length > 0 && (
         <div className="mission-grid">
           <label style={{gridColumn:"1/-1"}}>Filter by activity, zone, safety or date<input type="search" value={filter} onChange={e=>setFilter(e.target.value)}/></label>
-          {missions.filter(m=>[m.title,m.zone_name,m.mission_type,m.starts_at,m.safety_class].join(" ").toLowerCase().includes(filter.toLowerCase())).map((mission) => (
-            <article className="mission-card" key={mission.mission_id}>
-              <div className="mission-card__topline"><span>{mission.zone_name} · {mission.mission_type.replaceAll("_", " ")}</span><span>{mission.status.replaceAll("_", " ")}</span></div>
+          {missions.filter(m=>scope==="All"||scope==="Joined"&&joined[m.mission_id]||scope==="Upcoming"&&Date.parse(m.starts_at||"")>Date.now()||scope==="Recruiting"&&m.status==="recruiting").filter(m=>[m.title,m.zone_name,m.mission_type,m.starts_at,m.safety_class].join(" ").toLowerCase().includes(filter.toLowerCase())).map((mission) => (
+            <article id={"mission-"+mission.mission_id} className="mission-card" key={mission.mission_id}>
+              <div aria-hidden="true" className={"mission-cover hub-art--"+destinationId}/><div className="mission-card__topline"><span>{mission.zone_name} · {mission.mission_type.replaceAll("_", " ")}</span><span>{mission.status.replaceAll("_", " ")}</span></div>
               <h3>{mission.title}</h3>
-              <p>{mission.description}</p>
+              <p>{mission.description}</p><small>Community steward · Check-ins, evidence{mission.requires_handover?", handover":""} and independent review required.</small>
               <div className="mission-card__schedule"><span>Starts</span><strong>{formatSchedule(mission.starts_at)}</strong></div>
               <div className="mission-card__safety">
                 <b>{mission.safety_class} safety scope</b>

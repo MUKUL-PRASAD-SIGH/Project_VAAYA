@@ -1,3 +1,5 @@
+import { Save, remember } from "../../Explore";
+import { Layers } from "../../Reels";
 import { SiteHeader } from "../../SiteHeader";
 import { Discover } from "../../Discover";
 import { useEffect, useState } from "react";
@@ -23,6 +25,8 @@ interface DestinationHubProps {
 }
 
 export function DestinationHub({ destination, onHome }: DestinationHubProps) {
+  const [area,choose]=useState(new URLSearchParams(location.search).get("zone")||"");
+  useEffect(()=>{remember("guide",destination.id)},[destination.id]);
   const [zones, setZones] = useState<DestinationZone[]>([]);
   const [places, setPlaces] = useState<DestinationPlace[]>([]);
   const [sources, setSources] = useState<DestinationSource[]>([]);
@@ -55,6 +59,11 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
     return () => controller.abort();
   }, [destination.id]);
 
+  const active=zones.some(z=>z.id===area)?area:"";
+  const visible=places.filter(p=>!active||p.zone_id===active);
+  useEffect(()=>{
+    if(!loading&&location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
+  },[loading,places]);
   return (
     <main className="hub-page">
       <SiteHeader label="Destination navigation" onHome={onHome}>
@@ -79,7 +88,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           <div className="hub-focus">
             {destination.focus.map((item) => <span key={item}>{item}</span>)}
           </div>
-          <a className="button button--dark" href="#zones">Explore by area <span aria-hidden="true">↓</span></a>
+          <Save id={destination.id}/> <a className="pill" href="#community">Community</a> <a className="button button--dark" href="#zones">Explore by area <span aria-hidden="true">↓</span></a>
         </div>
         <div className={`hub-art hub-art--${destination.id}`} aria-hidden="true">
           <span>Field guide / 0{destination.order}</span>
@@ -102,13 +111,15 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
       </div>
 
       <WeatherPanel destinationId={destination.id} />
-      <DestinationContextMap
+      <div className="section chips areas"><button aria-pressed={!active} onClick={()=>choose("")}>All areas</button>{zones.map(z=><button key={z.id} aria-pressed={z.id===active} onClick={()=>choose(z.id)}>{z.name}</button>)}</div>
+      <div className="atlas"><DestinationContextMap
         coordinateSource={sources.find((source) => source.id === destination.weather_location.coordinate_source_id)}
         destination={destination}
       />
+      <Layers id={destination.id} area={active} places={visible}/></div>
       {destination.id === "goa" && <TransitFeedPanel destinationId={destination.id} />}
 
-      <Discover key={destination.id} id={destination.id} />
+      <Discover area={active} key={destination.id} id={destination.id} />
       <section aria-labelledby="zones-title" className="hub-section section" id="zones">
         <div className="hub-section__heading">
           <div>
@@ -133,6 +144,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
                   <h3>{zone.name}</h3>
                   <p>{zone.summary}</p>
                   <small>{zone.scope_note}</small>
+                  <button className="pill" aria-pressed={active===zone.id} onClick={()=>{choose(zone.id);document.querySelector(".areas")?.scrollIntoView()}}>View area ↑</button>
                 </div>
               </article>
             ))}
@@ -149,12 +161,12 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
           <p>Names come from the linked tourism sources. Opening, access, safety, and live service information are not implied.</p>
         </div>
 
-        {!loading && !error && places.length === 0 && (
+        {!loading && !error && visible.length === 0 && (
           <p className="service-message">No sourced visitor references are available for this destination yet.</p>
         )}
-        {!loading && !error && places.length > 0 && (
+        {!loading && !error && visible.length > 0 && (
           <div className="place-grid">
-            {places.map((place, index) => {
+            {visible.map((place, index) => {
               const zone = zones.find((candidate) => candidate.id === place.zone_id);
               const placeSources = place.source_ids
                 .map((sourceId) => sources.find((source) => source.id === sourceId))
@@ -164,7 +176,7 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
               const osmFeatureIds = linkedFeatures.length > 0 ? linkedFeatures : place.osm_feature_id ? [place.osm_feature_id] : [];
 
               return (
-                <article className="place-card" key={place.id}>
+                <article id={"place-"+place.id} className="place-card" key={place.id}>
                   <span className="place-card__number">{String(index + 1).padStart(2, "0")}</span>
                   <div className="place-card__main">
                     <p className="place-card__eyebrow">{place.category} · {zone?.name ?? destination.name}</p>
@@ -190,9 +202,9 @@ export function DestinationHub({ destination, onHome }: DestinationHubProps) {
 
       <SourceNotesPanel destinationId={destination.id} destinationName={destination.name} />
 
-      <CommunityReports destinationId={destination.id} destinationName={destination.name} zones={zones} />
+      <CommunityReports area={active} destinationId={destination.id} destinationName={destination.name} zones={zones} />
 
-      <MissionBoard destinationId={destination.id} destinationName={destination.name} />
+      <MissionBoard area={active} destinationId={destination.id} destinationName={destination.name} />
 
       <section aria-label="Destination activity preview" className="hub-activity section">
         <article className="hub-panel hub-panel--accent">

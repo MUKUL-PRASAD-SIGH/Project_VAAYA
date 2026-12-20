@@ -4,6 +4,7 @@ import App from "./App";
 import "./styles.css";
 import "./workspaces.css";
 import "./discover.css";
+import "./design.css";
 
 if (import.meta.env.MODE === "rehearsal") {
   const notice = document.createElement("div");

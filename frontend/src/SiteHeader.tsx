@@ -1,3 +1,4 @@
+import { current, Settings, remember } from "./Explore";
 import { useRef, useState, type ReactNode } from "react";
 
 interface HeaderProps {
@@ -11,11 +12,15 @@ export function SiteHeader({ label, children, onHome, homeHref = "/" }: HeaderPr
   const [expanded, setExpanded] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const brand = <><span className="brand__mark" aria-hidden="true">v</span>VAAYA</>;
-  const id = location.pathname.split("/")[1] === "destinations" ? location.pathname.split("/")[2] : "goa";
+  const id=current();
   const guide = "/destinations/" + id;
 
   return (
-    <header className="site-header" onKeyDown={(event) => {
+    <><header className="site-header" onKeyDown={(event) => {
+      if(event.key==="Escape") {
+        const panel=event.currentTarget.querySelector("details");
+        if(panel?.open){panel.open=false;panel.querySelector("summary")?.focus();return}
+      }
       if (event.key === "Escape" && expanded) {
         setExpanded(false);
         toggle.current?.focus();
@@ -30,17 +35,21 @@ export function SiteHeader({ label, children, onHome, homeHref = "/" }: HeaderPr
         </svg>
       </button>
       <nav aria-label={label} id="site-links" className="site-nav" data-expanded={expanded} onClick={(event) => {
-        if (event.target instanceof Element && event.target.closest("a,button")) setExpanded(false);
+        if (event.target instanceof Element && event.target.closest("a")) setExpanded(false);
       }}>
         <a href="/">Discover</a><a href="/#destinations">Destinations</a>
-        <a href={guide+"#community"}>Community</a><a href={guide+"#reels"}>Reels</a>
-        <a href={guide+"#missions"}>Missions</a><a href="/trips">My Trips</a><a href={guide+"#impact"}>Impact</a>
-        <details><summary>Workspace</summary><div>{children}<a href="/rewards">Wallet</a><a href="/steward">Steward</a><a href="/review">Review</a></div></details>
+        <a href={guide+"#community"}>Community</a><a href={"/reels?destination="+id}>Reels</a>
+        <a href={"/missions?destination="+id}>Missions</a><a href={"/trips?destination="+id}>My Trips</a><a href={guide+"#impact"}>Impact</a>
+        <details><summary>My VAAYA</summary><div><Settings id={id}/>{children}<a href="/rewards">Wallet</a><a href="/steward">Steward</a><a href="/review">Review</a></div></details>
       </nav>
-      <select aria-label="Destination" value={location.pathname.startsWith("/destinations/") ? id : ""} onChange={event=>location.assign("/destinations/"+event.target.value)}>
+      <select aria-label="Destination" value={location.pathname.startsWith("/destinations/") || ["/missions","/reels"].includes(location.pathname) ? id : ""} onChange={event=>{
+        const next=event.target.value;
+        remember("guide",next);
+        location.assign(["/missions","/reels"].includes(location.pathname)?location.pathname+"?destination="+next:"/destinations/"+next+(["#community","#missions","#impact"].includes(location.hash)?location.hash:""))
+      }}>
         <option disabled value="">Go to…</option>
         <option value="goa">Goa</option><option value="gulmarg">Gulmarg</option><option value="kaziranga">Kaziranga</option><option value="rann_of_kutch">Rann of Kutch</option>
       </select>
-    </header>
+    </header><nav className="bottom-nav" aria-label="Quick access"><a href="/">Discover</a><a href={guide}>Guide</a><a href={guide+"#community"}>Community</a><a href={"/reels?destination="+id}>Reels</a><a href={guide+"#missions"}>Missions</a></nav></>
   );
 }

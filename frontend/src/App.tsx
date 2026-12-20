@@ -1,3 +1,5 @@
+import { Search, current, names } from "./Explore";
+import { Reels } from "./Reels";
 import { SiteHeader } from "./SiteHeader";
 import { Discover } from "./Discover";
 import { useCallback, useEffect, useState } from "react";
@@ -39,11 +41,9 @@ const principles = [
 ];
 
 export default function App() {
-  const [query, setQuery] = useState("");
+  const [ids,filter]=useState<string[]|null>(null);
   const [destinations, setDestinations] = useState<Destination[]>([]);
-  const matches = destinations.filter(({ name, region, focus }) =>
-    [name, region, ...focus].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const matches=destinations.filter(d=>!ids||ids.includes(d.id));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { pathname, navigate } = useAppNavigation();
@@ -69,6 +69,13 @@ export default function App() {
     return () => controller.abort();
   }, [loadDestinations]);
 
+  if (pathname === "/reels") return <Reels id={current()}/>;
+  if (pathname === "/missions") {
+    const id=current();
+    return <main><SiteHeader label="Mission navigation"><a href="/steward">Manage missions</a></SiteHeader>
+      <MissionBoard key={id} destinationId={id} destinationName={names[id]}/>
+    </main>
+  }
   if (pathname === "/review") {
     return <ReviewQueue onHome={() => navigate("/")} />;
   }
@@ -129,7 +136,7 @@ export default function App() {
       );
     }
     const destination = destinations.find((item) => item.id === destinationId);
-    if (destination) return <DestinationHub destination={destination} onHome={() => navigate("/")} />;
+    if (destination) return <DestinationHub key={destination.id} destination={destination} onHome={() => navigate("/")} />;
     return (
       <main className="route-message">
         <p className="eyebrow">Destination guide</p>
@@ -169,16 +176,9 @@ export default function App() {
         <div className="hero__copy">
           <p className="eyebrow">Travel intelligence / India</p>
           <h1 id="hero-title">Living destinations.<br /><em>Connected communities.</em></h1>
-          <p className="hero__intro">Discover what's happening across India's remarkable destinations. Experience places through local people, participate in community-led initiatives and leave every place better than you found it.</p>
-          <div className="journey"><a href="#destinations">Explore destinations ↓</a><a href="/destinations/goa#community">Join the community ↗</a></div>
-          <form className="guide-search" role="search" onSubmit={(event) => {
-            event.preventDefault();
-            document.getElementById("destinations-title")?.focus();
-          }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-            <input type="search" aria-label="Search destinations, regions or themes" placeholder="Place or region" value={query} onChange={(event) => setQuery(event.target.value)} />
-            <button className="button button--dark">Search</button>
-          </form>
+          <p className="hero__intro">Discover what is happening across India's remarkable destinations. Experience places through local people, participate in community initiatives and leave every place better than you found it.</p>
+          <div className="journey"><a href="#destinations">Explore destinations ↓</a><a href={"/destinations/"+current()+"#community"}>Join the community ↗</a></div>
+          <Search items={destinations} filter={filter}/>
           <div className="guide-shortcuts">{destinations.map((place) => <a key={place.id} href={`/destinations/${place.id}`}>{place.name}</a>)}</div>
         </div>
       </section>
@@ -187,18 +187,12 @@ export default function App() {
         <div className="section-heading">
           <div>
             <p className="eyebrow">Destination guides</p>
-            <h2 id="destinations-title" tabIndex={-1}>{query.trim() ? "Search results" : "Explore India"}</h2>
+            <h2 id="destinations-title" tabIndex={-1}>{ids ? "Search results" : "Find your next experience"}</h2>
           </div>
           <a className="button button--quiet" href="/trips">Plan a trip →</a>
         </div>
         {!loading && !error && <div role="status">
-          {query.trim() && <div className="search-summary">
-            <span>{matches.length} {matches.length === 1 ? "guide" : "guides"} for “{query.trim()}”</span>
-            <button type="button" onClick={() => {
-              setQuery("");
-              document.querySelector<HTMLInputElement>(".guide-search input")?.focus();
-            }}>Clear search ×</button>
-          </div>}
+          {ids && <button className="pill" onClick={()=>filter(null)}>Show all guides ×</button>}
           {!matches.length && <p className="service-message">No guides found. Try another place or region.</p>}
         </div>}
 
@@ -214,11 +208,11 @@ export default function App() {
         )}
       </section>
 
-      <Discover id="goa" />
+      <Discover id={current()} />
       <section aria-labelledby="approach-title" className="approach-section" id="approach">
         <div className="approach-section__intro">
           <p className="eyebrow">A little more meaning in every mile</p>
-          <h2 id="approach-title">Better journeys<br />begin with <em>better context.</em></h2>
+          <h2 id="approach-title">Travel with curiosity.<br/><em>Contribute with purpose.</em></h2><a href="#destinations">Explore VAAYA ↑</a>
           <p>VAAYA brings destination information and community action into one thoughtful travel experience.</p>
         </div>
         <div className="principle-list">
@@ -234,7 +228,7 @@ export default function App() {
 
       <footer className="site-footer">
         <a aria-label="VAAYA home" className="brand brand--footer" href="#top">
-          <span className="brand__mark" aria-hidden="true">v</span><span>vaaya</span>
+          <span className="brand__mark" aria-hidden="true">v</span><span>VAAYA</span>
         </a>
         <p>See destinations as they are. Join the people making them better.</p>
         <span>BUILT AROUND PLACE & PEOPLE</span>

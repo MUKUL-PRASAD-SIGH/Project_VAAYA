@@ -1,3 +1,4 @@
+import {Actions} from "../../Reels";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { getCommunityReports, submitCommunityReport, type CommunityReport, type ReportCategory, zoneName } from "../../lib/community";
@@ -7,6 +8,7 @@ interface CommunityReportsProps {
   destinationId: string;
   destinationName: string;
   zones: DestinationZone[];
+  area?:string;
 }
 
 const categories: { id: ReportCategory; label: string }[] = [
@@ -34,7 +36,7 @@ function readableCategory(category: string): string {
 
 function ReportCard({ report, zones }: { report: CommunityReport; zones: DestinationZone[] }) {
   return (
-    <article className="report-card">
+    <article id={"report-"+report.report_id} className="report-card">
       <div className="report-card__media">
         {report.content_type === "video/mp4" ? (
           <video controls preload="metadata" src={report.media_url} aria-label={`Community report video: ${report.headline}`} />
@@ -47,7 +49,7 @@ function ReportCard({ report, zones }: { report: CommunityReport; zones: Destina
           <span>{readableCategory(report.category)}</span>
           <span>{zoneName(zones, report.zone_id)}</span>
         </div>
-        <h3>{report.headline}</h3>
+        <small>Anonymous contributor</small><h3>{report.headline}</h3><Actions id={report.destination_id} entry={report.report_id}/><a href="#missions">Explore community missions →</a>
         <p>{report.description}</p>
         <div className="report-card__trust">
           <span>{report.trust_status === "steward_verified" ? "Steward reviewed" : "Community reported"}</span>
@@ -58,9 +60,12 @@ function ReportCard({ report, zones }: { report: CommunityReport; zones: Destina
   );
 }
 
-export function CommunityReports({ destinationId, destinationName, zones }: CommunityReportsProps) {
+export function CommunityReports({ destinationId, destinationName, zones, area }: CommunityReportsProps) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [reports, setReports] = useState<CommunityReport[]>([]);
+  const [mode,setMode]=useState("Latest");
+  const [all, setReports] = useState<CommunityReport[]>([]);
+  const reports=all.filter(r=>(!area||r.zone_id===area)&&(mode==="Latest"||mode==="Reviewed"&&r.trust_status==="steward_verified"||mode==="Environment"&&r.category==="cleanliness"||mode==="Experiences"&&["local_event","local_recommendation","activity_update"].includes(r.category))).sort((a,b)=>b.received_at.localeCompare(a.received_at));
+  useEffect(()=>{if(area)setSelectedZone(area)},[area]);
   const [feedLoading, setFeedLoading] = useState(true);
   const [feedError, setFeedError] = useState<string | null>(null);
   const [selectedZone, setSelectedZone] = useState("");
@@ -214,13 +219,14 @@ export function CommunityReports({ destinationId, destinationName, zones }: Comm
             <div><p className="eyebrow">{destinationName} · reviewed feed</p><h3>What people are noticing</h3></div>
             <button className="text-button" onClick={() => void loadFeed()} type="button">Refresh ↻</button>
           </div>
+          <div className="chips">{["Latest","Reviewed","Environment","Experiences"].map(k=><button key={k} aria-pressed={mode===k} onClick={()=>setMode(k)}>{k}</button>)}</div>
           {feedLoading && <p className="service-message" role="status">Loading reviewed reports…</p>}
           {feedError && <p className="service-message service-message--error" role="alert">{feedError}</p>}
           {!feedLoading && !feedError && reports.length === 0 && (
             <div className="report-feed__empty">
               <span aria-hidden="true">✳</span>
-              <h3>No reviewed reports yet.</h3>
-              <p>New reports stay private until a reviewer approves them. VAAYA does not seed this feed with sample claims.</p>
+              <h3>No matching reports.</h3>
+              <p>New reports stay private until a reviewer approves them. Try another filter or area.</p>
             </div>
           )}
           {!feedLoading && !feedError && reports.length > 0 && (

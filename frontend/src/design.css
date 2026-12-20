@@ -1,0 +1,133 @@
+:root{
+  color-scheme:light;--forest:#174c3c;--deep:#10382e;--leaf:#2d8a62;--mint:#e7f3ec;
+  --paper:#f8f7f2;--ink:#17231f;--muted:#506259;--line:#e3e9e4;--surface:#fff;
+  --paper-deep:var(--mint);--navy:var(--deep);--teal:var(--forest);--coral:var(--forest);
+  --accent:#76d6a5;--on-photo:#fff;--shadow:0 16px 50px #10382e15;--radius:22px;
+  --tint:var(--mint);--warning-bg:light-dark(#fff5e3,#463b28);
+}
+:root[data-theme=dark]{color-scheme:dark}
+@media(prefers-color-scheme:dark){:root[data-theme=system]{color-scheme:dark}}
+:root[data-theme]{
+  --paper:light-dark(#f8f7f2,#101b18);--surface:light-dark(#fff,#172621);
+  --ink:light-dark(#17231f,#f1f5f2);--muted:light-dark(#506259,#a7b7ae);
+  --mint:light-dark(#e7f3ec,#20332c);--line:light-dark(#d6e2da,#30443b);
+  --forest:light-dark(#174c3c,#76d6a5);--navy:light-dark(#10382e,#f1f5f2);
+}
+body,main,.hub-page{background:var(--paper);color:var(--ink);font-family:Inter,"Segoe UI",sans-serif}
+body{transition:background-color .2s,color .2s}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:4px}
+:is(input,select,textarea,button,summary){font:inherit}
+:where(button,summary,select){cursor:pointer}
+button:disabled{cursor:not-allowed}
+body :is(input,select,textarea):not([type=checkbox],[type=radio]),body .site-nav details div{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:10px 14px}
+body .site-header{width:min(1440px,94%);margin:auto;height:auto;min-height:80px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:60}
+body .site-nav{gap:clamp(12px,1.6vw,27px);color:var(--ink);font-size:14px}
+body .brand{font:800 21px/1.2 "Segoe UI",sans-serif;letter-spacing:.09em;color:var(--forest)}
+body .brand__mark{background:var(--deep)}
+body .site-nav details div{box-shadow:var(--shadow);padding:20px}
+body .site-nav details a{color:var(--forest)}
+body .site-nav summary{padding:10px}
+body .button--dark,body .site-nav__cta,body .journey a:first-child{background:var(--deep);color:var(--on-photo)}
+body .button--dark:hover{background:var(--leaf)}
+body .button--quiet{color:var(--forest);background:var(--mint)}
+body .destination-card,body .mission-card,body .report-card,body .place-card,body .hub-panel,body .zone-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+body .destination-card{transition:transform .25s}
+body .destination-card:hover{transform:translateY(-5px)}
+body .destination-card__art{aspect-ratio:1.55;height:auto}
+body .destination-card__body{padding:22px}
+body .pulse{font-size:13px;color:var(--forest);font-weight:600}
+body h2{font-size:clamp(30px,3.4vw,52px);letter-spacing:-.04em}
+body .hero{position:relative;overflow:visible;isolation:isolate;z-index:5}
+body .hero .hero__copy h1{font-weight:650;letter-spacing:-.055em}
+body .hero .hero__copy h1 em{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em;color:var(--on-photo)}
+body .hero .journey a:first-child{background:var(--accent);color:var(--deep)}
+body .hero .journey a+a{background:transparent;border:1px solid var(--on-photo);color:var(--on-photo)}
+body .hero .guide-search{display:flex;background:var(--surface);color:var(--ink);border-radius:20px;padding:8px 10px;max-width:100%}
+body .hero .guide-search input{border:none;min-width:0;flex:1}
+body .hero .guide-search button{background:var(--deep)}
+.searchbox{position:relative;max-width:620px}
+.suggestions{position:absolute;top:100%;width:100%;background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);padding:12px;max-height:43vh;overflow:auto;border:1px solid var(--line)}
+.suggestions button{display:flex;width:100%;text-align:left;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:12px}
+.suggestions button:is(:hover,[aria-selected=true]){background:var(--mint)}
+.suggestions small{color:var(--muted)}
+.chips,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block:14px}
+.chips button,.actions :is(button,a),.pill{background:var(--surface);color:var(--forest);border:1px solid var(--line);border-radius:30px;font-size:14px;font-weight:600;padding:11px 16px;min-height:44px}
+.chips button[aria-pressed=true],.actions button[aria-pressed=true],.pill[aria-pressed=true]{background:var(--forest);color:var(--surface)}
+.bottom-nav{display:none}
+body .site-header .nav-toggle{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+body .hero .hero__copy h1{font-family:Manrope,"Segoe UI",sans-serif}
+body .destination-card--rann_of_kutch,body .hub-art--rann_of_kutch{--photo:url("./images/rann.jpg")}
+body .destination-card .destination-card__art{background-size:cover;background-position:center}
+body .wallet-overview .wallet-balance--primary,body .wallet-overview .wallet-balance--primary *{background-color:var(--deep);color:var(--on-photo)}
+body .hub-hero{position:relative;isolation:isolate;display:block;padding:clamp(24px,5vw,72px);border-radius:var(--radius);overflow:hidden;background:var(--deep)}
+body .hub-hero .hub-art{position:absolute;inset:0;z-index:-1;width:100%;height:100%;border:none;border-radius:0;background:linear-gradient(90deg,#10382ef5 0%,#10382ed9 35%,#10382e33 95%),var(--photo) center/cover}
+body .hub-hero .hub-hero__copy :is(h1,em,p,.hub-back,.hub-focus span){color:var(--on-photo)}
+body .hub-hero .hub-art :is(span,strong){display:none}
+body .hub-hero .hub-focus span{background:var(--deep)}
+body .hub-hero .pill{display:inline-block;margin:4px 0}
+body .hub-hero .button--dark{background:var(--accent);color:var(--deep)}
+body .hub-hero .hub-back{background:transparent}
+@media(max-width:760px){body .hub-hero .hub-art{background:linear-gradient(#10382e88,#10382ef5),var(--photo) center/cover}}
+body .hero .guide-search input::placeholder{color:var(--muted)}
+body .hub-page .site-nav details div{max-height:65vh}
+@media(max-width:1150px){body .site-header .site-nav[data-expanded=true]{background:var(--surface);border-radius:16px;box-shadow:var(--shadow)}}
+@media(max-width:760px){
+ body{padding-bottom:76px}
+ .bottom-nav{display:flex;position:fixed;bottom:0;left:0;width:100%;padding:10px 4px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);z-index:80;justify-content:space-around}
+ .bottom-nav a{padding:12px 3px;font-size:12px;color:var(--forest);font-weight:650}
+ body .site-header,body .hub-page .site-header{gap:6px;min-height:66px}
+ body .site-header select{max-width:95px;padding:6px}
+ body .hero{padding:34px 18px}
+ body .hero .guide-search input{padding:6px}
+}
+body main .weather-panel p.weather-panel__temperature{font-size:clamp(52px,6vw,78px);letter-spacing:-.04em;color:var(--ink)}
+body main .weather-panel{background:transparent}
+body main :is(form,.trip-controls,.trip-impact-launch,.mission-grid,.demo-vouchers__filter) label{color:var(--ink);font-size:14px}
+body .weather-metrics dd{font-size:16px;overflow-wrap:anywhere}
+body .suggestions .chips button{width:auto;min-height:44px}
+body .suggestions [role=option]{color:var(--ink);font-size:15px;line-height:1.45}
+body .site-nav details[open] summary{color:var(--forest)}
+body .report-card__media :is(video,img){max-height:460px;object-fit:contain}
+.atlas{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:24px;width:min(1320px,94%);margin:auto;align-items:center}
+.atlas .destination-map{width:100%;margin:0}
+.atlas aside,.caption{background:var(--surface);padding:24px;border-radius:var(--radius);box-shadow:var(--shadow)}
+.directory{max-height:345px;overflow:auto;margin-top:16px}
+.directory button{width:100%;padding:14px 0;text-align:left;border-bottom:1px solid var(--line);font-weight:600}
+.directory p{padding:15px;background:var(--mint)}
+.areas.section{padding-block:20px;margin-inline:auto}
+.mission-cover{height:156px;background:var(--photo) center/cover;margin:-22px -22px 20px}
+.mission-grid>.mission-card:first-of-type{border-top:5px solid var(--leaf)}
+.mission-grid label:only-child:after{display:block;margin-top:20px}
+.filmbar,.films{width:min(980px,94%);margin:auto}
+.filmbar{display:flex;align-items:center;justify-content:space-between;padding-block:12px}
+.filmbar h1{font-size:clamp(23px,3vw,36px);margin:0;letter-spacing:-.04em;color:var(--forest)}
+.films{height:calc(100dvh - 210px);overflow-y:auto;scroll-snap-type:y mandatory}
+.films article{min-height:100%;scroll-snap-align:start;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:28px;padding:8px;scroll-margin:0}
+.frame{aspect-ratio:9/16;height:calc(100dvh - 232px);max-width:100%;margin:auto;position:relative;background:var(--deep);border-radius:26px;overflow:hidden}
+.frame :is(video,img){width:100%;height:100%;object-fit:cover}
+.frame small{position:absolute;top:12%;left:8%;color:var(--on-photo);background:var(--deep)}
+.caption h2{margin-block:16px}
+.caption small{color:var(--muted);display:block;margin-top:12px;overflow-wrap:anywhere}
+.actions small{overflow-wrap:anywhere;max-width:100%}
+.caption a,.directory a{color:var(--forest);font-weight:bold}
+body .site-header,body .site-header nav{background-color:var(--paper)}
+body .hub-art span,body .hub-statusbar,body .approach-section,body .site-footer{background-color:var(--deep);color:var(--on-photo)}
+body .approach-section :is(h2,h3,p,em),body .site-footer .brand{color:var(--on-photo)}
+body :is(.mission-card__safety p,.mission-card__safety b,.mission-card__footer,.hub-focus span,.place-card__sources a,.place-card__mapline,.report-card__trust){color:var(--muted)}
+body :is(.mission-steward-card,.mission-review-card,.report-form,.trip-place-card,.trip-stop,.mission-editor,.trip-impact-result,.review-card,.weather-panel,.source-note-card,.wallet-panel,.trip-controls){background-color:var(--surface);color:var(--ink)}
+body .site-header details div{color:var(--ink);display:grid;gap:12px}
+body .site-header details select{width:100%}
+body .site-header details label{display:grid;gap:6px}
+body .mission-grid>label{font-weight:600}
+body .reel .actions button{color:var(--deep);background:var(--on-photo)}
+body .reel .actions button[aria-pressed=true]{background:var(--accent)}
+@media(max-width:900px){
+  .atlas,.films article{grid-template-columns:minmax(0,1fr)}
+  .films{height:calc(100dvh - 250px);scroll-snap-type:y proximity}
+  .films article{gap:8px}
+  .frame{height:48dvh}
+  .caption{padding:12px}
+  .caption h2{font-size:22px;margin-block:6px}
+  .caption .actions button{padding:8px 12px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

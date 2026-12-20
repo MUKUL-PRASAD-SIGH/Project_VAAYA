@@ -1,3 +1,4 @@
+import {Actions,Movie} from "./Reels";
 import { useEffect, useState } from "react";
 import { getCommunityReports, type CommunityReport } from "./lib/community";
 import { getDestinationImpact, type DestinationImpact } from "./lib/rewards";
@@ -19,13 +20,6 @@ export function Pulse({id}:{id:string}) {
 
 function Reel({post,id}:{post:CommunityReport,id:string}){
   const [broken,fail]=useState(false);
-  const [notice,message]=useState("");
-  const key="vaaya:reel:"+post.report_id;
-  const [marks,update]=useState(()=>localStorage.getItem(key)||"");
-  function mark(action:string){
-    const next=marks.includes(action)?marks.replace(action,""):marks+action;
-    try{localStorage.setItem(key,next);update(next);message("Preferences saved on this device")}catch{message("Browser storage unavailable")}
-  }
   const url=location.origin+"/destinations/"+id+"#reels";
   return <article className="reel">
     {!broken && (post.content_type==="video/mp4"?<video src={post.media_url} controls playsInline loop onError={()=>fail(true)}/>:<img src={post.media_url} alt={post.headline} onError={()=>fail(true)}/>)}
@@ -33,13 +27,11 @@ function Reel({post,id}:{post:CommunityReport,id:string}){
     <h3>{post.headline}</h3><p>{post.description}</p>
     <small>{post.trust_status.replaceAll("_"," ")} · Received {new Date(post.received_at).toLocaleString()}</small>
     {broken && <a href={url}>Reload media ↗</a>}
-    <div className="journey">{["Appreciate","Save"].map(action=><button key={action} aria-pressed={marks.includes(action)} onClick={()=>mark(action)}>{marks.includes(action)?"✓ ":""}{action}</button>)}
-    <button onClick={()=>navigator.clipboard.writeText(url).then(()=>message("Guide link copied")).catch(()=>message(url))}>Share</button></div>
-    <small role="status">{notice}</small></div>
+    <Actions id={id} entry={post.report_id}/></div>
   </article>
 }
 
-export function Discover({id}:{id:string}){
+export function Discover({id,area=""}:{id:string;area?:string}){
   const [posts,feed]=useState<CommunityReport[]>();
   const [impact,stats]=useState<DestinationImpact>();
   const [missions,board]=useState<Mission[]>();
@@ -56,14 +48,14 @@ export function Discover({id}:{id:string}){
     getDestinationPlaces(id,c.signal).then(catalog).catch(unavailable);
     return ()=>c.abort();
   },[id]);
-  const open=missions?.filter(m=>m.status==="recruiting");
-  const results=places.filter(p=>[p.name,p.category,p.zone_id.replaceAll("-"," "),p.summary].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const open=missions?.filter(m=>m.status==="recruiting"&&(!area||area===m.zone_id));
+  const results=places.filter(p=>!area||area===p.zone_id).filter(p=>[p.name,p.category,p.zone_id.replaceAll("-"," "),p.summary].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="section discover" id="reels">
     <div><p className="eyebrow">{id.replaceAll("_"," ")} / Community reels</p>
     <h2>Through local eyes.</h2>
-    <div className="strip">{import.meta.env.MODE==="rehearsal" && id==="goa" && <article className="reel"><video controls loop muted playsInline autoPlay poster="/src/images/goa.jpg" src="/rehearsal.mp4"/><div>Goa · North beach belt<br/>VAAYA studio · Illustrative photo reel</div></article>}{posts?.map(p=><Reel post={p} key={p.report_id} id={id}/>)}</div>
-    {!posts?.length && <p>{posts?"No reviewed posts here yet.":failed?"Feed unavailable":"Checking the feed…"}</p>}
-    <a href={guide+"#community"}>Contribute a field note →</a></div>
+    <div className="strip">{import.meta.env.MODE==="rehearsal" && id==="goa" && (!area||area==="goa-north-beach-belt") && <article className="reel"><Movie label="Illustrative Goa reel" src="/rehearsal.mp4"/><div>Goa · North beach belt<br/>VAAYA studio · Illustrative photo reel</div></article>}{posts?.filter(p=>!area||area===p.zone_id).map(p=><Reel post={p} key={p.report_id} id={id}/>)}</div>
+    {!posts?.some(p=>!area||p.zone_id===area) && <p>{posts?"No reviewed posts here yet.":failed?"Feed unavailable":"Checking the feed…"}</p>}
+    <a href={"/reels?destination="+id}>Open reels ↗</a> · <a href={guide+"#community"}>Contribute a field note →</a></div>
     <div><p className="eyebrow">Community missions</p>
     <h2>{open?.[0]?.title || "Take part"}</h2>
     <p>{open?.[0]?.zone_name} {open?.length? "· "+open.length+" recruiting": "Explore the mission board for updates."}</p>
