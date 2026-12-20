@@ -83,7 +83,8 @@ def eventually(read, predicate, *, attempts=8):
     raise CheckFailed("Read-after-write state did not converge; do not replay writes")
 
 
-def run_workflow(api: ApiSession, config: dict):
+def run_workflow(api: ApiSession, config: dict, *, sender=None, delay=60, title=None):
+    send_fixture = sender or put_fixture
     tokens = {role: os.getenv(f"VAAYA_{role.upper()}_TOKEN", "") for role in ("reviewer", "steward")}
     require(all(tokens.values()) and tokens["reviewer"] != tokens["steward"], "Distinct staging operator credentials required")
     reviewer = {"X-VAAYA-Reviewer-Token": tokens["reviewer"]}
@@ -95,13 +96,14 @@ def run_workflow(api: ApiSession, config: dict):
     api.request("GET", "/api/v1/review/reports", headers=reviewer)
     api.request("GET", "/api/v1/steward/missions", headers=steward)
     run_id = "TEST ONLY " + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + " " + uuid4().hex[:12]
+    run_id = title or run_id
     print(run_id)
     data = synthetic_png(run_id + " report")
     intent_body = {"destination_id": "goa", "zone_id": "goa-north-beach-belt", "content_type": "image/png", "size_bytes": len(data), "checksum_sha256": checksum(data)}
     api.request("POST", "/api/v1/media/upload-url", body={**intent_body, "checksum_sha256": "invalid"}, status=422)
     intent = api.request("POST", "/api/v1/media/upload-url", body=intent_body, status=201)
     created("report-upload", intent["upload_id"])
-    put_fixture(api, config, intent, data, "/community-reports/incoming/")
+    send_fixture(api, config, intent, data, "/community-reports/incoming/")
     report_body = {"upload_id": intent["upload_id"], "category": "cleanliness", "headline": run_id,
                    "description": run_id + ": synthetic fixture, not an actual destination observation.",
                    "media_public_consent": True, "automated_moderation_consent": False}
@@ -119,7 +121,7 @@ def run_workflow(api: ApiSession, config: dict):
     participant_id = created("participant", profile["participant_id"])
     participant = {"participant_id": participant_id, "participant_profile_token": profile["participant_profile_token"]}
     participant_headers = {"X-VAAYA-Participant-ID": participant_id, "X-VAAYA-Participant-Profile-Token": participant["participant_profile_token"]}
-    starts_at = datetime.now(timezone.utc) + timedelta(seconds=60)
+    starts_at = datetime.now(timezone.utc) + timedelta(seconds=delay)
     mission_body = {"destination_id": "goa", "zone_id": "goa-north-beach-belt", "template_id": config["mission_template_id"],
                     "title": run_id, "description": run_id + ": synthetic staging workflow, no real activity or impact.",
                     "starts_at": starts_at.isoformat(), "ends_at": (starts_at + timedelta(minutes=20)).isoformat(),
@@ -162,7 +164,7 @@ def run_workflow(api: ApiSession, config: dict):
                              body={**credentials, "stage": stage, "content_type": "image/png", "size_bytes": len(data),
                                    "checksum_sha256": checksum(data), "private_evidence_consent": True}, status=201)
         created("evidence-upload", upload["upload_id"])
-        put_fixture(api, config, upload, data, f"/mission-evidence/incoming/{mission_id}/")
+        send_fixture(api, config, upload, data, f"/mission-evidence/incoming/{mission_id}/")
         completed = api.request("POST", "/api/v1/missions/{mission_id}/evidence", values=values,
                                 body={**credentials, "upload_id": upload["upload_id"], "headline": f"{run_id} {stage} {index}",
                                       "notes": "TEST ONLY synthetic fixture; not evidence of a real activity."}, status=201)
